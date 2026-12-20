@@ -1,4 +1,3 @@
-# scripts/actors/Player.gd
 extends CharacterBody2D
 class_name PlayerBase
 
@@ -15,7 +14,7 @@ var _is_sliding: bool = false
 var _slide_remaining: float = 0.0
 var _combat_enabled: bool = true
 var _slide_boss: PhysicsBody2D
-var _shooting_held: bool = false          # <- hold-to-shoot flag
+var _flash_time := 0.0
 var _coyote: float = 0.0                  # jump forgiveness
 const RUN_THRESHOLD := 5.0                 # min speed to count as "moving"
 
@@ -23,6 +22,7 @@ const RUN_THRESHOLD := 5.0                 # min speed to count as "moving"
 @onready var anim: AnimatedSprite2D = $GFX/AnimatedSprite2D
 @onready var _weapon: Weapon = $GFX/WeaponHolder/Weapon
 @onready var health: Health = $Health
+@onready var dust: CPUParticles2D = $Dust
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 
 func _ready() -> void:
@@ -31,14 +31,33 @@ func _ready() -> void:
 		_play("breathe_idle")
 	if _weapon:
 		_weapon.set_shooter(self)
-	# We no longer need animation_finished for shooting loops, but keep it if other anims rely on it
-	# anim.animation_finished.connect(_on_animation_finished)
+		_weapon.fired.connect(_on_shot)
+
+func _on_shot() -> void:
+	_flash_time = 0.065
+	queue_redraw()
+
+func _draw() -> void:
+	if _flash_time <= 0.0:
+		return
+	var muzzle := _weapon.position + Vector2(5, 0)
+	draw_set_transform(Vector2(gfx.scale.x * muzzle.x, muzzle.y), 0.0, gfx.scale)
+	var flare := PackedVector2Array([
+		Vector2.ZERO, Vector2(4, -4), Vector2(4, -1), Vector2(11, 0), Vector2(4, 1), Vector2(4, 4)
+	])
+	draw_colored_polygon(flare, Color("#ffac38"))
+	draw_rect(Rect2(-1, -1, 7, 2), Color("#fff6ad"))
 
 func _physics_process(delta: float) -> void:
+	if _flash_time > 0.0:
+		_flash_time -= delta
+		queue_redraw()
 	apply_gravity(delta)
 	handle_input(delta)
-	update_animation()
 	move_and_slide()
+	update_animation()
+	dust.emitting = is_on_floor() and absf(velocity.x) > RUN_THRESHOLD
+	dust.direction.x = -gfx.scale.x
 	if _is_sliding:
 		_slide_remaining -= delta
 		if _slide_remaining <= 0.0:
@@ -77,35 +96,25 @@ func handle_input(delta: float) -> void:
 		start_slide()
 
 	# --- Shooting (automatic) ---
-	_shooting_held = Input.is_action_pressed("shoot")
+	var shooting := Input.is_action_pressed("shoot")
 	if _weapon:
-		_weapon.set_trigger(_shooting_held)  
-		if _shooting_held:
-			_weapon.try_fire()    
-			
+		_weapon.position = Vector2(8, -5) if _is_sliding else Vector2(11, -13)
+		_weapon.set_trigger(shooting)
+		if shooting:
+			_weapon.try_fire()
+
 func update_animation() -> void:
-	# 1) If holding shoot, force shooting loop (air or ground)
-	if _shooting_held:
-		if anim.animation != "shooting" or not anim.is_playing():
-			_play("shooting", "running")   # 'shooting' should be Loop = On in SpriteFrames
-		return
-
-	# 2) Airborne next
-	var airborne := not is_on_floor()
-	if airborne and not _is_sliding:
-		_play("jumping", "running")
-		return
-
-	# 3) Sliding
 	if _is_sliding:
+		_play("sliding")
+	elif not is_on_floor() or velocity.y < 0.0:
+		_play("jumping")
+		# Tie takeoff, tuck and landing to the arc even if time slows down.
+		anim.frame = clampi(roundi(remap(velocity.y, jump_impulse, -jump_impulse, 0.0, 7.0)), 0, 7)
+	elif absf(velocity.x) > RUN_THRESHOLD:
 		_play("running")
-		return
-
-	# 4) Grounded locomotion
-	var moving := absf(velocity.x) > RUN_THRESHOLD
-	var target := "running" if moving else "breathe_idle"
-	if anim.animation != target or not anim.is_playing():
-		_play(target)
+	else:
+		_play("breathe_idle")
+	anim.position.x = -1.0 if _flash_time > 0.03 else 0.0
 
 func start_slide() -> void:
 	if not _combat_enabled or not is_on_floor() or velocity.y < 0.0 or _is_sliding:
@@ -143,7 +152,10 @@ func set_combat_enabled(enabled: bool) -> void:
 	if not enabled:
 		velocity = Vector2.ZERO
 		_is_sliding = false
-		_shooting_held = false
+		dust.emitting = false
+		_flash_time = 0.0
+		anim.position.x = 0.0
+		queue_redraw()
 		_weapon.set_trigger(false)
 		$SFX_Jump.stop()
 		_play("breathe_idle")
@@ -151,9 +163,7 @@ func set_combat_enabled(enabled: bool) -> void:
 
 # --- helpers ---------------------------------------------------------------
 
-func _play(bname: String, fallback: String = "") -> void:
-	var target := bname
-	if anim.sprite_frames and not anim.sprite_frames.has_animation(bname):
-		target = fallback if (fallback != "" and anim.sprite_frames.has_animation(fallback)) else bname
-	if anim.animation != target or not anim.is_playing():
-		anim.play(target)
+func _play(clip: StringName) -> void:
+	if anim.animation != clip or not anim.is_playing():
+		anim.play(clip)
+		anim.speed_scale = 0.0 if clip == &"jumping" else 1.0

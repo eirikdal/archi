@@ -40,6 +40,9 @@ func _run() -> void:
 	var player_hp := player.get_node("Health")
 	var hud := current_scene.get_node("PlayerHealthBar/Control/Bar") as ProgressBar
 	var spawn := player.position
+	var view := player.get_node("Camera2D") as Camera2D
+	var horizon := view.global_position.y
+	var actor := player.get_node("GFX/AnimatedSprite2D") as AnimatedSprite2D
 	if "--audit" in OS.get_cmdline_user_args():
 		_inspect_frames(player.get_node("GFX/AnimatedSprite2D"))
 		_inspect_frames(current_scene.get_node("SteamTankBoss/Sprite"))
@@ -48,14 +51,20 @@ func _run() -> void:
 	await _frames(5)
 	Input.action_release("move_left")
 	_check(player.position.x < spawn.x, "Move left")
+	_check(actor.animation == &"running", "Ground movement plays the run cycle")
 	Input.action_press("move_right")
 	Input.action_press("jump")
 	await _frames(5)
 	Input.action_release("jump")
 	Input.action_release("move_right")
 	_check(player.position.y < spawn.y, "Jump")
+	_check(actor.animation == &"jumping" and is_equal_approx(view.global_position.y, horizon),
+			"Jump uses an airborne pose and keeps the horizon steady")
 	await _frames(45)
 	_check(player.is_on_floor(), "Land after jumping")
+	_check(not current_scene.duel_started and not current_scene.get_node("SteamTankBoss").is_physics_processing(), "Tank remains idle during the forest crossing")
+	_check(not boss_hp.apply_damage(4), "Dormant tank cannot take damage")
+	await _enter_duel_for_test()
 	var before: int = boss_hp.current
 	Input.action_press("shoot")
 	await _frames(2)
@@ -66,14 +75,15 @@ func _run() -> void:
 		if player_hp.current < player_hp.max_health:
 			break
 		await physics_frame
-	_check(player_hp.current < player_hp.max_health and hud.value == player_hp.current,
-			"A tank shell damages the player and updates the HUD")
+	_check(player_hp.current == player_hp.max_health - 25 and hud.value == player_hp.current,
+			"A missed dodge costs exactly 25 HP and updates the HUD")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 	_check(current_scene != null and current_scene.scene_file_path == "res://ui/MainMenu.tscn",
 			"Cancel returns to the menu")
 
 	if "--audit" in OS.get_cmdline_user_args():
+		await _audit_crossing()
 		await _audit_fight()
 	unload_current_scene()
 	# Give the dummy audio driver time to release streaming resources.
@@ -137,17 +147,91 @@ func _check_fresh_round(description: String) -> void:
 			tank_count += 1
 	_check(tank_count == 1 and _projectile_count() == 0, description + ": one tank and no old projectiles")
 	_check(is_equal_approx(Engine.time_scale, 1.0) and camera.is_current()
-			and camera.zoom.is_equal_approx(Vector2(3, 3))
+			and camera.zoom.is_equal_approx(Vector2(2.25, 2.25))
 			and camera.offset.is_zero_approx(), description + ": camera and time scale reset")
 	var title := _result_title()
 	_check(title != null and not title.is_visible_in_tree(), description + ": result hidden")
 
 
-func _start_round() -> void:
+func _start_round(enter_duel := true) -> void:
 	seed(1)
 	current_scene.find_child("StartButton").pressed.emit()
 	await process_frame
 	await _frames(10)
+	if enter_duel:
+		await _enter_duel_for_test()
+
+
+func _enter_duel_for_test() -> void:
+	var player := current_scene.get_node("Player") as PlayerBase
+	player.position.x = current_scene.crossing.BRIDGE_X
+	await _frames(10)
+
+
+func _audit_crossing() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var player := game.get_node("Player") as PlayerBase
+	var boss := game.get_node("SteamTankBoss") as SteamTankBoss
+	_check(not game.duel_started and player.position.x < 10.0, "Mission opens on the forest trail")
+	_check(game.get_node("Music") is AudioStreamPlayer, "Music stays audible away from the start")
+	var first_scout: StaticBody2D
+	for child in game.crossing.get_children():
+		if child.get_script() == game.crossing.ScoutScript:
+			first_scout = child
+			break
+	_check(first_scout != null and first_scout.collision_layer == 0,
+			"Scouts beyond the camera cannot be cleared before they appear")
+	Input.action_press("move_right")
+	await _frames(180)
+	_check(player.position.x < 210.0 and player.position.x > 170.0, "The first log blocks walking and teaches jumping")
+	var elapsed := 180
+	Input.action_press("jump")
+	await _frames(1)
+	Input.action_release("jump")
+	for tick in 360:
+		await physics_frame
+		elapsed += 1
+		if player.health.current < player.health.max_health:
+			break
+	_check(player.health.current == 90, "Scout contact deals 10 damage")
+	_check(first_scout != null and first_scout.collision_layer == 2, "Visible scout becomes a target")
+	Input.action_press("shoot")
+	var next_log := 1
+	for tick in 3800:
+		await physics_frame
+		elapsed += 1
+		if next_log < game.crossing.LOGS.size():
+			var x: float = game.crossing.LOGS[next_log]
+			if player.position.x > x - 48.0 and player.is_on_floor():
+				Input.action_press("jump")
+				await _frames(1)
+				Input.action_release("jump")
+				next_log += 1
+		if game.duel_started:
+			break
+	Input.action_release("move_right")
+	Input.action_release("shoot")
+	print("MISSION approach %.1fs | HP %d | scouts defeated %d" % [elapsed / 60.0, player.health.current, game.crossing.defeated_scouts])
+	_check(game.crossing.pickup_collected and game.crossing.healed_amount == 10, "First aid reports the actual 10 HP restored")
+	_check(player.health.current == player.health.max_health, "First aid restores the scout damage and updates health")
+	_check(game.crossing.defeated_scouts > 0, "Player bullets defeat forest scouts")
+	_check(game.duel_started and boss.is_physics_processing() and boss.health.current == boss.health.max_health,
+			"Walking onto the bridge activates a full-health tank")
+	if game.duel_started:
+		var mission_finish := Engine.get_physics_frames()
+		await _finish_round(true, true)
+		print("MISSION complete in %.1fs simulated (including result checks)" % [(elapsed + Engine.get_physics_frames() - mission_finish) / 60.0])
+	var prior := game.get_instance_id()
+	await _send_key(KEY_R)
+	await _frames(10)
+	_check(current_scene.get_instance_id() != prior and not current_scene.duel_started
+		and not current_scene.crossing.pickup_collected and current_scene.crossing.defeated_scouts == 0,
+		"R creates a new mission and resets the forest, pickup and scouts")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
 
 
 func _send_key(key: Key) -> void:
@@ -189,6 +273,7 @@ func _audit_fight() -> void:
 	Input.action_press("slide")
 	await _frames(2)
 	Input.action_release("slide")
+	_check(player.get_node("GFX/AnimatedSprite2D").animation == &"sliding", "Slide has its own low pose")
 	var hit_accepted := slide_hp.apply_damage(12)
 	_check(not hit_accepted and slide_hp.current == slide_hp.max_health,
 			"Slide temporarily protects against damage")
@@ -199,12 +284,39 @@ func _audit_fight() -> void:
 			"Slide stays on the floor (max dip %.2f px)" % dip)
 	_check(player.position.x - spawn.x > 50.0 and player.position.x > tank.position.x,
 			"Slide travels past the tank (%.1f px)" % (player.position.x - spawn.x))
+	_check(not tank.sprite.flip_h, "Tank faces right after the player slides behind it")
 	for tick in 230:
 		if slide_hp.current < slide_hp.max_health:
 			break
 		await physics_frame
-	_check(slide_hp.current < slide_hp.max_health,
-			"Tank shell can damage the player after sliding behind it")
+	_check(slide_hp.current == slide_hp.max_health - 25,
+			"A tank shell costs the same 25 HP from the right")
+	# Move through the tank on the right-side warning. Its direction is locked.
+	for tick in 200:
+		await physics_frame
+		if tank._state == "windup":
+			break
+	_check(tank._state == "windup" and tank._shot_dir.x > 0.0
+		and tank._remaining > 0.6, "Right-side warning locks an early ray")
+	var locked_origin := tank._shot_origin
+	var locked_dir := tank._shot_dir
+	var prior_hp := slide_hp.current
+	for tick in 110:
+		await physics_frame
+		if tank._urgent:
+			break
+	Input.action_press("move_left")
+	await _frames(1)
+	await _send_key(KEY_SHIFT)
+	Input.action_release("move_left")
+	for tick in 90:
+		await physics_frame
+		if tank._state == "counter":
+			break
+	_check(tank._state == "counter" and slide_hp.current == prior_hp
+		and player.position.x < tank.position.x, "Timed Shift dodges the right-side lane")
+	_check(tank._shot_origin == locked_origin and tank._shot_dir == locked_dir,
+		"Crossing the tank leaves the committed ray unchanged")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 	_check(_at_menu(), "Esc during gameplay returns to menu")
@@ -215,7 +327,7 @@ func _audit_fight() -> void:
 	# Natural loss, natural victory, and another loss on successive fresh lives.
 	for round_index in 3:
 		_check_fresh_round("Round %d" % (round_index + 1))
-		if not await _finish_round(round_index == 1):
+		if not await _finish_round(round_index == 1, round_index != 2):
 			return
 		var prior := current_scene.get_instance_id()
 		if round_index == 1:
@@ -229,6 +341,7 @@ func _audit_fight() -> void:
 		if current_scene.get_instance_id() == prior or _at_menu():
 			return
 		seed(1)
+		await _enter_duel_for_test()
 	_check_fresh_round("Round after third consecutive retry")
 
 	# Trigger a lethal hit to exercise the narrow window during the tank finale.
@@ -273,7 +386,7 @@ func _audit_fight() -> void:
 				"Result Menu button returns to menu")
 
 
-func _finish_round(win: bool) -> bool:
+func _finish_round(win: bool, shooting: bool) -> bool:
 	var player := current_scene.get_node("Player") as CharacterBody2D
 	var hp := player.get_node("Health") as Health
 	var boss := current_scene.get_node("SteamTankBoss") as SteamTankBoss
@@ -283,14 +396,30 @@ func _finish_round(win: bool) -> bool:
 	hp.died.connect(func(): deaths[0] += 1)
 	boss_hp.died.connect(func(): deaths[1] += 1)
 	boss.defeated.connect(func(): deaths[2] += 1)
-	if win:
+	if shooting:
 		Input.action_press("shoot")
+	var clean_dodges := 0
+	var jumped := false
+	var previous_state := ""
+	var armored_hp := boss_hp.current
 	for tick in 2400:
-		await process_frame
+		await physics_frame
+		if win and is_instance_valid(boss):
+			if boss._state == "windup" and boss._remaining <= 0.18 and not jumped:
+				jumped = true
+				await _send_key(KEY_SPACE)
+			if boss._state == "counter" and previous_state != "counter":
+				clean_dodges += 1
+				jumped = false
+			previous_state = boss._state
 		var title := _result_title()
 		if title != null and title.is_visible_in_tree():
 			break
 	Input.action_release("shoot")
+	if win:
+		_check(clean_dodges > 0 and hp.current == hp.max_health, "Timed jump opens counterattack without damage")
+	elif shooting:
+		_check(boss_hp.current > 0 and boss_hp.current < armored_hp, "Holding fire from spawn loses against the armor")
 	var result := _result_title()
 	print("ROUND outcome | player HP %d | deaths %s" % [hp.current, deaths])
 	var expected := "Victory" if win else "Defeat"
@@ -301,6 +430,8 @@ func _finish_round(win: bool) -> bool:
 	if not correct:
 		return false
 	await _frames(5)
+	var camera := player.get_node("Camera2D") as Camera2D
+	_check(camera.zoom.is_equal_approx(Vector2(2.25, 2.25)), expected + ": normal framing after round")
 	var old_position := player.position
 	var old_hp := hp.current
 	var old_boss_hp := boss_hp.current if is_instance_valid(boss_hp) else -1

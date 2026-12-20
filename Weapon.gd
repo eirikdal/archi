@@ -2,6 +2,8 @@
 extends Node2D
 class_name Weapon
 
+signal fired
+
 @export var bullet_scene: PackedScene
 @export var fire_rate: float = 7.0
 @export var muzzle_path: NodePath = ^"Muzzle"
@@ -90,7 +92,7 @@ func try_fire() -> void:
 		if _shooter:
 			b.add_collision_exception_with(_shooter)
 
-	# NOTE: audio start/stop handled in set_trigger(); don't auto-play here
+	fired.emit()
 
 func _resolve_muzzle() -> void:
 	_muzzle = null

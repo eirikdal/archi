@@ -10,7 +10,7 @@ colors = PackedColorArray(0.710663, 0.461658, 0.139999, 1, 1, 1, 1, 1)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_p1sfj"]
 gradient = SubResource("Gradient_hf8mt")
-width = 2
+width = 6
 
 [sub_resource type="Gradient" id="Gradient_p1sfj"]
 offsets = PackedFloat32Array(0, 0.486207)
@@ -29,6 +29,7 @@ shape = SubResource("CircleShape2D_hf8mt")
 
 [node name="Sprite2D" type="Sprite2D" parent="CollisionShape2D"]
 texture = SubResource("GradientTexture1D_p1sfj")
+scale = Vector2(1, 2)
 
 [node name="Sprite" type="Sprite2D" parent="."]
 

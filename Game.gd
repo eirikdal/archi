@@ -3,6 +3,7 @@ extends Node2D
 enum RoundState { ACTIVE, TANK_FALLING, PLAYER_FALLING, RESULTS, LEAVING }
 
 const MENU_SCENE := "res://ui/MainMenu.tscn"
+const ForestCrossing := preload("res://scenes/ForestCrossing.gd")
 
 @onready var player: PlayerBase = $Player
 @onready var tank: SteamTankBoss = $SteamTankBoss
@@ -17,6 +18,10 @@ const MENU_SCENE := "res://ui/MainMenu.tscn"
 var _round_state: RoundState = RoundState.ACTIVE
 var _result_input_ready: bool = false
 var _fall_tween: Tween
+var crossing: ForestCrossing
+var duel_started := false
+var _mission_label: Label
+var _mission_progress: ProgressBar
 
 
 func _ready() -> void:
@@ -27,9 +32,67 @@ func _ready() -> void:
 	retry_button.pressed.connect(_retry)
 	menu_button.pressed.connect(_return_to_menu)
 	result.hide()
+	tank.position.x = ForestCrossing.BRIDGE_X + 105.0
+	tank.set_physics_process(false)
+	tank_health.damage_enabled = false
+	# The bridge lookout is visible on approach, but cannot fire or be damaged.
+	tank.show()
+	var camera := player.get_node("Camera2D") as Camera2D
+	camera.opponent = null
+	camera.global_position.x = player.global_position.x
+	crossing = ForestCrossing.new()
+	crossing.name = "ForestCrossing"
+	crossing.player = player
+	add_child(crossing)
+	_create_mission_hud()
 
+
+func _create_mission_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	_mission_label = Label.new()
+	_mission_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_mission_label.add_theme_color_override("font_color", Color("#f6dfad"))
+	_mission_label.add_theme_font_size_override("font_size", 18)
+	layer.add_child(_mission_label)
+	_mission_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_mission_label.offset_left = -420
+	_mission_label.offset_right = -24
+	_mission_label.offset_top = 20
+	_mission_progress = ProgressBar.new()
+	_mission_progress.show_percentage = false
+	_mission_progress.max_value = ForestCrossing.BRIDGE_X
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#e7bd68")
+	_mission_progress.add_theme_stylebox_override("fill", fill)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color("#253440")
+	_mission_progress.add_theme_stylebox_override("background", back)
+	layer.add_child(_mission_progress)
+	_mission_progress.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_mission_progress.offset_left = -264
+	_mission_progress.offset_right = -24
+	_mission_progress.offset_top = 52
+	_mission_progress.offset_bottom = 60
+
+func _begin_duel() -> void:
+	if duel_started or _round_state != RoundState.ACTIVE:
+		return
+	duel_started = true
+	crossing.finish()
+	tank.show()
+	tank_health.damage_enabled = true
+	tank.set_physics_process(true)
+	var camera := player.get_node("Camera2D") as Camera2D
+	camera.opponent = tank
+	_mission_label.text = "STEAM TANK  •  Dodge, then fire"
+	_mission_progress.hide()
 
 func _stop_combat() -> void:
+	crossing.stop()
+	_mission_label.hide()
+	_mission_progress.hide()
 	# Both health components are disabled immediately, including for deferred hits.
 	player_health.damage_enabled = false
 	tank_health.damage_enabled = false
@@ -79,7 +142,7 @@ func _show_result(won: bool) -> void:
 	Engine.time_scale = 1.0
 	title.text = "Victory" if won else "Defeat"
 	title.modulate = Color("#e7bd68") if won else Color("#fa8e7d")
-	detail.text = "Steam tank destroyed" if won else "Sova has fallen"
+	detail.text = "Steam tank destroyed" if won else ("Dodge the locked shot, then fire" if duel_started else "Cross the forest and reach the bridge")
 	result.show()
 	retry_button.disabled = true
 	menu_button.disabled = true
@@ -87,6 +150,22 @@ func _show_result(won: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _round_state == RoundState.ACTIVE and not duel_started:
+		var distance := player.global_position.x
+		if distance >= ForestCrossing.BRIDGE_X:
+			_begin_duel()
+		else:
+			_mission_progress.value = distance
+			var instruction := "Move →   Space: jump" if distance < 280.0 else "X: fire   → Forest"
+			if distance > 3600.0:
+				instruction = "Deep woods  •  → Bridge"
+			if distance > 5700.0:
+				instruction = "Bridge ahead  →"
+			if absf(distance - ForestCrossing.PICKUP_X) < 200.0 and not crossing.pickup_collected:
+				instruction = "First aid  •  +25 HP"
+			if crossing.pickup_notice > 0.0:
+				instruction = "+%d HP  •  First aid" % crossing.healed_amount
+			_mission_label.text = "%d%%  •  %s" % [clampi(roundi(distance * 100.0 / ForestCrossing.BRIDGE_X), 0, 99), instruction]
 	if _round_state == RoundState.RESULTS and not _result_input_ready:
 		_enable_result_input_if_released()
 

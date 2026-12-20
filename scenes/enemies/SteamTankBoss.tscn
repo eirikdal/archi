@@ -104,8 +104,6 @@ shape = SubResource("CircleShape2D_v8kde")
 
 [node name="Muzzle" type="Marker2D" parent="."]
 
-[node name="FireTimer" type="Timer" parent="."]
-
 [node name="SfxFire" type="AudioStreamPlayer2D" parent="."]
 
 [node name="SfxHurt" type="AudioStreamPlayer2D" parent="."]
@@ -151,4 +149,4 @@ script = ExtResource("5_2b57x")
 metadata/_custom_type_script = "uid://jrahrj6f6p6n"
 
 [node name="EnemyHealthBar" parent="." instance=ExtResource("6_khg3p")]
-offset = Vector2(-6, -33)
+offset = Vector2(-15, -33)

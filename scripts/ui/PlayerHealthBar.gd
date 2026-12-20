@@ -1,8 +1,3 @@
-# res://scripts/ui/PlayerHealthBar.gd
-# Node setup (suggested):
-# CanvasLayer
-#  └─ Control (size anchors full)
-#      └─ ProgressBar (name: "Bar", min=0, max=100)
 extends Control
 
 @export var player_path: NodePath
@@ -15,10 +10,33 @@ func _ready() -> void:
 		_health = player.get_node_or_null("Health")
 	if _health:
 		_bar.min_value = 0
-		_bar.max_value = _health.max_health
-		_bar.value = _health.current
+		_on_health_changed(_health.current, _health.max_health)
 		_health.health_changed.connect(_on_health_changed)
 
 func _on_health_changed(current: int, maxv: int) -> void:
 	_bar.max_value = maxv
 	_bar.value = current
+	$HP.text = str(current)
+
+func _draw() -> void:
+	draw_rect(Rect2(-6, -4, 226, 46), Color("#0b122ad9"))
+	draw_rect(Rect2(-6, 40, 226, 2), Color("#5e7899"))
+	# Gold owl insignia at a two-pixel pitch.
+	var badge := [
+		"#.............#",
+		"###.........###",
+		".#############.",
+		".#...#####...#.",
+		".#.o..###..o.#.",
+		".#....###....#.",
+		"..####.v.####..",
+		"...###.v.###...",
+		".....#####.....",
+		".......#.......",
+	]
+	for y in badge.size():
+		for x in badge[y].length():
+			var mark: String = badge[y][x]
+			if mark != ".":
+				var color := Color("#72e1de") if mark == "o" else Color("#ffd27b")
+				draw_rect(Rect2(2 + x * 2, 8 + y * 2, 2, 2), color)

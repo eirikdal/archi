@@ -2,15 +2,19 @@ extends Area2D
 class_name TankShell
 
 @export var speed: float = 360.0
-@export var damage: int = 12
+@export var damage: int = 25
 @export var lifetime: float = 2.5
-@export var knockback: float = 160.0
+@export var knockback: float = 0.0
 
 # Assign these in the Inspector (WAV/OGG)
 @export var launch_stream: AudioStream
 @export var flight_stream: AudioStream     # loopable "whoosh" (optional)
 @export var impact_stream: AudioStream
 
+signal resolved(hit_player: bool)
+
+var _resolved: bool = false
+var _player: Node2D
 var _dir: Vector2
 var _alive: bool = true
 
@@ -25,6 +29,7 @@ var _alive: bool = true
 func _ready() -> void:
 	# Direction
 	_dir = Vector2.RIGHT.rotated(rotation)
+	_player = get_tree().get_first_node_in_group("player") as Node2D
 
 	# VFX
 	trail.visible = true
@@ -64,6 +69,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _alive:
 		global_position += _dir * speed * delta
+		if not _resolved and is_instance_valid(_player):
+			if (global_position.x - _player.global_position.x) * signf(_dir.x) > 17.0:
+				_resolve(false)
+				set_deferred("monitoring", false)
 
 func _on_body_hit(body: Node) -> void:
 	# Defer to exit the in/out signal lock
@@ -75,14 +84,18 @@ func _on_area_hit(a: Area2D) -> void:
 	call_deferred("_hit", a)
 
 func _hit(target: Node) -> void:
-	if not _alive or is_queued_for_deletion(): return
+	if not _alive or _resolved or is_queued_for_deletion(): return
 	_alive = false
 
 	# Damage/knockback
 	if is_instance_valid(target):
 		var health := target.get_node_or_null("Health") as Health
-		if health and health.apply_damage(damage) and target is CharacterBody2D and health.current > 0:
+		var damaged := health.apply_damage(damage) if health else false
+		if damaged and target is CharacterBody2D and health.current > 0:
 			(target as CharacterBody2D).velocity += _dir * knockback
+		_resolve(damaged)
+	else:
+		_resolve(false)
 
 	# Stop further collisions & visuals (defer physics-state changes)
 	col.set_deferred("disabled", true)
@@ -106,4 +119,12 @@ func _on_boom_finished() -> void:
 	queue_free()
 
 func _on_Lifetime_timeout() -> void:
+	_resolve(false)
 	queue_free()
+
+
+func _resolve(hit_player: bool) -> void:
+	if _resolved:
+		return
+	_resolved = true
+	resolved.emit(hit_player)

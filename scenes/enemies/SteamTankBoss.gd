@@ -3,32 +3,34 @@ class_name SteamTankBoss
 
 # --- Tunables (Inspector) ---
 @export var max_hp: int = 100
-@export var move_speed: float = 18.0
-@export var fire_interval: float = 1.6
-@export var burst_count: int = 3
+@export var windup_time: float = 0.85
+@export var urgent_time: float = 0.27
+@export var counter_time: float = 1.35
+@export var reload_time: float = 0.5
+@export var hit_reload_time: float = 1.0
+@export var armored_damage: int = 1
+@export var counter_damage: int = 7
 @export var projectile_scene: PackedScene
 @export var muzzle_flash_frame: int = 1
-@export var aim_at_player: bool = true
-@export var spread_degrees: float = 2.5
 
 # --- Physics tunables ---
 @export var gravity_scale: float = 1.0
 @export var max_fall_speed: float = 1200.0
-@export var ground_snap_distance: float = 6.0
-@export var horiz_friction: float = 1800.0
-@export var air_drag: float = 200.0
-@export var knockback_decay: float = 24.0
-@export var debug_draw_floor: bool = false
 
 signal defeated
 
-var _shots_left: int = 0
-var _fired_this_cycle: bool = false
 var _state: String = "idle"
+var _remaining: float = 0.9
+var _shot_origin: Vector2
+var _shot_dir: Vector2
+var _urgent: bool = false
+var _shot_length: float
+var _armor_notice: float = 0.0
+var _warning_sound: AudioStreamPlayer
+var _player: PlayerBase
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var muzzle: Marker2D = $Muzzle
-@onready var fire_timer: Timer = $FireTimer
 @onready var sfx_fire: AudioStreamPlayer2D = $SfxFire
 @onready var sfx_hurt: AudioStreamPlayer2D = $SfxHurt
 @onready var sparks: CPUParticles2D = $HitSparks
@@ -50,17 +52,16 @@ var _state: String = "idle"
 @export var debris_scene: PackedScene
 @export var death_sound: AudioStream
 @export var death_shake_strength: float = 14.0
-@export var camera_zoom_target: float = 3.5
+@export var camera_zoom_target: float = 2.65
 @export var camera_zoom_time: float = 0.35
 
 
 var _flash_tween: Tween
 var _shake_tween: Tween
 var _zoom_tween: Tween
+var _base_zoom: float
 var _death_sequence: Tween
-var _knockback: Vector2 = Vector2.ZERO
 var _hit_stop_timer: Timer
-var _burst_timer: Timer
 var _owns_timescale: bool = false
 
 
@@ -70,10 +71,6 @@ func _ready() -> void:
 	_hit_stop_timer.ignore_time_scale = true
 	add_child(_hit_stop_timer)
 	_hit_stop_timer.timeout.connect(_restore_timescale_safely)
-	_burst_timer = Timer.new()
-	_burst_timer.one_shot = true
-	add_child(_burst_timer)
-	_burst_timer.timeout.connect(_on_burst_timeout)
 	# --- unify HP with Health component ---
 	if health:
 		health.max_health = max_hp
@@ -97,126 +94,158 @@ func _ready() -> void:
 
 	sprite.play("idle")
 
-	fire_timer.wait_time = fire_interval
-	fire_timer.one_shot = false
-	if not fire_timer.timeout.is_connected(_on_FireTimer_timeout):
-		fire_timer.timeout.connect(_on_FireTimer_timeout)
-	fire_timer.start()
+	_player = get_tree().get_first_node_in_group("player") as PlayerBase
+	_warning_sound = AudioStreamPlayer.new()
+	_warning_sound.name = "WindupSound"
+	_warning_sound.bus = &"Effects"
+	_warning_sound.volume_db = -8.0
+	add_child(_warning_sound)
+	_warning_sound.stream = _make_warning_sound()
 
-	if not sprite.frame_changed.is_connected(_on_frame_changed):
-		sprite.frame_changed.connect(_on_frame_changed)
-	if not sprite.animation_finished.is_connected(_on_anim_finished):
-		sprite.animation_finished.connect(_on_anim_finished)
+
+func _make_warning_sound() -> AudioStreamWAV:
+	# Short mechanical rising signal generated as PCM.
+	var sample := AudioStreamWAV.new()
+	sample.format = AudioStreamWAV.FORMAT_16_BITS
+	sample.mix_rate = 22050
+	var pcm := PackedByteArray()
+	var frames := int(sample.mix_rate * 0.17)
+	pcm.resize(frames * 2)
+	var phase := 0.0
+	for i in frames:
+		var t := float(i) / frames
+		phase += TAU * lerpf(440.0, 660.0, t) / sample.mix_rate
+		var envelope := minf(t * 16.0, 1.0) * (1.0 - t)
+		var value := int((sin(phase) + 0.25 * sin(phase * 2.0)) * envelope * 13000.0)
+		pcm.encode_s16(i * 2, value)
+	sample.data = pcm
+	return sample
 
 
 func _physics_process(delta: float) -> void:
 	var g := ProjectSettings.get_setting("physics/2d/default_gravity") as float
+	velocity.x = 0.0
 	if not is_on_floor():
-		velocity.y = min(velocity.y + g * gravity_scale * delta, max_fall_speed)
-	else:
-		if velocity.y > 0.0:
-			velocity.y = 0.0
-
-	var desired_x := -move_speed
-	var damp := horiz_friction if is_on_floor() else air_drag
-	velocity.x = move_toward(velocity.x, desired_x, damp * delta)
-
-	if _knockback.length() > 0.1:
-		velocity += _knockback
-		_knockback = _knockback.lerp(Vector2.ZERO, clamp(knockback_decay * delta, 0.0, 1.0))
-	else:
-		_knockback = Vector2.ZERO
-
-	set_up_direction(Vector2.UP)
+		velocity.y = minf(velocity.y + g * gravity_scale * delta, max_fall_speed)
+	elif velocity.y > 0.0:
+		velocity.y = 0.0
 	move_and_slide()
+	_remaining -= delta
+	_armor_notice = maxf(0.0, _armor_notice - delta)
+	if _state == "idle" or _state == "counter":
+		if is_instance_valid(_player) and absf(_player.global_position.x - global_position.x) > 4.0:
+			sprite.flip_h = _player.global_position.x < global_position.x
+		if _remaining <= 0.0:
+			if _state == "counter":
+				_state = "idle"
+				_remaining = reload_time
+			else:
+				_begin_windup()
+	elif _state == "windup":
+		if not _urgent and _remaining <= urgent_time:
+			_urgent = true
+			_warning_sound.pitch_scale = 1.5
+			_warning_sound.play()
+		if _remaining <= 0.0:
+			_spawn_shell()
+	queue_redraw()
 
-	if debug_draw_floor:
-		_debug_floor()
 
-func _debug_floor() -> void:
-	var from := global_position
-	var to := from + Vector2(0, ground_snap_distance)
-	get_viewport().debug_draw_line(from, to, Color.CYAN)
-
-func _on_frame_changed() -> void:
-	if _state == "firing" and sprite.animation == "fire" and sprite.frame == muzzle_flash_frame and not _fired_this_cycle:
-		_fired_this_cycle = true
-		_spawn_shell()
-		_apply_recoil()
-
-func _on_anim_finished() -> void:
-	if _state == "firing" and sprite.animation == "fire":
-		sprite.play("idle")
-		_state = "idle"
-		_fired_this_cycle = false
-
-func _on_FireTimer_timeout() -> void:
-	if _state != "idle":
+func _begin_windup() -> void:
+	if not is_instance_valid(_player):
 		return
-	_shots_left = burst_count
-	_state = "firing"
-	_play_fire_cycle()
+	_state = "windup"
+	_remaining = windup_time
+	_urgent = false
+	var target := _player.body_shape.global_position
+	var side := -1.0 if target.x < global_position.x else 1.0
+	sprite.flip_h = side < 0.0
+	_shot_origin = muzzle.global_position + Vector2(side * 20.0, 0.0)
+	_shot_dir = (target - _shot_origin).normalized()
+	if _shot_dir.is_zero_approx() or signf(_shot_dir.x) != side:
+		_shot_dir = Vector2(side, 0.0)
+	_shot_length = minf(900.0, maxf(380.0, _shot_origin.distance_to(target) + 20.0))
+	_warning_sound.pitch_scale = 1.0
+	_warning_sound.play()
 
-func _play_fire_cycle() -> void:
-	if _shots_left <= 0:
-		_state = "idle"
-		_fired_this_cycle = false
-		sprite.play("idle")
-		fire_timer.start()
-		return
 
-	_fired_this_cycle = false
-	sprite.play("fire")
-	_shots_left -= 1
+func _draw() -> void:
+	var unit := global_scale.abs().x
+	var font := ThemeDB.fallback_font
+	if _state == "windup":
+		var origin := to_local(_shot_origin)
+		var ray := _shot_dir / unit
+		var color := Color("#ffe29b") if _urgent else Color("#f69e5f")
+		draw_line(origin, origin + ray * _shot_length, Color(0.16, 0.07, 0.14, 0.8), 6.0 / unit)
+		for segment in range(0, int(_shot_length), 10):
+			draw_line(origin + ray * float(segment), origin + ray * minf(float(segment + 6), _shot_length),
+				color, (2.0 if _urgent else 1.0) / unit)
+		draw_circle(origin, 3.0 / unit, color)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
+		_draw_cue(font, "SPACE / SHIFT!" if _urgent else "SHOT LOCKED", color)
+		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
+		draw_rect(Rect2(-24, -40, 48.0 * (1.0 - _remaining / windup_time), 3), color)
+	elif _state == "counter":
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
+		_draw_cue(font, "FIRE NOW!  X", Color("#ffdf82"))
+		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
+		draw_rect(Rect2(-24, -40, 48.0 * _remaining / counter_time, 3), Color("#ffdf82"))
+	elif (_state == "idle" or _state == "flight") and _armor_notice > 0.0:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
+		_draw_cue(font, "ARMORED", Color("#a5b8d3"))
 
-	var next_delay: float = max(0.1, fire_interval * 0.35)
-	_burst_timer.start(next_delay)
 
-func _on_burst_timeout() -> void:
-	if _state == "firing":
-		_play_fire_cycle()
+func _draw_cue(font: Font, message: String, color: Color) -> void:
+	var width := font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var pos := Vector2(-width * 0.5, -43)
+	draw_rect(Rect2(pos.x - 3, pos.y - 10, width + 6, 13), Color("#20152b"))
+	draw_string(font, pos, message, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, color)
 
 func _spawn_shell() -> void:
-	if _state != "firing":
+	if not projectile_scene:
+		_state = "idle"
+		_remaining = reload_time
 		return
-	if projectile_scene == null:
-		push_warning("SteamTankBoss: projectile_scene not set")
-		return
-	var shell: Node2D = projectile_scene.instantiate()
-	shell.global_position = muzzle.global_position
-
-	var dir := Vector2.LEFT
-	if aim_at_player:
-		var player := get_tree().get_first_node_in_group("player") as Node2D
-		if player:
-			var target := player.get_node_or_null("CollisionShape2D") as Node2D
-			var aim_position := target.global_position if target else player.global_position
-			dir = (aim_position - muzzle.global_position).normalized()
-	var angle_offset := deg_to_rad(randf_range(-spread_degrees, spread_degrees))
-	shell.rotation = dir.angle() + angle_offset
-
+	_state = "flight"
+	sprite.play("fire")
+	sprite.set_frame_and_progress(muzzle_flash_frame, 0.0)
+	sprite.animation_finished.connect(_finish_fire_animation, CONNECT_ONE_SHOT)
+	var shell := projectile_scene.instantiate() as TankShell
+	shell.global_position = _shot_origin
+	shell.rotation = _shot_dir.angle()
+	shell.resolved.connect(_on_shell_resolved)
 	get_tree().current_scene.add_child(shell)
 	if sfx_fire.stream:
-		sfx_fire.pitch_scale = randf_range(0.98, 1.03)
 		sfx_fire.play()
 
-func _apply_recoil() -> void:
-	var recoil_dir := Vector2.RIGHT
-	_knockback += recoil_dir * 60.0
 
-# --- Unified damage API: forward to Health only ---
+func _finish_fire_animation() -> void:
+	if _state != "dead":
+		sprite.play("idle")
+
+
+func _on_shell_resolved(hit_player: bool) -> void:
+	if _state != "flight":
+		return
+	_state = "idle" if hit_player else "counter"
+	_remaining = hit_reload_time if hit_player else counter_time
+	queue_redraw()
+
+
 func apply_damage(amount: int) -> bool:
-	if health:
-		return health.apply_damage(amount)
-	return false
+	if not health or amount <= 0:
+		return false
+	return health.apply_damage(counter_damage if _state == "counter" else mini(amount, armored_damage))
 
 # --- Effects driven by Health signals ---
 func _on_health_damaged(_amount: int) -> void:
 	_flash_hit()
 	_emit_hit_fx(global_position + Vector2(0, -8))
-	_hit_stop()
-	_recoil()
-	_shake_camera()
+	if _state == "counter":
+		_hit_stop()
+		_shake_camera()
+	else:
+		_armor_notice = 0.35
 	if sfx_hurt.stream:
 		sfx_hurt.play()
 
@@ -228,10 +257,6 @@ func _update_damage_vfx_ratio(ratio: float) -> void:
 	smoke_l.emitting = (ratio <= 0.75)
 	smoke_m.emitting = (ratio <= 0.50)
 	smoke_h.emitting = (ratio <= 0.25)
-
-func _recoil(_px: float = 2.0) -> void:
-	var dir := -1.0 if (velocity.x == 0.0) else -signf(velocity.x)
-	_knockback += Vector2(dir * 10.0, -10.0)
 
 func _flash_hit() -> void:
 	var m := sprite.material as ShaderMaterial
@@ -267,12 +292,11 @@ func stop_combat() -> void:
 	if _state == "dead":
 		return
 	_state = "stopped"
-	fire_timer.stop()
-	_burst_timer.stop()
+	_warning_sound.stop()
+	queue_redraw()
 	_hit_stop_timer.stop()
 	_restore_timescale_safely()
 	velocity = Vector2.ZERO
-	_knockback = Vector2.ZERO
 	health.damage_enabled = false
 	set_physics_process(false)
 	sprite.play("idle")
@@ -283,10 +307,9 @@ func _die() -> void:
 	if _state == "dead":
 		return
 	# stop combat/ai
-	if fire_timer and fire_timer.is_stopped() == false:
-		fire_timer.stop()
 	_state = "dead"
-	_burst_timer.stop()
+	_warning_sound.stop()
+	queue_redraw()
 	_hit_stop_timer.stop()
 	_restore_timescale_safely()
 	health.damage_enabled = false
@@ -418,6 +441,9 @@ func _play_final_boom() -> void:
 func _do_death_sequence() -> void:
 	if _is_dying: return
 	_is_dying = true
+	var camera := get_viewport().get_camera_2d()
+	if camera:
+		_base_zoom = camera.zoom.x
 
 	_start_emitters()
 	spawn_explosions(maxi(1, explosion_count / 2))
@@ -446,7 +472,7 @@ func _begin_death_barrage() -> void:
 	Engine.time_scale = clamp(slowmo_scale, 0.05, 1.0)
 
 func _finish_death_barrage() -> void:
-	_zoom_camera(3, camera_zoom_time)
+	_zoom_camera(_base_zoom, camera_zoom_time)
 
 	# final pop
 	_play_final_boom()

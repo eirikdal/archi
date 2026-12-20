@@ -1,8 +1,10 @@
 # Night Guardians · Reboot review
 
-**Milestone 1 · Playable in Godot 4.5.** The duel now ends in victory or defeat. The first lethal hit locks the result, clears projectiles and stops combat. Sova falls on defeat. On victory the tank completes its explosion sequence. Use R to retry or Esc to return to the menu, including during slow motion. [Controls and automated checks](../README.md)
+**Milestone 3 · Ready for a first playtest.** Start in the [forest](../scenes/ForestCrossing.gd), clear ten fallen logs, evade or shoot fourteen [scouts](../scenes/enemies/ForestScout.gd) and reach the bridge. One optional first-aid kit restores up to 25 HP. Health carries into the duel. Retry resets the full mission. The automated run took 45.2 seconds to reach the bridge and 55.6 seconds including the fight and result checks. The 60–90 second first-play target still needs human timing.
 
-**Next task · Make dodging matter.** Grounded slides preserve floor collision and briefly protect Sova. The tank now aims at Sova on either side, and weapon bursts use game time. Holding fire from spawn can still win. Test the timing of a visible warning and a committed shot before adding enemies. Ask “After losing, did you know what to try differently?”
+**Milestone 2 · Playable in Godot 4.5.** The tank holds its ground and marks a fixed shot for 0.85 seconds. A higher tone and a brighter line signal the last 0.27 seconds. A hit costs 25 HP. A dodge exposes the tank for 1.35 seconds, raising damage from 1 to 7 per bullet. The audit checks that holding fire alone loses and that timed jumps with return fire can win at full health. [Controls and automated checks](../README.md)
+
+**Playtest feedback · Revisit combat after the crossing.** The owner found dodging and combat unsatisfying and asked to try the full mission before changing the fight. Keep the Milestone 2 timing and damage as a baseline. After the mission playtest, find out which part of the fight needs work first, from reading the warning to landing the counterattack.
 
 ## What we set out to make
 
@@ -53,8 +55,8 @@ Each row is a playable review point. Finish one and let the result guide the nex
 | Step | AI implementation | Ready to move on when… |
 | --- | --- | --- |
 | **1 · Finish a round ✓** | [Game.gd](../Game.gd) handles both outcomes. [RoundResult](../ui/RoundResult.tscn) provides Retry and Menu. | Both outcomes happen once. Retry starts a full-health round with one tank and no old shells. Esc during slow motion leaves normal speed. Three consecutive retries and the extended check pass. |
-| **2 · Make dodging matter** | Give the tank a visible and audible wind-up, commit its aim, then fire into a lane the player can escape. Adapt the victory test to dodge deliberately once the encounter requires it. | Holding fire alone loses. A new player can explain the cue, dodge on purpose and land a counterattack. A missed dodge costs a predictable amount of health. |
-| **3 · Build one short mission** | Try a 60–90 second forest crossing. Teach movement with a low obstacle, introduce one simple enemy, offer one pickup, then reuse the same warning in the tank fight. End on a clear result. | Someone can finish without instructions. Ask where they got confused and whether they want another run. |
+| **2 · Make dodging matter · Playtest** | The [tank](../scenes/enemies/SteamTankBoss.gd) locks its aim, draws the lane and generates two warning tones. The [shell](../scenes/weapons/TankShell.gd) reports a hit or dodge to open the counterattack window. | Holding fire alone loses. A new player can explain the cue, dodge on purpose and land a counterattack. A missed dodge costs a predictable amount of health. |
+| **3 · Build one short mission · Playtest** | Follow signs, clear logs, avoid scouts, collect first aid and fight the tank in a single run. | Someone can finish without instructions. Ask where the route got confusing or repetitive and whether they want another run. |
 | **4 · Test the signature idea** | Start with one fusion, such as Spread + Freeze. Show the change in the weapon, projectile and HUD. Try a second hero later if swapping creates a different tactical choice. | Players notice what changed and seek out the combination on purpose. Use that evidence to decide on more weapons, heroes or the drone. |
 
 Keep PC as the first playtest target. Before sharing a Web build, align the intended 320 × 180 view with the actual camera and project settings, test the custom host at two sizes and check audio after interaction. The [workflow](../.github/workflows/deploy.yml) currently uploads the artifact before copying the custom HTML and includes deployment on pull-request runs. Separate verification from publication and test the exact bundle people will receive. Review the 14 tracked scene backups in a separate cleanup.
@@ -69,12 +71,14 @@ Keep PC as the first playtest target. Before sharing a Web build, align the inte
 
 The older art sessions repeatedly ran into uneven grids, missing transparency, clipped pixels and inconsistent facing. Fix the handoff between concept and playable art before commissioning a large batch.
 
-1. **Choose one reference.** Sova's goggles, beard and red cloak should read against the forest. Keep the moonlit indigo and gold of the menu as a visual reference. Use existing art while testing combat.
-2. **Set the frame dimensions first.** Current idle and run cells are 800 × 1024, shooting cells are 1170 × 1024, yet the visible figure measures only 28–31 world pixels tall. For a new Sova trial, try 48 × 40 transparent cells, a roughly 30-pixel figure facing right, boots anchored at (24, 36) on grounded poses and room for the rifle. Test at game scale before changing other sheets.
+1. **Choose one reference.** The moonlit indigo and gold of the menu inspired the bridge, river landscape and Sova in [art/night](../art/night). Codex drew these original PNGs with scripted pixel art for this project. Check that the gold goggles, red scarf and rifle stand out against both the river and the trees.
+2. **Keep the frame dimensions consistent.** `sova.png` has eight 48 × 40 cells per row. The rows are idle, run, jump and slide. Face right and anchor grounded poses at (24, 36). Review at the fight's normal 512 × 288 world view with a steady horizon.
 3. **Generate one pose, then a short sequence.** Keep a reference pose, palette and silhouette. Use AI to create or refine individual poses. Pack approved frames on a fixed grid with a script. Keep muzzle flash separate so animation timing can change independently. Have AI wire the actual SpriteFrames, animation names and muzzle marker.
 4. **Review in motion.** Check alpha against light and dark backgrounds, frame edges, feet, facing, gun alignment and looping. The audit measures visible bounds and flags edge contact. Tank frames currently touch edges, which calls for inspection. Compare idle → run → fire in the level at normal zoom.
 5. **Keep a source record.** For each accepted asset record the file, creator or generator, reference, source link or prompt, edits and usage terms. Keep source drafts outside exported resources. Start with the [Oak Woods pack note](../scenes/levels/oakforest/readme.TXT), mountain layers, music and sound effects. Mark unknowns for review before distribution.
 
-### Proposed milestone 2 brief
+### Next playtest
 
-> Make the tank's next shot readable. Show me where it will land, give me time to dodge and reward a well-timed counterattack. Keep the existing stage and retry loop. Test both standing still and dodging before tuning the difficulty.
+Try one full run without coaching. Note where the forest starts to feel repetitive, how much health reaches the bridge and whether restarting from the forest feels fair. Revisit combat feel with that context before expanding the weapon system.
+
+The new `art/night/woodland.png` strip uses original scripted pixel art drawn for this project in the same palette as the bridge. The scout, logs, signs and first aid are drawn in GDScript.

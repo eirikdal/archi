@@ -1,54 +1,17 @@
-[gd_scene load_steps=20 format=3 uid="uid://myebsdahcp3j"]
+[gd_scene load_steps=12 format=3 uid="uid://myebsdahcp3j"]
 
 [ext_resource type="PackedScene" uid="uid://dpsk8dfytpkjm" path="res://scenes/Player.tscn" id="1_ibkli"]
 [ext_resource type="Script" uid="uid://pa7y8y0bo2x3" path="res://scenes/Camera.gd" id="2_3xj3m"]
-[ext_resource type="Shader" uid="uid://brey3ilr8lpuh" path="res://shaders/foliage.gdshader" id="2_400sg"]
-[ext_resource type="Texture2D" uid="uid://cg0gh152jr1sd" path="res://parallax/parallax-mountain-bg.png" id="2_s0nni"]
-[ext_resource type="Texture2D" uid="uid://drrn044l2ma12" path="res://parallax/parallax-mountain-foreground-trees.png" id="3_aug50"]
-[ext_resource type="Texture2D" uid="uid://dy62ehrwftqhh" path="res://parallax/parallax-mountain-mountains.png" id="3_kiw3p"]
-[ext_resource type="Texture2D" uid="uid://ccn6dwns8rxub" path="res://parallax/parallax-mountain-montain-far.png" id="4_kiw3p"]
-[ext_resource type="Texture2D" uid="uid://33fxhckdjrn3" path="res://parallax/parallax-mountain-trees.png" id="5_400sg"]
+[ext_resource type="Script" path="res://scenes/NightRiver.gd" id="3_river"]
 [ext_resource type="PackedScene" uid="uid://clxmbgxj4wii" path="res://scenes/enemies/SteamTankBoss.tscn" id="7_kiw3p"]
 [ext_resource type="Script" uid="uid://ws42x48nwvls" path="res://scenes/GroundStreamer.gd" id="9_g4kob"]
 [ext_resource type="PackedScene" uid="uid://rr20dhwi2qr" path="res://scenes/levels/chunks/GroundChunk.tscn" id="10_qy1jj"]
 [ext_resource type="AudioStream" uid="uid://cgdchpncwd4fh" path="res://art/music/OakForestV2.mp3" id="12_mcffj"]
 [ext_resource type="PackedScene" uid="uid://b46nav2eg810t" path="res://scripts/ui/PlayerHealthBar.tscn" id="13_2rd6h"]
-
 [ext_resource type="Script" uid="uid://dt833llg18wse" path="res://Game.gd" id="14_round"]
 [ext_resource type="PackedScene" path="res://ui/RoundResult.tscn" id="15_result"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_ibkli"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_kiw3p"]
-shader = ExtResource("2_400sg")
-shader_parameter/COL0 = Color(0.137, 0.086, 0.141, 1)
-shader_parameter/COL1 = Color(0.176, 0.141, 0.251, 1)
-shader_parameter/COL2 = Color(0.22, 0.18, 0.298, 1)
-shader_parameter/COL3 = Color(0.282, 0.247, 0.329, 1)
-shader_parameter/COL4 = Color(0.149, 0.251, 0.18, 1)
-shader_parameter/COL5 = Color(0.223, 0.345, 0.212, 1)
-shader_parameter/COL6 = Color(0.325, 0.478, 0.286, 1)
-shader_parameter/COL7 = Color(0.455, 0.6, 0.341, 1)
-shader_parameter/COL8 = Color(0.576, 0.69, 0.447, 1)
-shader_parameter/COL9 = Color(0.702, 0.776, 0.545, 1)
-shader_parameter/COL10 = Color(0.827, 0.874, 0.675, 1)
-shader_parameter/COL11 = Color(0.816, 0.831, 0.835, 1)
-shader_parameter/world_scale = 1.0
-shader_parameter/base_height = 32.0
-shader_parameter/detail_freq = 0.08
-shader_parameter/clump_freq = 0.02
-shader_parameter/parallax = 0.0
-
-[sub_resource type="Gradient" id="Gradient_aug50"]
-offsets = PackedFloat32Array(0, 0.90035, 0.972028, 0.984266, 0.998252, 1)
-colors = PackedColorArray(0, 0, 0, 1, 0.951049, 0.951049, 0.951049, 1, 0.961983, 0.961983, 0.961983, 1, 0.959583, 0.959583, 0.959583, 1, 0.970801, 0.970801, 0.970801, 1, 1, 1, 1, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_kiw3p"]
-gradient = SubResource("Gradient_aug50")
-width = 2000
-height = 20
-fill_to = Vector2(0.160377, 0)
-repeat = 2
 
 [node name="Game" type="Node2D"]
 script = ExtResource("14_round")
@@ -57,34 +20,15 @@ script = ExtResource("14_round")
 layer = 10
 
 [node name="Control" parent="PlayerHealthBar" index="0"]
-custom_minimum_size = Vector2(6, 6)
-anchors_preset = 2
-anchor_top = 1.0
-anchor_right = 0.0
-anchor_bottom = 1.0
-offset_top = -648.0
-offset_right = 6.0
-offset_bottom = -642.0
-grow_horizontal = 1
-grow_vertical = 0
 player_path = NodePath("../../Player")
-
-[node name="Bar" parent="PlayerHealthBar/Control" index="0"]
-offset_left = 6.0
-offset_top = 6.0
-offset_right = 206.0
-offset_bottom = 36.0
-show_percentage = false
 
 [node name="Player" parent="." instance=ExtResource("1_ibkli")]
 position = Vector2(0, 31)
 
-[node name="Camera2D" type="Camera2D" parent="Player"]
-position = Vector2(0, -42)
-zoom = Vector2(3, 3)
-limit_top = -102
-limit_bottom = 59
+[node name="Camera2D" type="Camera2D" parent="Player" node_paths=PackedStringArray("opponent")]
+zoom = Vector2(2.25, 2.25)
 script = ExtResource("2_3xj3m")
+opponent = NodePath("../../SteamTankBoss")
 
 [node name="StaticBody2D" type="StaticBody2D" parent="."]
 position = Vector2(0, 50)
@@ -93,75 +37,25 @@ position = Vector2(0, 50)
 position = Vector2(0, -15)
 shape = SubResource("WorldBoundaryShape2D_ibkli")
 
-[node name="Sprite2D" type="Sprite2D" parent="StaticBody2D"]
-visible = false
-top_level = true
-material = SubResource("ShaderMaterial_kiw3p")
-texture = SubResource("GradientTexture2D_kiw3p")
-offset = Vector2(0, 63)
+[node name="Panorama" type="CanvasLayer" parent="."]
+layer = -10
 
-[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
-
-[node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0, 1)
-motion_offset = Vector2(140, 29)
-motion_mirroring = Vector2(272, 0)
-
-[node name="BackgroundSun" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer"]
-position = Vector2(68, -80)
-scale = Vector2(1.31618, 1)
-texture = ExtResource("2_s0nni")
-
-[node name="ParallaxLayer5" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.1, 1)
-motion_offset = Vector2(0, 29)
-motion_mirroring = Vector2(544, 0)
-
-[node name="BackgroundMountains" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer5"]
-position = Vector2(79, -59)
-texture = ExtResource("3_kiw3p")
-
-[node name="ParallaxLayer3" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.2, 1)
-motion_offset = Vector2(0, 29)
-motion_mirroring = Vector2(544, 0)
-
-[node name="BackgroundMountain" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer3"]
-position = Vector2(3, -67)
-texture = ExtResource("4_kiw3p")
-
-[node name="ParallaxLayer4" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.2, 1)
-motion_offset = Vector2(0, 29)
-motion_mirroring = Vector2(544, 0)
-
-[node name="BackgroundTrees" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer4"]
-position = Vector2(80, -61)
-texture = ExtResource("5_400sg")
-
-[node name="ParallaxBackground2" type="ParallaxBackground" parent="."]
-layer = 1
-
-[node name="ParallaxLayer2" type="ParallaxLayer" parent="ParallaxBackground2"]
-motion_scale = Vector2(0.9, 1)
-motion_offset = Vector2(0, 29)
-motion_mirroring = Vector2(544, 0)
-
-[node name="ForegroundTrees" type="Sprite2D" parent="ParallaxBackground2/ParallaxLayer2"]
-position = Vector2(80, -22)
-texture = ExtResource("3_aug50")
+[node name="NightRiver" type="Node2D" parent="Panorama"]
+scale = Vector2(2.25, 2.25)
+script = ExtResource("3_river")
 
 [node name="SteamTankBoss" parent="." instance=ExtResource("7_kiw3p")]
 position = Vector2(105, 5)
 scale = Vector2(0.1, 0.1)
 
 [node name="GroundStreamer" type="Node2D" parent="."]
+z_index = -2
 script = ExtResource("9_g4kob")
 chunk_scene = ExtResource("10_qy1jj")
 focus_path = NodePath("../Player/Camera2D")
-ground_y = 50.0
+ground_y = 30.0
 
-[node name="Music" type="AudioStreamPlayer2D" parent="."]
+[node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("12_mcffj")
 volume_db = -16.575
 autoplay = true

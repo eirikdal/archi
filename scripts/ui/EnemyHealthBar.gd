@@ -9,7 +9,6 @@ extends Node2D
 @export var offset: Vector2 = Vector2(0, -20)
 @export var hide_delay: float = 1.2
 
-@onready var _back: ColorRect = $Back
 @onready var _fill: ColorRect = $Fill
 @onready var _timer: Timer = Timer.new()
 
@@ -29,7 +28,7 @@ func _ready() -> void:
 			_health.damaged.connect(_on_damaged)
 			_health.died.connect(_hide)
 
-	_width = _back.size.x
+	_width = _fill.size.x
 	visible = false
 
 func _process(_dt: float) -> void:
