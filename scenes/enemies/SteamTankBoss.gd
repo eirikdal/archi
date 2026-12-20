@@ -55,10 +55,25 @@ var _state: String = "idle"
 
 
 var _flash_tween: Tween
+var _shake_tween: Tween
+var _zoom_tween: Tween
+var _death_sequence: Tween
 var _knockback: Vector2 = Vector2.ZERO
+var _hit_stop_timer: Timer
+var _burst_timer: Timer
+var _owns_timescale: bool = false
 
 
 func _ready() -> void:
+	_hit_stop_timer = Timer.new()
+	_hit_stop_timer.one_shot = true
+	_hit_stop_timer.ignore_time_scale = true
+	add_child(_hit_stop_timer)
+	_hit_stop_timer.timeout.connect(_restore_timescale_safely)
+	_burst_timer = Timer.new()
+	_burst_timer.one_shot = true
+	add_child(_burst_timer)
+	_burst_timer.timeout.connect(_on_burst_timeout)
 	# --- unify HP with Health component ---
 	if health:
 		health.max_health = max_hp
@@ -130,7 +145,7 @@ func _on_frame_changed() -> void:
 		_apply_recoil()
 
 func _on_anim_finished() -> void:
-	if sprite.animation == "fire":
+	if _state == "firing" and sprite.animation == "fire":
 		sprite.play("idle")
 		_state = "idle"
 		_fired_this_cycle = false
@@ -155,12 +170,15 @@ func _play_fire_cycle() -> void:
 	_shots_left -= 1
 
 	var next_delay: float = max(0.1, fire_interval * 0.35)
-	get_tree().create_timer(next_delay).timeout.connect(func ():
-		if _state == "firing":
-			_play_fire_cycle()
-	)
+	_burst_timer.start(next_delay)
+
+func _on_burst_timeout() -> void:
+	if _state == "firing":
+		_play_fire_cycle()
 
 func _spawn_shell() -> void:
+	if _state != "firing":
+		return
 	if projectile_scene == null:
 		push_warning("SteamTankBoss: projectile_scene not set")
 		return
@@ -169,9 +187,11 @@ func _spawn_shell() -> void:
 
 	var dir := Vector2.LEFT
 	if aim_at_player:
-		var player := get_tree().get_first_node_in_group("player")
+		var player := get_tree().get_first_node_in_group("player") as Node2D
 		if player:
-			dir = (player.global_position - muzzle.global_position).normalized()
+			var target := player.get_node_or_null("CollisionShape2D") as Node2D
+			var aim_position := target.global_position if target else player.global_position
+			dir = (aim_position - muzzle.global_position).normalized()
 	var angle_offset := deg_to_rad(randf_range(-spread_degrees, spread_degrees))
 	shell.rotation = dir.angle() + angle_offset
 
@@ -185,9 +205,10 @@ func _apply_recoil() -> void:
 	_knockback += recoil_dir * 60.0
 
 # --- Unified damage API: forward to Health only ---
-func apply_damage(amount: int) -> void:
+func apply_damage(amount: int) -> bool:
 	if health:
-		health.apply_damage(amount)
+		return health.apply_damage(amount)
+	return false
 
 # --- Effects driven by Health signals ---
 func _on_health_damaged(_amount: int) -> void:
@@ -228,31 +249,54 @@ func _emit_hit_fx(at: Vector2) -> void:
 	puff.restart()
 
 func _hit_stop(duration: float = 0.06, _scale: float = 0.1) -> void:
+	_owns_timescale = true
 	Engine.time_scale = 1.0 - clamp(_scale, 0.0, 0.9)
-	get_tree().create_timer(duration, false, true, true).timeout.connect(
-		func(): Engine.time_scale = 1.0
-	)
+	_hit_stop_timer.start(duration)
 
 func _shake_camera(intensity := 0.4, time := 0.12) -> void:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null: return
-	var t := create_tween()
+	if _shake_tween:
+		_shake_tween.kill()
+	_shake_tween = create_tween()
 	for i in 4:
-		t.tween_property(cam, "offset", Vector2(randf_range(-intensity,intensity), randf_range(-intensity,intensity)), time/4.0)
-	t.tween_property(cam, "offset", Vector2.ZERO, 0.05)
+		_shake_tween.tween_property(cam, "offset", Vector2(randf_range(-intensity,intensity), randf_range(-intensity,intensity)), time/4.0)
+	_shake_tween.tween_property(cam, "offset", Vector2.ZERO, 0.05)
+
+func stop_combat() -> void:
+	if _state == "dead":
+		return
+	_state = "stopped"
+	fire_timer.stop()
+	_burst_timer.stop()
+	_hit_stop_timer.stop()
+	_restore_timescale_safely()
+	velocity = Vector2.ZERO
+	_knockback = Vector2.ZERO
+	health.damage_enabled = false
+	set_physics_process(false)
+	sprite.play("idle")
+	sfx_fire.stop()
+	sfx_hurt.stop()
 
 func _die() -> void:
+	if _state == "dead":
+		return
 	# stop combat/ai
 	if fire_timer and fire_timer.is_stopped() == false:
 		fire_timer.stop()
 	_state = "dead"
+	_burst_timer.stop()
+	_hit_stop_timer.stop()
+	_restore_timescale_safely()
+	health.damage_enabled = false
 	set_physics_process(false)
 
 	# safety: stop collisions if present
 	if has_node("CollisionShape2D"):
-		$CollisionShape2D.disabled = true
+		$CollisionShape2D.set_deferred("disabled", true)
 	if has_node("HurtBox"):
-		$HurtBox.set_process(false)
+		$HurtBox.set_deferred("monitoring", false)
 
 	# play SFX
 	if death_sound:
@@ -269,28 +313,29 @@ func _die() -> void:
 		sprite.play("idle")
 
 	# kick off the orchestrated sequence (async)
-	await _do_death_sequence()
-
-	emit_signal("defeated")
-	queue_free()
+	_do_death_sequence()
 
 var _is_dying: bool = false
 
 func _play_camera_shake(strength: float = death_shake_strength) -> void:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null: return
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _shake_tween:
+		_shake_tween.kill()
+	_shake_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	for i in 4:
-		t.tween_property(cam, "offset",
+		_shake_tween.tween_property(cam, "offset",
 			Vector2(randf_range(-strength, strength), randf_range(-strength, strength)),
 			0.05)
-	t.tween_property(cam, "offset", Vector2.ZERO, 0.08)
+	_shake_tween.tween_property(cam, "offset", Vector2.ZERO, 0.08)
 
 func _zoom_camera(target_zoom: float, time_sec: float) -> void:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null: return
-	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_property(cam, "zoom", Vector2(target_zoom, target_zoom), time_sec)
+	if _zoom_tween:
+		_zoom_tween.kill()
+	_zoom_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_zoom_tween.tween_property(cam, "zoom", Vector2(target_zoom, target_zoom), time_sec)
 
 
 func spawn_explosion_at(pos: Vector2, scale_override: float = 1.0) -> void:
@@ -329,7 +374,7 @@ func spawn_debris(count: int, scattered: bool = false) -> void:
 		d.global_position = global_position + Vector2(lx, ly)
 		if d is RigidBody2D:
 			var impulse := Vector2(randf_range(-180, 180), randf_range(-220, -80))
-			d.apply_impulse(Vector2.ZERO, impulse)
+			d.apply_central_impulse(impulse)
 
 func _stop_emitters() -> void:
 	# reuse your existing smoke emitters for drama
@@ -356,41 +401,51 @@ func _award_victory() -> void:
 			gm.call("on_boss_defeated", name)
 
 func _restore_timescale_safely() -> void:
-	Engine.time_scale = 1.0
+	if _owns_timescale:
+		Engine.time_scale = 1.0
+		_owns_timescale = false
+
+func _exit_tree() -> void:
+	_restore_timescale_safely()
+	for tween in [_flash_tween, _shake_tween, _zoom_tween, _death_sequence]:
+		if tween:
+			tween.kill()
 
 func _play_final_boom() -> void:
 	spawn_explosion_at(global_position, 1.6)
 	_play_camera_shake(death_shake_strength * 1.4)
-
-func _safe_wait(t: float) -> void:
-	await get_tree().create_timer(max(t, 0.01), false, true, true).timeout
 
 func _do_death_sequence() -> void:
 	if _is_dying: return
 	_is_dying = true
 
 	_start_emitters()
+	spawn_explosions(maxi(1, explosion_count / 2))
 
-	# burst while any death anim starts
-	spawn_explosions(max(1, explosion_count / 2.0))
-	await _safe_wait( min(0.4, 0.6) )
+	# The tween belongs to this boss and is cancelled when the scene exits.
+	_death_sequence = create_tween().set_ignore_time_scale(true)
+	_death_sequence.tween_interval(0.4)
+	_death_sequence.tween_callback(_begin_death_barrage)
+	_death_sequence.tween_interval(death_slowmo_time)
+	_death_sequence.tween_callback(_restore_timescale_safely)
+	_death_sequence.tween_interval(post_slowmo_pause)
+	_death_sequence.tween_callback(_zoom_camera.bind(camera_zoom_target, camera_zoom_time))
+	_death_sequence.tween_interval(camera_zoom_time + 0.05)
+	_death_sequence.tween_callback(_finish_death_barrage)
+	_death_sequence.tween_interval(0.8)
+	_death_sequence.tween_callback(_complete_defeat)
 
+func _begin_death_barrage() -> void:
 	# main barrage + shake + debris
 	spawn_explosions(explosion_count)
 	_play_camera_shake()
 	spawn_debris(4)
 
 	# slow-mo beat
+	_owns_timescale = true
 	Engine.time_scale = clamp(slowmo_scale, 0.05, 1.0)
-	await _safe_wait(death_slowmo_time)
-	_restore_timescale_safely()
 
-	# breath
-	await _safe_wait(post_slowmo_pause)
-
-	# punch-in and out
-	_zoom_camera(camera_zoom_target, camera_zoom_time)
-	await _safe_wait(camera_zoom_time + 0.05)
+func _finish_death_barrage() -> void:
 	_zoom_camera(3, camera_zoom_time)
 
 	# final pop
@@ -402,4 +457,7 @@ func _do_death_sequence() -> void:
 
 	# fade out smoke then finish
 	_stop_emitters()
-	await _safe_wait(0.8)
+
+func _complete_defeat() -> void:
+	defeated.emit()
+	queue_free()

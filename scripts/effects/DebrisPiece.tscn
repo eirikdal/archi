@@ -1,29 +1,32 @@
-; res://scenes/effects/DebrisPiece.tscn
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3 uid="uid://c8t5h1omlh0ow"]
 
-[ext_resource type="Script" path="res://scripts/effects/DebrisPiece.gd" id="1"]
+[ext_resource type="Script" uid="uid://cgqagws8thofh" path="res://scripts/effects/DebrisPiece.gd" id="1"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ij4t0"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_dmons"]
 
 [sub_resource type="RectangleShape2D" id="2"]
 size = Vector2(6, 4)
 
 [node name="DebrisPiece" type="RigidBody2D"]
-script = ExtResource("1")
-gravity_scale = 1.0
 linear_damp = 0.2
 angular_damp = 0.1
-can_sleep = true
+script = ExtResource("1")
+sprite_frames = SubResource("SpriteFrames_ij4t0")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_dmons")
+animation = &"default"
 offset = Vector2(0, -1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("2")
 
 [node name="TrailSmoke" type="CPUParticles2D" parent="."]
+emitting = false
 amount = 16
 lifetime = 0.6
-one_shot = false
-emitting = false
 direction = Vector2(0, -1)
 gravity = Vector2(0, 0)
 initial_velocity_min = 12.0

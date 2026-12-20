@@ -10,12 +10,13 @@ class_name Weapon
 
 # --- Burst/SFX sync (audio loop: 1.4s on + 0.2s off = 1.6s total) ---
 @export var burst_on: float = 1.4
-@export var burst_off: float = 20
+@export var burst_off: float = 0.2
 
 var _cooldown := 0.0
 var _muzzle: Marker2D
 var _shooter: CollisionObject2D            # the body to ignore (Player)
 var _trigger_held := false
+var _burst_phase: float = 0.0
 
 @onready var _sfx: AudioStreamPlayer2D = $SFX_MachineGun
 
@@ -23,9 +24,13 @@ func _ready() -> void:
 	_resolve_shooter()
 	_resolve_muzzle()
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _cooldown > 0.0:
 		_cooldown -= delta
+	if _trigger_held:
+		var cycle := burst_on + burst_off
+		if cycle > 0.0:
+			_burst_phase = fmod(_burst_phase + delta, cycle)
 
 func set_shooter(node: Node) -> void:
 	# Call this from Player.gd for 100% correctness
@@ -36,6 +41,7 @@ func set_trigger(held: bool) -> void:
 	if held == _trigger_held:
 		return
 	_trigger_held = held
+	_burst_phase = 0.0
 	if held:
 		# Start the audio loop at phase 0 so phase == 0..burst_on aligns with firing window
 		if _sfx:
@@ -52,15 +58,10 @@ func set_trigger(held: bool) -> void:
 func _in_burst_window() -> bool:
 	if not _trigger_held:
 		return false
-	var cycle := burst_on + burst_off
-	if _sfx and _sfx.playing and cycle > 0.0:
-		var phase := fmod(_sfx.get_playback_position(), cycle)
-		return phase < burst_on           # allow bullets only during the 1.4s "on"
-	# If audio hasn’t started yet this frame, allow (phase ~ 0)
-	return true
+	return _burst_phase < burst_on
 
 func try_fire() -> void:
-	# --- burst gate: enforce 1.4s on / 0.2s off synced to audio ---
+	# The gameplay clock drives the burst independently of audio playback.
 	if not _in_burst_window():
 		return
 

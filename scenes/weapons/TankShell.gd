@@ -75,15 +75,14 @@ func _on_area_hit(a: Area2D) -> void:
 	call_deferred("_hit", a)
 
 func _hit(target: Node) -> void:
-	if not _alive: return
+	if not _alive or is_queued_for_deletion(): return
 	_alive = false
 
 	# Damage/knockback
-	var health := target.get_node_or_null("Health")
-	if health and health.has_method("apply_damage"):
-		health.apply_damage(damage)
-	if target is CharacterBody2D:
-		(target as CharacterBody2D).velocity += _dir * knockback
+	if is_instance_valid(target):
+		var health := target.get_node_or_null("Health") as Health
+		if health and health.apply_damage(damage) and target is CharacterBody2D and health.current > 0:
+			(target as CharacterBody2D).velocity += _dir * knockback
 
 	# Stop further collisions & visuals (defer physics-state changes)
 	col.set_deferred("disabled", true)

@@ -8,6 +8,7 @@ class_name Bullet
 @export var knockback: float = 40.0
 
 var _dir: Vector2
+var _remaining_lifetime: float
 @onready var trail: Line2D = $Trail
 
 func _ready() -> void:
@@ -21,9 +22,23 @@ func _ready() -> void:
 	trail.add_point(global_position)
 
 	# auto-despawn
-	get_tree().create_timer(lifetime).timeout.connect(queue_free)
+	_remaining_lifetime = lifetime
+
+func setup(direction: Vector2, shooter: CollisionObject2D) -> void:
+	_dir = direction.normalized()
+	velocity = _dir * speed
+	rotation = _dir.angle()
+	if is_instance_valid(shooter):
+		add_collision_exception_with(shooter)
+	trail.clear_points()
+	trail.add_point(global_position)
+	trail.add_point(global_position)
 
 func _physics_process(delta: float) -> void:
+	_remaining_lifetime -= delta
+	if _remaining_lifetime <= 0.0:
+		queue_free()
+		return
 	# move fast; detect hit
 	var collision := move_and_collide(velocity * delta)
 	if collision:
@@ -40,11 +55,10 @@ func _on_hit(col: KinematicCollision2D) -> void:
 	if target:
 		# apply damage if available
 		if target.has_method("apply_damage"):
-			target.apply_damage(damage)
-		# optional knockback for bodies
-		if target is CharacterBody2D:
-			var cb := target as CharacterBody2D
-			cb.velocity += _dir * knockback
+			var damaged: Variant = target.apply_damage(damage)
+			if damaged != false and target is CharacterBody2D:
+				var cb := target as CharacterBody2D
+				cb.velocity += _dir * knockback
 	# tiny impact fx hook could go here
 	queue_free()
 

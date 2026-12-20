@@ -10,7 +10,9 @@ signal died
 var current: int
 
 @export var invuln_time: float = 0.0 # seconds
-var _invuln_until_ms: int = 0
+var damage_enabled: bool = true
+var _invulnerable_remaining: float = 0.0
+var _dead: bool = false
 
 func _ready() -> void:
 	current = max_health
@@ -22,25 +24,27 @@ func _set_max(v: int) -> void:
 		current = max_health
 	emit_signal("health_changed", current, max_health)
 
-func apply_damage(amount: int) -> void:
-	if amount <= 0:
-		return
-	if Time.get_ticks_msec() < _invuln_until_ms:
-		return
+func _physics_process(delta: float) -> void:
+	_invulnerable_remaining = maxf(0.0, _invulnerable_remaining - delta)
+
+func apply_damage(amount: int) -> bool:
+	if amount <= 0 or not damage_enabled or _dead or _invulnerable_remaining > 0.0:
+		return false
 	current = clamp(current - amount, 0, max_health)
+	_dead = current == 0
+	if not _dead and invuln_time > 0.0:
+		set_invulnerable(invuln_time)
 	emit_signal("damaged", amount)
 	emit_signal("health_changed", current, max_health)
-	if current == 0:
+	if _dead:
 		emit_signal("died")
-	elif invuln_time > 0.0:
-		set_invulnerable(invuln_time)
+	return true
 
 func heal(amount: int) -> void:
-	if amount <= 0 or current == max_health:
+	if amount <= 0 or _dead or current == max_health:
 		return
 	current = clamp(current + amount, 0, max_health)
 	emit_signal("health_changed", current, max_health)
 
 func set_invulnerable(duration: float) -> void:
-	# use ticks to avoid needing a Timer node
-	_invuln_until_ms = Time.get_ticks_msec() + int(max(0.0, duration) * 1000.0)
+	_invulnerable_remaining = maxf(_invulnerable_remaining, duration)

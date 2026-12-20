@@ -11,6 +11,7 @@ class_name ExplosionSmall
 @onready var smoke: CPUParticles2D = $Smoke        # secondary smoke
 @onready var audio: AudioStreamPlayer2D = $AudioStreamPlayer2D
 @onready var light: PointLight2D = $PointLight2D
+var _flash_tween: Tween
 
 @export var flipbook_texture: Texture2D
 @onready var flip: AnimatedSprite2D = $AnimatedSprite2D
@@ -59,15 +60,23 @@ func _ready() -> void:
 
 	# --- Flash ---
 	light.energy = 1.2
-	var t := create_tween()
-	t.tween_property(light, "energy", 0.0, life * 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(light, "energy", 0.0, life * 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	# --- Despawn after the longest particle lifetime ---
 	var longest := life
 	if smoke:
 		longest = max(longest, smoke.lifetime)
-	await get_tree().create_timer(longest, false, true, true).timeout
-	queue_free()
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.ignore_time_scale = true
+	add_child(timer)
+	timer.timeout.connect(queue_free)
+	timer.start(longest)
+
+func _exit_tree() -> void:
+	if _flash_tween:
+		_flash_tween.kill()
 
 func randf_range(a: float, b: float) -> float:
 	return lerp(a, b, randf())

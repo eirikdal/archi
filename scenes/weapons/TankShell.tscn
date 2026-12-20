@@ -7,7 +7,8 @@
 
 [sub_resource type="ImageTexture" id="ImageTexture_7ln2l"]
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_pce1v"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_pce1v"]
+radius = 4.0
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gsrfg"]
 atlas = ExtResource("2_pce1v")
@@ -87,7 +88,7 @@ visible = false
 texture = SubResource("ImageTexture_7ln2l")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CapsuleShape2D_pce1v")
+shape = SubResource("CircleShape2D_pce1v")
 
 [node name="Trail" type="AnimatedSprite2D" parent="."]
 sprite_frames = SubResource("SpriteFrames_urnw8")
