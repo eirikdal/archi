@@ -1,7 +1,8 @@
 extends Area2D
 class_name TankShell
 
-@export var speed: float = 360.0
+const DEFAULT_SPEED := 360.0
+@export var speed: float = DEFAULT_SPEED
 @export var damage: int = 25
 @export var lifetime: float = 2.5
 @export var knockback: float = 0.0

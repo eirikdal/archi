@@ -11,6 +11,7 @@ var _cooldown := 0.0
 var _flash := 0.0
 var _clock := 0.0
 var _hp := 8
+var frost_remaining := 0.0
 var _facing := -1.0
 
 func _ready() -> void:
@@ -30,6 +31,10 @@ func _physics_process(delta: float) -> void:
 		if absf(player.position.x - position.x) > WAKE_DISTANCE:
 			return
 		collision_layer = 2
+	frost_remaining = maxf(0.0, frost_remaining - delta)
+	if frost_remaining > 0.0:
+		queue_redraw()
+		return
 	_clock += delta
 	_flash = maxf(_flash - delta, 0.0)
 	_cooldown = maxf(_cooldown - delta, 0.0)
@@ -41,6 +46,10 @@ func _physics_process(delta: float) -> void:
 			if player.health.apply_damage(10):
 				_cooldown = 0.75
 				_flash = 0.17
+	queue_redraw()
+
+func freeze() -> void:
+	frost_remaining = 0.9
 	queue_redraw()
 
 func apply_damage(amount: int) -> bool:
@@ -84,3 +93,9 @@ func _draw() -> void:
 		draw_rect(Rect2(boot_x, -3 - lift, 6, 1), Color("#9e7960"))
 	draw_rect(Rect2(-7, -35, 14, 2), Color("#392e37"))
 	draw_rect(Rect2(-7, -35, 14.0 * _hp / 8.0, 2), Color("#f28a57"))
+	if frost_remaining > 0.0:
+		draw_rect(Rect2(-9, -30, 2, 25), Color("#89e8fc"))
+		draw_rect(Rect2(6, -28, 3, 24), Color("#89e8fc"))
+		draw_colored_polygon(PackedVector2Array([Vector2(-10, -4), Vector2(-5, -12),
+			Vector2(0, -6), Vector2(6, -14), Vector2(11, -2), Vector2(11, 0), Vector2(-10, 0)]), Color("#4cb8e6"))
+		draw_rect(Rect2(-6, -27, 11, 5), Color("#b5f5ff"))

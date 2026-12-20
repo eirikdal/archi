@@ -3,6 +3,7 @@ extends Node2D
 class_name Weapon
 
 signal fired
+signal power_changed(power: String)
 
 @export var bullet_scene: PackedScene
 @export var fire_rate: float = 7.0
@@ -14,6 +15,7 @@ signal fired
 @export var burst_on: float = 1.4
 @export var burst_off: float = 0.2
 
+var power := "Rifle"
 var _cooldown := 0.0
 var _muzzle: Marker2D
 var _shooter: CollisionObject2D            # the body to ignore (Player)
@@ -72,27 +74,44 @@ func try_fire() -> void:
 		return
 	_cooldown = 1.0 / max(fire_rate, 0.001)
 
-	var bullet := bullet_scene.instantiate()
-	if bullet == null:
-		return
-	get_tree().current_scene.add_child(bullet)
-
-	# Fire direction from muzzle's right vector (respects flips/rotation)
-	var dir := 1
-	var basis_x := dir * (_muzzle.global_transform.x if _muzzle else global_transform.x).normalized()
+	var basis_x := (_muzzle.global_transform.x if _muzzle else global_transform.x).normalized()
 	var spawn_pos := (_muzzle.global_position if _muzzle else global_position) + basis_x * spawn_forward_px
-	bullet.global_position = spawn_pos
-
-	# Pass direction + shooter; ensure no self-collision
-	if bullet.has_method("setup"):
-		bullet.setup(basis_x, _shooter)
-	elif bullet is CharacterBody2D:
-		var b := bullet as CharacterBody2D
-		b.velocity = basis_x * 520.0
-		if _shooter:
-			b.add_collision_exception_with(_shooter)
-
+	var angles := [0.0]
+	if power in ["Spread", "PermaFrostFan"]:
+		angles = [0.0, -12.0, 12.0]
+	# Pellets from one trigger pulse share their hit record. Even at point-blank
+	# range, each target takes the same single hit as it would from the rifle.
+	var volley_hits := {}
+	for angle: float in angles:
+		var bullet := bullet_scene.instantiate() as Bullet
+		get_tree().current_scene.add_child(bullet)
+		bullet.global_position = spawn_pos
+		bullet.configure_power(power, volley_hits)
+		bullet.setup(basis_x.rotated(deg_to_rad(angle)), _shooter)
 	fired.emit()
+
+func set_power(new_power: String) -> void:
+	power = new_power
+	queue_redraw()
+	power_changed.emit(power)
+
+static func power_color(kind: String) -> Color:
+	match kind:
+		"Spread": return Color("#ffbe65")
+		"Freeze": return Color("#8ae9ff")
+		"PermaFrostFan": return Color("#b8fff1")
+		_: return Color("#ffac38")
+
+func _draw() -> void:
+	if power == "Rifle":
+		return
+	var color := power_color(power)
+	draw_rect(Rect2(-7, -2, 12, 4), Color("#16283d"))
+	draw_rect(Rect2(-4, -2, 7, 2), color)
+	draw_rect(Rect2(3, -1, 4, 2), color)
+	if power in ["Spread", "PermaFrostFan"]:
+		draw_rect(Rect2(3, -4, 4, 2), color)
+		draw_rect(Rect2(3, 2, 4, 2), color)
 
 func _resolve_muzzle() -> void:
 	_muzzle = null

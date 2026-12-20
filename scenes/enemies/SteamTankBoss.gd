@@ -4,8 +4,9 @@ class_name SteamTankBoss
 # --- Tunables (Inspector) ---
 @export var max_hp: int = 100
 @export var windup_time: float = 0.85
-@export var urgent_time: float = 0.27
-@export var counter_time: float = 1.35
+@export var urgent_time: float = 0.38
+@export var counter_time: float = 1.55
+@export var opening_damage: int = 10
 @export var reload_time: float = 0.5
 @export var hit_reload_time: float = 1.0
 @export var armored_damage: int = 1
@@ -26,6 +27,10 @@ var _shot_dir: Vector2
 var _urgent: bool = false
 var _shot_length: float
 var _armor_notice: float = 0.0
+var _armor_notified := false
+var _first_counter_hit := false
+var _active_shell: TankShell
+var _dodge_sound: AudioStreamPlayer
 var _warning_sound: AudioStreamPlayer
 var _player: PlayerBase
 
@@ -101,9 +106,14 @@ func _ready() -> void:
 	_warning_sound.volume_db = -8.0
 	add_child(_warning_sound)
 	_warning_sound.stream = _make_warning_sound()
+	_dodge_sound = AudioStreamPlayer.new()
+	_dodge_sound.bus = &"Effects"
+	_dodge_sound.volume_db = -10.0
+	_dodge_sound.stream = _make_warning_sound(660.0, 1040.0)
+	add_child(_dodge_sound)
 
 
-func _make_warning_sound() -> AudioStreamWAV:
+func _make_warning_sound(start_hz := 440.0, end_hz := 660.0) -> AudioStreamWAV:
 	# Short mechanical rising signal generated as PCM.
 	var sample := AudioStreamWAV.new()
 	sample.format = AudioStreamWAV.FORMAT_16_BITS
@@ -114,7 +124,7 @@ func _make_warning_sound() -> AudioStreamWAV:
 	var phase := 0.0
 	for i in frames:
 		var t := float(i) / frames
-		phase += TAU * lerpf(440.0, 660.0, t) / sample.mix_rate
+		phase += TAU * lerpf(start_hz, end_hz, t) / sample.mix_rate
 		var envelope := minf(t * 16.0, 1.0) * (1.0 - t)
 		var value := int((sin(phase) + 0.25 * sin(phase * 2.0)) * envelope * 13000.0)
 		pcm.encode_s16(i * 2, value)
@@ -138,18 +148,27 @@ func _physics_process(delta: float) -> void:
 		if _remaining <= 0.0:
 			if _state == "counter":
 				_state = "idle"
+				sprite.modulate = Color.WHITE
 				_remaining = reload_time
 			else:
 				_begin_windup()
 	elif _state == "windup":
-		if not _urgent and _remaining <= urgent_time:
-			_urgent = true
-			_warning_sound.pitch_scale = 1.5
-			_warning_sound.play()
+		_check_urgent(_shot_origin, _remaining, TankShell.DEFAULT_SPEED)
 		if _remaining <= 0.0:
 			_spawn_shell()
+	elif _state == "flight" and is_instance_valid(_active_shell):
+		_check_urgent(_active_shell.global_position, 0.0, _active_shell.speed)
 	queue_redraw()
 
+func _check_urgent(origin: Vector2, delay: float, speed: float) -> void:
+	if _urgent or not is_instance_valid(_player):
+		return
+	var distance := (_player.body_shape.global_position - origin).dot(_shot_dir)
+	var contact_time := delay + maxf(0.0, distance - 11.0) / speed
+	if contact_time <= urgent_time:
+		_urgent = true
+		_warning_sound.pitch_scale = 1.5
+		_warning_sound.play()
 
 func _begin_windup() -> void:
 	if not is_instance_valid(_player):
@@ -157,6 +176,7 @@ func _begin_windup() -> void:
 	_state = "windup"
 	_remaining = windup_time
 	_urgent = false
+	_armor_notified = false
 	var target := _player.body_shape.global_position
 	var side := -1.0 if target.x < global_position.x else 1.0
 	sprite.flip_h = side < 0.0
@@ -172,7 +192,7 @@ func _begin_windup() -> void:
 func _draw() -> void:
 	var unit := global_scale.abs().x
 	var font := ThemeDB.fallback_font
-	if _state == "windup":
+	if _state == "windup" or _state == "flight":
 		var origin := to_local(_shot_origin)
 		var ray := _shot_dir / unit
 		var color := Color("#ffe29b") if _urgent else Color("#f69e5f")
@@ -184,10 +204,10 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
 		_draw_cue(font, "SPACE / SHIFT!" if _urgent else "SHOT LOCKED", color)
 		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
-		draw_rect(Rect2(-24, -40, 48.0 * (1.0 - _remaining / windup_time), 3), color)
+		draw_rect(Rect2(-24, -40, 48.0 * clampf(1.0 - _remaining / windup_time, 0.0, 1.0), 3), color)
 	elif _state == "counter":
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
-		_draw_cue(font, "FIRE NOW!  X", Color("#ffdf82"))
+		_draw_cue(font, "EXPOSED  •  FIRE", Color("#ffdf82"))
 		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
 		draw_rect(Rect2(-24, -40, 48.0 * _remaining / counter_time, 3), Color("#ffdf82"))
 	elif (_state == "idle" or _state == "flight") and _armor_notice > 0.0:
@@ -211,6 +231,7 @@ func _spawn_shell() -> void:
 	sprite.set_frame_and_progress(muzzle_flash_frame, 0.0)
 	sprite.animation_finished.connect(_finish_fire_animation, CONNECT_ONE_SHOT)
 	var shell := projectile_scene.instantiate() as TankShell
+	_active_shell = shell
 	shell.global_position = _shot_origin
 	shell.rotation = _shot_dir.angle()
 	shell.resolved.connect(_on_shell_resolved)
@@ -229,23 +250,31 @@ func _on_shell_resolved(hit_player: bool) -> void:
 		return
 	_state = "idle" if hit_player else "counter"
 	_remaining = hit_reload_time if hit_player else counter_time
+	if not hit_player:
+		_first_counter_hit = true
+		sprite.modulate = Color("#ffd275")
+		_dodge_sound.play()
+		_player.celebrate_dodge()
 	queue_redraw()
 
 
 func apply_damage(amount: int) -> bool:
 	if not health or amount <= 0:
 		return false
-	return health.apply_damage(counter_damage if _state == "counter" else mini(amount, armored_damage))
+	return health.apply_damage((opening_damage if _first_counter_hit else counter_damage) if _state == "counter" else mini(amount, armored_damage))
 
 # --- Effects driven by Health signals ---
 func _on_health_damaged(_amount: int) -> void:
 	_flash_hit()
 	_emit_hit_fx(global_position + Vector2(0, -8))
 	if _state == "counter":
-		_hit_stop()
-		_shake_camera()
-	else:
-		_armor_notice = 0.35
+		if _first_counter_hit:
+			_first_counter_hit = false
+			_hit_stop(0.075, 0.4)
+			_shake_camera(2.0)
+	elif not _armor_notified:
+		_armor_notified = true
+		_armor_notice = 0.45
 	if sfx_hurt.stream:
 		sfx_hurt.play()
 
@@ -293,6 +322,8 @@ func stop_combat() -> void:
 		return
 	_state = "stopped"
 	_warning_sound.stop()
+	_dodge_sound.stop()
+	sprite.modulate = Color.WHITE
 	queue_redraw()
 	_hit_stop_timer.stop()
 	_restore_timescale_safely()
@@ -309,6 +340,8 @@ func _die() -> void:
 	# stop combat/ai
 	_state = "dead"
 	_warning_sound.stop()
+	_dodge_sound.stop()
+	sprite.modulate = Color.WHITE
 	queue_redraw()
 	_hit_stop_timer.stop()
 	_restore_timescale_safely()

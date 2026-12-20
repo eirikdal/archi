@@ -13,6 +13,7 @@ const ForestCrossing := preload("res://scenes/ForestCrossing.gd")
 @onready var title: Label = $RoundResult/%ResultTitle
 @onready var detail: Label = $RoundResult/%ResultDetail
 @onready var retry_button: Button = $RoundResult/%RetryButton
+@onready var rematch_button: Button = $RoundResult/%RematchButton
 @onready var menu_button: Button = $RoundResult/%MenuButton
 
 var _round_state: RoundState = RoundState.ACTIVE
@@ -20,8 +21,10 @@ var _result_input_ready: bool = false
 var _fall_tween: Tween
 var crossing: ForestCrossing
 var duel_started := false
+static var _pending_rematch_power := ""
 var _mission_label: Label
 var _mission_progress: ProgressBar
+var _weapon_label: Label
 
 
 func _ready() -> void:
@@ -30,6 +33,7 @@ func _ready() -> void:
 	tank_health.died.connect(_on_tank_died)
 	tank.defeated.connect(_on_tank_defeated)
 	retry_button.pressed.connect(_retry)
+	rematch_button.pressed.connect(_rematch)
 	menu_button.pressed.connect(_return_to_menu)
 	result.hide()
 	tank.position.x = ForestCrossing.BRIDGE_X + 105.0
@@ -45,6 +49,14 @@ func _ready() -> void:
 	crossing.player = player
 	add_child(crossing)
 	_create_mission_hud()
+	player._weapon.power_changed.connect(_on_power_changed)
+	_on_power_changed(player._weapon.power)
+	if not _pending_rematch_power.is_empty():
+		player.position.x = ForestCrossing.BRIDGE_X
+		player._weapon.set_power(_pending_rematch_power)
+		_pending_rematch_power = ""
+		_begin_duel()
+		camera.global_position.x = camera._target_x()
 
 
 func _create_mission_hud() -> void:
@@ -75,6 +87,23 @@ func _create_mission_hud() -> void:
 	_mission_progress.offset_right = -24
 	_mission_progress.offset_top = 52
 	_mission_progress.offset_bottom = 60
+	_weapon_label = Label.new()
+	_weapon_label.add_theme_font_size_override("font_size", 16)
+	_weapon_label.add_theme_color_override("font_shadow_color", Color("#101b32"))
+	_weapon_label.add_theme_constant_override("shadow_offset_x", 1)
+	_weapon_label.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(_weapon_label)
+	_weapon_label.position = Vector2(24, 73)
+
+func _on_power_changed(power: String) -> void:
+	var descriptions := {
+		"Rifle": "Rifle",
+		"Spread": "Spread   •   3-way fire",
+		"Freeze": "Freeze   •   Stops scouts",
+		"PermaFrostFan": "Permafrost Fan   •   Piercing ice",
+	}
+	_weapon_label.text = descriptions[power]
+	_weapon_label.add_theme_color_override("font_color", Weapon.power_color(power))
 
 func _begin_duel() -> void:
 	if duel_started or _round_state != RoundState.ACTIVE:
@@ -92,6 +121,7 @@ func _begin_duel() -> void:
 func _stop_combat() -> void:
 	crossing.stop()
 	_mission_label.hide()
+	_weapon_label.hide()
 	_mission_progress.hide()
 	# Both health components are disabled immediately, including for deferred hits.
 	player_health.damage_enabled = false
@@ -144,6 +174,10 @@ func _show_result(won: bool) -> void:
 	title.modulate = Color("#e7bd68") if won else Color("#fa8e7d")
 	detail.text = "Steam tank destroyed" if won else ("Dodge the locked shot, then fire" if duel_started else "Cross the forest and reach the bridge")
 	result.show()
+	rematch_button.visible = duel_started
+	rematch_button.disabled = true
+	retry_button.focus_neighbor_bottom = NodePath("../RematchButton") if duel_started else NodePath("../MenuButton")
+	menu_button.focus_neighbor_top = NodePath("../RematchButton") if duel_started else NodePath("../RetryButton")
 	retry_button.disabled = true
 	menu_button.disabled = true
 	_enable_result_input_if_released()
@@ -163,6 +197,12 @@ func _process(_delta: float) -> void:
 				instruction = "Bridge ahead  →"
 			if absf(distance - ForestCrossing.PICKUP_X) < 200.0 and not crossing.pickup_collected:
 				instruction = "First aid  •  +25 HP"
+			if absf(distance - ForestCrossing.SPREAD_X) < 145.0 and "Spread" not in crossing.collected_modules:
+				instruction = "Spread module  •  3-way fire"
+			if absf(distance - ForestCrossing.FREEZE_X) < 145.0 and "Freeze" not in crossing.collected_modules:
+				instruction = "Freeze module  •  Fuses with Spread"
+			if crossing.module_notice > 0.0:
+				instruction = "FUSION  •  Permafrost Fan" if player._weapon.power == "PermaFrostFan" else "%s acquired" % player._weapon.power
 			if crossing.pickup_notice > 0.0:
 				instruction = "+%d HP  •  First aid" % crossing.healed_amount
 			_mission_label.text = "%d%%  •  %s" % [clampi(roundi(distance * 100.0 / ForestCrossing.BRIDGE_X), 0, 99), instruction]
@@ -175,6 +215,7 @@ func _enable_result_input_if_released() -> void:
 		return
 	_result_input_ready = true
 	retry_button.disabled = false
+	rematch_button.disabled = false
 	menu_button.disabled = false
 	retry_button.grab_focus()
 
@@ -194,6 +235,14 @@ func _retry() -> void:
 		return
 	_round_state = RoundState.LEAVING
 	Engine.time_scale = 1.0
+	get_tree().reload_current_scene.call_deferred()
+
+func _rematch() -> void:
+	if _round_state != RoundState.RESULTS or not _result_input_ready or not duel_started:
+		return
+	_round_state = RoundState.LEAVING
+	Engine.time_scale = 1.0
+	_pending_rematch_power = player._weapon.power
 	get_tree().reload_current_scene.call_deferred()
 
 

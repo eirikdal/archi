@@ -62,6 +62,26 @@ func _run() -> void:
 			"Jump uses an airborne pose and keeps the horizon steady")
 	await _frames(45)
 	_check(player.is_on_floor(), "Land after jumping")
+	await _send_key(KEY_SPACE)
+	await _frames(5)
+	await _send_key(KEY_SPACE)
+	await _frames(4)
+	_check(player.velocity.y > -200.0, "A second airborne jump press cannot reuse consumed coyote time")
+	for tick in 40:
+		if player.velocity.y > 0.0 and player.position.y >= spawn.y - 22.0:
+			break
+		await physics_frame
+	await _send_key(KEY_SPACE)
+	await _frames(7)
+	_check(player.velocity.y < -200.0 and not player.is_on_floor(), "Jump pressed shortly before landing is buffered")
+	for tick in 45:
+		if player.velocity.y > 0.0 and player.position.y >= spawn.y - 22.0:
+			break
+		await physics_frame
+	await _send_key(KEY_SHIFT)
+	await _frames(7)
+	_check(actor.animation == &"sliding" and player.is_on_floor(), "Slide pressed shortly before landing is buffered")
+	await _frames(25)
 	_check(not current_scene.duel_started and not current_scene.get_node("SteamTankBoss").is_physics_processing(), "Tank remains idle during the forest crossing")
 	_check(not boss_hp.apply_damage(4), "Dormant tank cannot take damage")
 	await _enter_duel_for_test()
@@ -84,6 +104,7 @@ func _run() -> void:
 
 	if "--audit" in OS.get_cmdline_user_args():
 		await _audit_crossing()
+		await _audit_modules()
 		await _audit_fight()
 	unload_current_scene()
 	# Give the dummy audio driver time to release streaming resources.
@@ -200,9 +221,16 @@ func _audit_crossing() -> void:
 	_check(first_scout != null and first_scout.collision_layer == 2, "Visible scout becomes a target")
 	Input.action_press("shoot")
 	var next_log := 1
+	var spread_seen := false
+	var spread_volley_seen := false
 	for tick in 3800:
 		await physics_frame
 		elapsed += 1
+		if player._weapon.power == "Spread":
+			spread_seen = true
+			var spread_pellets: Array[Node] = game.get_children().filter(
+				func(node): return node is Bullet and node.power == "Spread")
+			spread_volley_seen = spread_volley_seen or spread_pellets.size() >= 3
 		if next_log < game.crossing.LOGS.size():
 			var x: float = game.crossing.LOGS[next_log]
 			if player.position.x > x - 48.0 and player.is_on_floor():
@@ -218,18 +246,102 @@ func _audit_crossing() -> void:
 	_check(game.crossing.pickup_collected and game.crossing.healed_amount == 10, "First aid reports the actual 10 HP restored")
 	_check(player.health.current == player.health.max_health, "First aid restores the scout damage and updates health")
 	_check(game.crossing.defeated_scouts > 0, "Player bullets defeat forest scouts")
+	_check(spread_seen and spread_volley_seen, "Spread alone produces three-way fire during the natural mission")
+	_check(game.crossing.collected_modules == ["Spread", "Freeze"]
+		and player._weapon.power == "PermaFrostFan" and game._weapon_label.text.begins_with("Permafrost Fan"),
+		"Natural mission collects both modules and carries the fusion and HUD into the duel")
 	_check(game.duel_started and boss.is_physics_processing() and boss.health.current == boss.health.max_health,
 			"Walking onto the bridge activates a full-health tank")
 	if game.duel_started:
 		var mission_finish := Engine.get_physics_frames()
 		await _finish_round(true, true)
 		print("MISSION complete in %.1fs simulated (including result checks)" % [(elapsed + Engine.get_physics_frames() - mission_finish) / 60.0])
+		var previous_game := game.get_instance_id()
+		game.find_child("RematchButton", true, false).pressed.emit()
+		await _frames(10)
+		game = current_scene
+		_check(game.get_instance_id() != previous_game and game.duel_started
+			and game.player.position.x >= game.crossing.BRIDGE_X
+			and game.player._weapon.power == "PermaFrostFan",
+			"Victory rematch opens directly at bridge with collected fusion")
+		_check_fresh_round("Victory rematch")
+		game.player.health.apply_damage(10000)
+		await _frames(30)
+		previous_game = game.get_instance_id()
+		game.find_child("RematchButton", true, false).pressed.emit()
+		await _frames(10)
+		game = current_scene
+		_check(game.get_instance_id() != previous_game and game.duel_started
+			and game.player._weapon.power == "PermaFrostFan",
+			"Defeat rematch keeps fusion and starts another fresh bridge fight")
+		_check_fresh_round("Defeat rematch")
+		game.player.health.apply_damage(10000)
+		await _frames(30)
 	var prior := game.get_instance_id()
 	await _send_key(KEY_R)
 	await _frames(10)
 	_check(current_scene.get_instance_id() != prior and not current_scene.duel_started
 		and not current_scene.crossing.pickup_collected and current_scene.crossing.defeated_scouts == 0,
 		"R creates a new mission and resets the forest, pickup and scouts")
+	_check(current_scene.player._weapon.power == "Rifle" and current_scene.crossing.collected_modules.is_empty(),
+		"Retry resets the fusion, rifle and weapon pickups")
+	current_scene.player.health.apply_damage(10000)
+	await _frames(30)
+	var early_rematch := current_scene.find_child("RematchButton", true, false) as Button
+	_check(early_rematch != null and not early_rematch.is_visible_in_tree(),
+		"Defeat before reaching the bridge cannot skip the forest")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
+func _audit_modules() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var player := game.player as PlayerBase
+	# Ground-height modules are optional: pass the first at jump height.
+	player.position = Vector2(game.crossing.SPREAD_X, -60)
+	await _frames(5)
+	_check(player._weapon.power == "Rifle" and game.crossing.collected_modules.is_empty(),
+		"An airborne player can skip the Spread module")
+	player.position = Vector2(game.crossing.FREEZE_X, 28)
+	player.velocity = Vector2.ZERO
+	await _frames(6)
+	_check(player._weapon.power == "Freeze" and game._weapon_label.text.begins_with("Freeze"),
+		"Freeze can be collected alone with matching HUD")
+	# Arrange two nearby scouts along the actual weapon's firing lane.
+	var scouts: Array[Node] = game.crossing.get_children().filter(func(node): return node.get_script() == game.crossing.ScoutScript)
+	var first: StaticBody2D = scouts[0]
+	var second: StaticBody2D = scouts[1]
+	first.position.x = player.position.x + 65
+	second.position.x = player.position.x + 125
+	first._home_x = first.position.x
+	second._home_x = second.position.x
+	await _frames(3)
+	Input.action_press("shoot")
+	await _frames(1)
+	Input.action_release("shoot")
+	await _frames(13)
+	_check(first.frost_remaining > 0.0 and first._hp == 6 and second.frost_remaining == 0.0,
+		"A single Freeze hit leaves a visibly frozen living scout and stops at that scout")
+	player.position.x = game.crossing.SPREAD_X
+	await _frames(6)
+	_check(player._weapon.power == "PermaFrostFan" and game.crossing.collected_modules == ["Freeze", "Spread"],
+		"Returning for Spread fuses the modules in reverse order")
+	player.position.x = game.crossing.FREEZE_X
+	await _frames(65)
+	Input.action_press("shoot")
+	await _frames(1)
+	Input.action_release("shoot")
+	var pellets: Array[Node] = game.get_children().filter(func(node): return node is Bullet)
+	_check(pellets.size() == 3, "Fusion fires a three-projectile volley")
+	await _frames(18)
+	_check(first.frost_remaining > 0.0 and second.frost_remaining > 0.0
+		and first._hp == 4 and second._hp == 6,
+		"Fusion pierces and freezes two scouts with one hit per volley per target")
+	await _enter_duel_for_test()
+	await _finish_round(false, true)
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
@@ -284,6 +396,7 @@ func _audit_fight() -> void:
 			"Slide stays on the floor (max dip %.2f px)" % dip)
 	_check(player.position.x - spawn.x > 50.0 and player.position.x > tank.position.x,
 			"Slide travels past the tank (%.1f px)" % (player.position.x - spawn.x))
+	_check(player.get_node("GFX").scale.x < 0.0, "Releasing movement during a crossing slide faces the tank for return fire")
 	_check(not tank.sprite.flip_h, "Tank faces right after the player slides behind it")
 	for tick in 230:
 		if slide_hp.current < slide_hp.max_health:
@@ -315,11 +428,40 @@ func _audit_fight() -> void:
 			break
 	_check(tank._state == "counter" and slide_hp.current == prior_hp
 		and player.position.x < tank.position.x, "Timed Shift dodges the right-side lane")
+	var counter_hp := tank.health.current
+	tank.apply_damage(1)
+	_check(tank.health.current == counter_hp - tank.opening_damage and not tank._first_counter_hit,
+		"First counter volley earns the opening damage bonus")
+	tank.apply_damage(1)
+	_check(tank.health.current == counter_hp - tank.opening_damage - tank.counter_damage,
+		"Follow-up counter volleys use normal counter damage")
 	_check(tank._shot_origin == locked_origin and tank._shot_dir == locked_dir,
 		"Crossing the tank leaves the committed ray unchanged")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 	_check(_at_menu(), "Esc during gameplay returns to menu")
+	if not _at_menu():
+		return
+	await _start_round()
+	var distant_player := current_scene.player as PlayerBase
+	var distant_tank := current_scene.tank as SteamTankBoss
+	distant_player.position.x = distant_tank.position.x - 200.0
+	for tick in 200:
+		if distant_tank._urgent:
+			break
+		await physics_frame
+	_check(distant_tank._state == "flight" and distant_tank._urgent,
+		"A distant shot gives its urgent cue during flight")
+	await _frames(9)
+	await _send_key(KEY_SPACE)
+	for tick in 90:
+		if distant_tank._state == "counter":
+			break
+		await physics_frame
+	_check(distant_tank._state == "counter" and distant_player.health.current == distant_player.health.max_health,
+		"Jump responding to the distant urgent cue avoids damage")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
 	if not _at_menu():
 		return
 	await _start_round()
@@ -405,8 +547,9 @@ func _finish_round(win: bool, shooting: bool) -> bool:
 	for tick in 2400:
 		await physics_frame
 		if win and is_instance_valid(boss):
-			if boss._state == "windup" and boss._remaining <= 0.18 and not jumped:
+			if boss._state in ["windup", "flight"] and boss._urgent and not jumped:
 				jumped = true
+				await _frames(9)
 				await _send_key(KEY_SPACE)
 			if boss._state == "counter" and previous_state != "counter":
 				clean_dodges += 1
@@ -460,4 +603,7 @@ func _finish_round(win: bool, shooting: bool) -> bool:
 	var retry := current_scene.find_child("RetryButton", true, false) as Button
 	_check(retry != null and retry.is_visible_in_tree() and not retry.disabled,
 			expected + ": Retry button available")
+	var rematch := current_scene.find_child("RematchButton", true, false) as Button
+	_check(rematch != null and rematch.is_visible_in_tree() and not rematch.disabled,
+			expected + ": Bridge Rematch button available")
 	return retry != null

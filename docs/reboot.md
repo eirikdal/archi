@@ -1,10 +1,14 @@
 # Night Guardians · Reboot review
 
+**Milestone 5 · Combat feel playtest.** The tank locks its shot as before. The bright cue now aims for 0.38 seconds before predicted contact. Jump and slide accept an input just before landing, and sliding through the tank with the direction released turns Sova back toward it. A clean dodge produces a teal ring and chime, followed by 1.55 seconds of exposed armor. The first counter volley deals 10 damage and the rest deal 7. Bridge Rematch restores both fighters to full health and keeps the weapon. [Controls](../README.md#fight-the-tank)
+
+**Milestone 4 · Weapon fusion playtest.** The forest has two optional [weapon capsules](../PowerUpCapsule.gd). Spread and Freeze combine in either order into the Permafrost Fan. The [weapon](../Weapon.gd), shots and HUD change together. Ice can stop scouts, and the combined attack can pierce a group. The tank keeps its existing timing, with one damage event per volley. [How to play](../README.md#try-weapon-fusion)
+
 **Milestone 3 · Ready for a first playtest.** Start in the [forest](../scenes/ForestCrossing.gd), clear ten fallen logs, evade or shoot fourteen [scouts](../scenes/enemies/ForestScout.gd) and reach the bridge. One optional first-aid kit restores up to 25 HP. Health carries into the duel. Retry resets the full mission. The automated run took 45.2 seconds to reach the bridge and 55.6 seconds including the fight and result checks. The 60–90 second first-play target still needs human timing.
 
 **Milestone 2 · Playable in Godot 4.5.** The tank holds its ground and marks a fixed shot for 0.85 seconds. A higher tone and a brighter line signal the last 0.27 seconds. A hit costs 25 HP. A dodge exposes the tank for 1.35 seconds, raising damage from 1 to 7 per bullet. The audit checks that holding fire alone loses and that timed jumps with return fire can win at full health. [Controls and automated checks](../README.md)
 
-**Playtest feedback · Revisit combat after the crossing.** The owner found dodging and combat unsatisfying and asked to try the full mission before changing the fight. Keep the Milestone 2 timing and damage as a baseline. After the mission playtest, find out which part of the fight needs work first, from reading the warning to landing the counterattack.
+**Why revisit combat?** The owner found dodging and fighting unsatisfying. A timing check on Milestone 4 showed that a jump on the bright cue cleared the shot from 35 and 105 world pixels away. From 200 pixels, the same jump landed too early. A 300 ms delay worked at 200 pixels and failed at 35. The bright cue always came 0.27 seconds before launch even though the time to reach Sova varied with distance.
 
 ## What we set out to make
 
@@ -57,7 +61,8 @@ Each row is a playable review point. Finish one and let the result guide the nex
 | **1 · Finish a round ✓** | [Game.gd](../Game.gd) handles both outcomes. [RoundResult](../ui/RoundResult.tscn) provides Retry and Menu. | Both outcomes happen once. Retry starts a full-health round with one tank and no old shells. Esc during slow motion leaves normal speed. Three consecutive retries and the extended check pass. |
 | **2 · Make dodging matter · Playtest** | The [tank](../scenes/enemies/SteamTankBoss.gd) locks its aim, draws the lane and generates two warning tones. The [shell](../scenes/weapons/TankShell.gd) reports a hit or dodge to open the counterattack window. | Holding fire alone loses. A new player can explain the cue, dodge on purpose and land a counterattack. A missed dodge costs a predictable amount of health. |
 | **3 · Build one short mission · Playtest** | Follow signs, clear logs, avoid scouts, collect first aid and fight the tank in a single run. | Someone can finish without instructions. Ask where the route got confusing or repetitive and whether they want another run. |
-| **4 · Test the signature idea** | Start with one fusion, such as Spread + Freeze. Show the change in the weapon, projectile and HUD. Try a second hero later if swapping creates a different tactical choice. | Players notice what changed and seek out the combination on purpose. Use that evidence to decide on more weapons, heroes or the drone. |
+| **4 · Test the signature idea · Playtest** | Find Spread and Freeze in the forest. Compare a one-module run with the combined Permafrost Fan. | Players notice what changed and seek out the combination on purpose. Use that evidence to decide on more weapons, heroes or the drone. |
+| **5 · Improve combat feel** | Make the dodge cue consistent across distances, give clear feedback on hits and clean dodges, and offer another attempt on the bridge. | Players can read the shot at different distances, respond with a counterattack and tell why they took damage. |
 
 Keep PC as the first playtest target. Before sharing a Web build, align the intended 320 × 180 view with the actual camera and project settings, test the custom host at two sizes and check audio after interaction. The [workflow](../.github/workflows/deploy.yml) currently uploads the artifact before copying the custom HTML and includes deployment on pull-request runs. Separate verification from publication and test the exact bundle people will receive. Review the 14 tracked scene backups in a separate cleanup.
 
@@ -79,6 +84,6 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 
 ### Next playtest
 
-Try one full run without coaching. Note where the forest starts to feel repetitive, how much health reaches the bridge and whether restarting from the forest feels fair. Revisit combat feel with that context before expanding the weapon system.
+On the first bridge warning, release the direction keys, tap Shift when the line brightens and fire as Sova turns around. Select Bridge Rematch, back up and try jumping on the same cue. Does the second attempt feel predictable, and is it clear when the tank takes extra damage? Use that feedback to tune the fight before adding another weapon combination or hero.
 
 The new `art/night/woodland.png` strip uses original scripted pixel art drawn for this project in the same palette as the bridge. The scout, logs, signs and first aid are drawn in GDScript.

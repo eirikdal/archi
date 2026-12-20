@@ -15,6 +15,12 @@ var _slide_remaining: float = 0.0
 var _combat_enabled: bool = true
 var _slide_boss: PhysicsBody2D
 var _flash_time := 0.0
+var _jump_buffer := 0.0
+var _slide_buffer := 0.0
+var _hurt_time := 0.0
+var _dodge_time := 0.0
+var _slide_start_side := 0.0
+const INPUT_BUFFER := 0.12
 var _coyote: float = 0.0                  # jump forgiveness
 const RUN_THRESHOLD := 5.0                 # min speed to count as "moving"
 
@@ -32,12 +38,29 @@ func _ready() -> void:
 	if _weapon:
 		_weapon.set_shooter(self)
 		_weapon.fired.connect(_on_shot)
+	health.damaged.connect(_on_hurt)
+
+func _on_hurt(_amount: int) -> void:
+	_hurt_time = 0.24
+
+func celebrate_dodge() -> void:
+	_dodge_time = 0.34
+	queue_redraw()
 
 func _on_shot() -> void:
 	_flash_time = 0.065
 	queue_redraw()
 
 func _draw() -> void:
+	if _is_sliding:
+		var texture := anim.sprite_frames.get_frame_texture(anim.animation, anim.frame)
+		for index in range(2, 0, -1):
+			draw_set_transform(Vector2(-gfx.scale.x * index * 11.0, -16), 0.0, gfx.scale)
+			draw_texture(texture, -texture.get_size() * 0.5, Color(0.42, 0.88, 1.0, 0.35 / index))
+		draw_set_transform(Vector2.ZERO)
+	if _dodge_time > 0.0:
+		var progress := 1.0 - _dodge_time / 0.34
+		draw_arc(Vector2(0, -9), 13.0 + progress * 15.0, 0, TAU, 24, Color(0.48, 1.0, 0.9, 1.0 - progress), 1.5)
 	if _flash_time <= 0.0:
 		return
 	var muzzle := _weapon.position + Vector2(5, 0)
@@ -45,13 +68,17 @@ func _draw() -> void:
 	var flare := PackedVector2Array([
 		Vector2.ZERO, Vector2(4, -4), Vector2(4, -1), Vector2(11, 0), Vector2(4, 1), Vector2(4, 4)
 	])
-	draw_colored_polygon(flare, Color("#ffac38"))
+	draw_colored_polygon(flare, Weapon.power_color(_weapon.power))
 	draw_rect(Rect2(-1, -1, 7, 2), Color("#fff6ad"))
 
 func _physics_process(delta: float) -> void:
 	if _flash_time > 0.0:
 		_flash_time -= delta
 		queue_redraw()
+	_hurt_time = maxf(0.0, _hurt_time - delta)
+	_dodge_time = maxf(0.0, _dodge_time - delta)
+	anim.modulate = Color("#ff796b") if _hurt_time > 0.0 else Color.WHITE
+	queue_redraw()
 	apply_gravity(delta)
 	handle_input(delta)
 	move_and_slide()
@@ -62,6 +89,10 @@ func _physics_process(delta: float) -> void:
 		_slide_remaining -= delta
 		if _slide_remaining <= 0.0:
 			_is_sliding = false
+			if is_instance_valid(_slide_boss):
+				var side := signf(global_position.x - _slide_boss.global_position.x)
+				if side != 0.0 and side != _slide_start_side and Input.get_axis("move_left", "move_right") == 0.0:
+					gfx.scale.x = -side
 	if not _is_sliding:
 		_restore_boss_collision_when_clear()
 
@@ -84,15 +115,16 @@ func handle_input(delta: float) -> void:
 		if dir != 0:
 			gfx.scale.x = -1.0 if dir < 0 else 1.0
 
-	# Jump
-	if not _is_sliding and Input.is_action_just_pressed("jump") and (_coyote > 0.0 or is_on_floor()):
+	_jump_buffer = INPUT_BUFFER if Input.is_action_just_pressed("jump") else maxf(0.0, _jump_buffer - delta)
+	_slide_buffer = INPUT_BUFFER if Input.is_action_just_pressed("slide") else maxf(0.0, _slide_buffer - delta)
+	if not _is_sliding and _jump_buffer > 0.0 and (_coyote > 0.0 or is_on_floor()):
 		velocity.y = jump_impulse
+		_coyote = 0.0
+		_jump_buffer = 0.0
 		_on_jump()
-	if _coyote > 0.0:
-		_coyote -= delta
-
-	# Slide
-	if Input.is_action_just_pressed("slide") and not _is_sliding:
+	_coyote = maxf(0.0, _coyote - delta)
+	if _slide_buffer > 0.0 and is_on_floor() and velocity.y >= 0.0 and not _is_sliding:
+		_slide_buffer = 0.0
 		start_slide()
 
 	# --- Shooting (automatic) ---
@@ -128,6 +160,7 @@ func start_slide() -> void:
 	# Ignore only the tank, on both bodies, so terrain remains solid.
 	_slide_boss = get_tree().get_first_node_in_group("steam_tank") as PhysicsBody2D
 	if is_instance_valid(_slide_boss):
+		_slide_start_side = signf(global_position.x - _slide_boss.global_position.x)
 		add_collision_exception_with(_slide_boss)
 		_slide_boss.add_collision_exception_with(self)
 
@@ -154,6 +187,8 @@ func set_combat_enabled(enabled: bool) -> void:
 		_is_sliding = false
 		dust.emitting = false
 		_flash_time = 0.0
+		_dodge_time = 0.0
+		anim.modulate = Color.WHITE
 		anim.position.x = 0.0
 		queue_redraw()
 		_weapon.set_trigger(false)

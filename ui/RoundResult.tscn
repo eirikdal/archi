@@ -113,7 +113,15 @@ custom_minimum_size = Vector2(244, 44)
 layout_mode = 2
 focus_neighbor_top = NodePath("../MenuButton")
 focus_neighbor_bottom = NodePath("../MenuButton")
-text = "Retry"
+text = "Retry Mission"
+
+[node name="RematchButton" type="Button" parent="Center/Card/Content/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(244, 44)
+layout_mode = 2
+focus_neighbor_top = NodePath("../RetryButton")
+focus_neighbor_bottom = NodePath("../MenuButton")
+text = "Bridge Rematch"
 
 [node name="MenuButton" type="Button" parent="Center/Card/Content/Actions"]
 unique_name_in_owner = true

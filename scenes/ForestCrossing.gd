@@ -4,12 +4,17 @@ extends Node2D
 const TRAIL := preload("res://art/night/woodland.png")
 const BRIDGE_X := 6100.0
 const PICKUP_X := 1920.0
+const SPREAD_X := 650.0
+const FREEZE_X := 3200.0
+const CapsuleScript := preload("res://PowerUpCapsule.gd")
 const LOGS := [210.0, 810.0, 1360.0, 2270.0, 2810.0, 3430.0, 3990.0, 4490.0, 5010.0, 5600.0]
 const SCOUTS := [490.0, 950.0, 1190.0, 1680.0, 2470.0, 2630.0, 3090.0, 3630.0, 3810.0, 4240.0, 4710.0, 4830.0, 5350.0, 5870.0]
 const ScoutScript := preload("res://scenes/enemies/ForestScout.gd")
 
 var player: PlayerBase
 var pickup_collected := false
+var collected_modules: Array[String] = []
+var module_notice := 0.0
 var defeated_scouts := 0
 var active := true
 var _aid := Node2D.new()
@@ -21,6 +26,8 @@ func _ready() -> void:
 	_aid.position = Vector2(PICKUP_X, 19)
 	_aid.draw.connect(_draw_first_aid)
 	add_child(_aid)
+	_add_module("Spread", SPREAD_X)
+	_add_module("Freeze", FREEZE_X)
 	# Keep the finite trail behind the start marker, with room to turn around.
 	var boundary := StaticBody2D.new()
 	boundary.position = Vector2(-205.0, -44.0)
@@ -47,6 +54,18 @@ func _ready() -> void:
 		scout.defeated.connect(_on_scout_defeated)
 		add_child(scout)
 
+func _add_module(kind: String, x: float) -> void:
+	var capsule := CapsuleScript.new()
+	capsule.power_type = kind
+	capsule.position = Vector2(x, 19)
+	capsule.z_index = 3
+	capsule.collected.connect(_on_module_collected)
+	add_child(capsule)
+
+func _on_module_collected(kind: String) -> void:
+	collected_modules.append(kind)
+	module_notice = 2.5
+
 func _on_scout_defeated() -> void:
 	defeated_scouts += 1
 
@@ -59,13 +78,14 @@ func stop() -> void:
 func finish() -> void:
 	stop()
 	for child in get_children():
-		if child is ScoutScript:
+		if child is ScoutScript or child is CapsuleScript:
 			child.queue_free()
 
 func _physics_process(delta: float) -> void:
 	if not pickup_collected:
 		_aid.position.y = 19.0 + roundf(2.0 * sin(Time.get_ticks_msec() * 0.003))
 	pickup_notice = maxf(0.0, pickup_notice - delta)
+	module_notice = maxf(0.0, module_notice - delta)
 	if active and not pickup_collected and player.health.current < player.health.max_health:
 		if player.global_position.distance_to(Vector2(PICKUP_X, 22)) < 25.0:
 			var previous := player.health.current

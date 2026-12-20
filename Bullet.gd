@@ -7,6 +7,8 @@ class_name Bullet
 @export var max_trail_points: int = 6
 @export var knockback: float = 40.0
 
+var power := "Rifle"
+var _volley_hits: Dictionary = {}
 var _dir: Vector2
 var _remaining_lifetime: float
 @onready var trail: Line2D = $Trail
@@ -34,15 +36,37 @@ func setup(direction: Vector2, shooter: CollisionObject2D) -> void:
 	trail.add_point(global_position)
 	trail.add_point(global_position)
 
+func configure_power(kind: String, volley_hits: Dictionary) -> void:
+	power = kind
+	_volley_hits = volley_hits
+	if power != "Rifle":
+		$CollisionShape2D/Sprite2D.hide()
+		queue_redraw()
+
+func _draw() -> void:
+	if power == "Rifle":
+		return
+	var color := Weapon.power_color(power)
+	draw_rect(Rect2(-9, -1, 12, 2), color)
+	draw_rect(Rect2(-2, -2, 6, 4), color)
+	draw_rect(Rect2(0, -1, 3, 2), Color("#fff9e7"))
+
 func _physics_process(delta: float) -> void:
 	_remaining_lifetime -= delta
 	if _remaining_lifetime <= 0.0:
 		queue_free()
 		return
 	# move fast; detect hit
-	var collision := move_and_collide(velocity * delta)
+	var motion := velocity * delta
+	var reaches_ground := power != "Rifle" and motion.y > 0.0 and global_position.y + motion.y >= 35.0
+	if reaches_ground:
+		motion *= clampf((35.0 - global_position.y) / motion.y, 0.0, 1.0)
+	var collision := move_and_collide(motion)
 	if collision:
 		_on_hit(collision)
+		return
+	if reaches_ground:
+		queue_free()
 		return
 
 	# trail update
@@ -54,11 +78,20 @@ func _on_hit(col: KinematicCollision2D) -> void:
 	var target := col.get_collider()
 	if target:
 		# apply damage if available
-		if target.has_method("apply_damage"):
-			var damaged: Variant = target.apply_damage(damage)
+		if target.has_method("apply_damage") and not _volley_hits.has(target.get_instance_id()):
+			_volley_hits[target.get_instance_id()] = true
+			var amount := damage
+			if power in ["Freeze", "PermaFrostFan"] and target.has_method("freeze"):
+				# Lower scout damage leaves enough time to read the ice effect.
+				target.freeze()
+				amount = 2
+			var damaged: Variant = target.apply_damage(amount)
 			if damaged != false and target is CharacterBody2D:
 				var cb := target as CharacterBody2D
 				cb.velocity += _dir * knockback
+		if power == "PermaFrostFan" and target.has_method("freeze"):
+			add_collision_exception_with(target)
+			return
 	# tiny impact fx hook could go here
 	queue_free()
 

@@ -1,6 +1,6 @@
 # Night Guardians
 
-A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 3 is a forest crossing that ends in a steam tank duel.** Get Sova through the patrols and destroy the tank on the bridge.
+A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 5 focuses on dodging and counterattacking.** Combine two modules in the forest, take on the tank and practice the duel with your chosen weapon.
 
 **[Read the project review and reboot plan](docs/reboot.md)** · [Instructions for coding assistants](AGENTS.md)
 
@@ -14,11 +14,28 @@ Open `project.godot` in **Godot 4.5 stable**, press **F5** and select **Start**.
 | Jump | Space |
 | Fire | Hold X or Ctrl |
 | Slide on the ground | Shift |
-| Retry after victory or defeat | R or select Retry |
+| Replay the full mission after victory or defeat | R or select Retry Mission |
+| Fight the tank again after a bridge result | Select Bridge Rematch |
 | Choose a button | Arrow keys and Enter, or click |
 | Return to menu | Esc |
 
-Each shell costs 25 HP. Once the dashed line appears, the tank can't change its aim. Jump when the line brightens or slide through the tank with **Shift** and turn around to shoot. A clean dodge gives you 1.35 seconds to deal 7 damage per bullet. Armor reduces each hit to 1 outside that window.
+### Try weapon fusion
+
+Walk through a capsule to equip it or jump over it to skip it. The current weapon appears beneath Sova's health bar. You can backtrack for a missed capsule before reaching the bridge.
+
+| Pickup | Trail progress | Effect |
+| --- | --- | --- |
+| Spread | About 11% | Fires three amber shots in a fan. |
+| Freeze | About 52% | Fires a cyan shot that briefly stops a scout. |
+| Both, in either order | On the second pickup | The **Permafrost Fan** fires three ice shots that pierce scouts and can freeze more than one in a line. |
+
+The weapon stays equipped on the bridge. **Bridge Rematch** starts a fresh duel with full health and that weapon. **Retry Mission** returns you to the forest with the rifle and restores both pickups.
+
+### Fight the tank
+
+The dashed line shows where the tank will fire. When it brightens and the pitch rises, press **Space** to jump or **Shift** to slide. The cue follows the shell's expected arrival, so use the same cue up close and at a distance. If you slide through the tank, release the movement keys to turn back toward it automatically. You can press jump or slide up to 0.12 seconds before landing.
+
+A teal ring and chime mark a clean dodge. Fire at the gold tank while **EXPOSED** is visible. The first volley deals 10 damage and the rest deal 7 for the remainder of the 1.55-second opening. Armor reduces each volley to 1 damage outside that window. The tank resists freezing. A hit from a shell costs Sova 25 HP and causes a red flash.
 
 ## Check a change
 
