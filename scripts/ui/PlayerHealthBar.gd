@@ -3,11 +3,15 @@ extends Control
 @export var player_path: NodePath
 @onready var _bar: ProgressBar = $Bar
 var _health: Health
+var _hero := "Sova"
 
 func _ready() -> void:
 	if player_path != NodePath():
 		var player := get_node(player_path)
 		_health = player.get_node_or_null("Health")
+		if player is PlayerBase:
+			player.hero_changed.connect(_on_hero_changed)
+			_on_hero_changed(player.hero_id)
 	if _health:
 		_bar.min_value = 0
 		_on_health_changed(_health.current, _health.max_health)
@@ -17,6 +21,11 @@ func _on_health_changed(current: int, maxv: int) -> void:
 	_bar.max_value = maxv
 	_bar.value = current
 	$HP.text = str(current)
+
+func _on_hero_changed(hero: String) -> void:
+	_hero = hero
+	$Name.text = "R Y S" if hero == "Rys" else "S O V A"
+	queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(-6, -4, 226, 46), Color("#0b122ad9"))
@@ -34,9 +43,22 @@ func _draw() -> void:
 		".....#####.....",
 		".......#.......",
 	]
+	if _hero == "Rys":
+		badge = [
+			"#............#",
+			".##........##.",
+			".###......###.",
+			".############.",
+			"##o###..###o##",
+			".############.",
+			"###..vv..###..",
+			"..#######..###",
+			"...######.....",
+			".....##.......",
+		]
 	for y in badge.size():
 		for x in badge[y].length():
 			var mark: String = badge[y][x]
 			if mark != ".":
-				var color := Color("#72e1de") if mark == "o" else Color("#ffd27b")
+				var color := Color("#72e1de") if mark == "o" else (Color("#ffc09a") if _hero == "Rys" else Color("#ffd27b"))
 				draw_rect(Rect2(2 + x * 2, 8 + y * 2, 2, 2), color)

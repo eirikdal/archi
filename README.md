@@ -1,6 +1,6 @@
 # Night Guardians
 
-A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 5 focuses on dodging and counterattacking.** Combine two modules in the forest, take on the tank and practice the duel with your chosen weapon.
+A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 6 lets you switch between Sova and Rys.** Use Sova for rapid fire and Rys for a second jump. Combine weapon modules in the forest and take the team to the bridge.
 
 **[Read the project review and reboot plan](docs/reboot.md)** · [Instructions for coding assistants](AGENTS.md)
 
@@ -11,13 +11,20 @@ Open `project.godot` in **Godot 4.5 stable**, press **F5** and select **Start**.
 | Action | Keyboard |
 | --- | --- |
 | Move | A / D or left / right arrows |
-| Jump | Space |
+| Select Sova or Rys | 1 or 2 |
+| Jump | Space, then tap Space again in the air as Rys |
 | Fire | Hold X or Ctrl |
 | Slide on the ground | Shift |
 | Replay the full mission after victory or defeat | R or select Retry Mission |
 | Fight the tank again after a bridge result | Select Bridge Rematch |
 | Choose a button | Arrow keys and Enter, or click |
 | Return to menu | Esc |
+
+### Try a midair switch
+
+Run toward the first log. Jump as Sova, press **2** near the top of the jump and tap **Space** again. Rys can jump once in midair. Landing restores the extra jump. Press **1** to switch back to Sova for the first scout.
+
+The heroes share health, weapon modules and firing cooldown. Sova's rifle is set to 7 volleys per second during a burst and Rys's to 4. Switching preserves your momentum and facing, even during a slide.
 
 ### Try weapon fusion
 
@@ -29,7 +36,7 @@ Walk through a capsule to equip it or jump over it to skip it. The current weapo
 | Freeze | About 52% | Fires a cyan shot that briefly stops a scout. |
 | Both, in either order | On the second pickup | The **Permafrost Fan** fires three ice shots that pierce scouts and can freeze more than one in a line. |
 
-The weapon stays equipped on the bridge. **Bridge Rematch** starts a fresh duel with full health and that weapon. **Retry Mission** returns you to the forest with the rifle and restores both pickups.
+**Bridge Rematch** starts a fresh duel with full health, the selected hero and the equipped weapon. **Retry Mission** returns you to the forest as Sova with the rifle and restores both pickups.
 
 ### Fight the tank
 
@@ -46,6 +53,6 @@ pwsh -File tools/check.ps1
 pwsh -File tools/check.ps1 -Audit
 ```
 
-The short check drives the menu, movement, combat, health display and return to menu. The audit plays the forest through victory and retry using movement, jump and fire inputs. It also checks sprites, runs isolated duel trials from the bridge, retries three times and interrupts the slow-motion finale. Both commands fail on Godot errors or incomplete runs. See `.godot/check-playtest.log`.
+The short check drives the menu, movement, combat, health display and return to menu. The audit plays the forest through victory and retry using movement, jump and fire inputs. It also checks both heroes' sprites, switching in midair and during slides, jump recharge, firing rates, fusion, bridge rematches, repeated retries and interrupted slow motion. Both commands fail on Godot errors or incomplete runs. See `.godot/check-playtest.log`.
 
 The script looks for `GODOT_BIN`, `godot` on PATH or the Godot 4.5 console executable on the Windows desktop. Pass `-Godot 'C:\path\to\Godot_v4.5-stable_win64_console.exe'` to override. Add `-Import` after changing imported assets. Use a windowed playtest for visuals, audio, keyboard focus and game feel.

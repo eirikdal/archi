@@ -1,13 +1,17 @@
 extends CharacterBody2D
 class_name PlayerBase
 
+signal hero_changed(hero: String)
+signal air_jump_changed
+
 ## -- Tweakables -------------------------------------------------------------
 @export var move_speed: float = 140.0
 @export var jump_impulse: float = -360.0
 @export var gravity: float = 1300.0
 @export var slide_speed: float = 420.0
 @export var slide_time: float = 0.30
-@export var hero_id: String = "GENERIC"   # set per-scene in Inspector
+@export var rys_fire_rate: float = 4.0
+var hero_id: String = "Sova"
 
 ## -- Internals --------------------------------------------------------------
 var _is_sliding: bool = false
@@ -20,6 +24,11 @@ var _slide_buffer := 0.0
 var _hurt_time := 0.0
 var _dodge_time := 0.0
 var _slide_start_side := 0.0
+var _air_jump_used := false
+var _air_jump_effect := 0.0
+var _sova_frames: SpriteFrames
+var _rys_frames: SpriteFrames
+var _sova_fire_rate: float
 const INPUT_BUFFER := 0.12
 var _coyote: float = 0.0                  # jump forgiveness
 const RUN_THRESHOLD := 5.0                 # min speed to count as "moving"
@@ -38,7 +47,43 @@ func _ready() -> void:
 	if _weapon:
 		_weapon.set_shooter(self)
 		_weapon.fired.connect(_on_shot)
+		_sova_fire_rate = _weapon.fire_rate
+	_sova_frames = anim.sprite_frames
+	_rys_frames = _make_rys_frames()
 	health.damaged.connect(_on_hurt)
+
+func _make_rys_frames() -> SpriteFrames:
+	var sheet := preload("res://art/night/rys.png")
+	var frames := _sova_frames.duplicate() as SpriteFrames
+	for clip in frames.get_animation_names():
+		for index in frames.get_frame_count(clip):
+			var source := frames.get_frame_texture(clip, index) as AtlasTexture
+			var pose := source.duplicate() as AtlasTexture
+			pose.atlas = sheet
+			frames.set_frame(clip, index, pose, frames.get_frame_duration(clip, index))
+	return frames
+
+func switch_hero(hero: String) -> void:
+	if not _combat_enabled or hero == hero_id or hero not in ["Sova", "Rys"]:
+		return
+	var clip := anim.animation
+	var frame := anim.frame
+	var progress := anim.frame_progress
+	hero_id = hero
+	anim.sprite_frames = _rys_frames if hero == "Rys" else _sova_frames
+	_play(clip)
+	anim.set_frame_and_progress(frame, progress)
+	_weapon.fire_rate = rys_fire_rate if hero == "Rys" else _sova_fire_rate
+	hero_changed.emit(hero_id)
+
+func air_jump_available() -> bool:
+	return not _air_jump_used
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("hero1"):
+		switch_hero("Sova")
+	elif event.is_action_pressed("hero2"):
+		switch_hero("Rys")
 
 func _on_hurt(_amount: int) -> void:
 	_hurt_time = 0.24
@@ -61,6 +106,13 @@ func _draw() -> void:
 	if _dodge_time > 0.0:
 		var progress := 1.0 - _dodge_time / 0.34
 		draw_arc(Vector2(0, -9), 13.0 + progress * 15.0, 0, TAU, 24, Color(0.48, 1.0, 0.9, 1.0 - progress), 1.5)
+	if _air_jump_effect > 0.0:
+		var progress := 1.0 - _air_jump_effect / 0.24
+		var color := Color(1.0, 0.78, 0.42, 1.0 - progress)
+		for side: float in [-1.0, 1.0]:
+			var center := Vector2(side * (6.0 + progress * 13.0), progress * 12.0)
+			draw_line(center + Vector2(-side * 6.0, -6), center, color, 2.0)
+			draw_line(center, center + Vector2(side * 6.0, -8), color, 2.0)
 	if _flash_time <= 0.0:
 		return
 	var muzzle := _weapon.position + Vector2(5, 0)
@@ -77,11 +129,15 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	_hurt_time = maxf(0.0, _hurt_time - delta)
 	_dodge_time = maxf(0.0, _dodge_time - delta)
+	_air_jump_effect = maxf(0.0, _air_jump_effect - delta)
 	anim.modulate = Color("#ff796b") if _hurt_time > 0.0 else Color.WHITE
 	queue_redraw()
 	apply_gravity(delta)
 	handle_input(delta)
 	move_and_slide()
+	if is_on_floor() and _air_jump_used:
+		_air_jump_used = false
+		air_jump_changed.emit()
 	update_animation()
 	dust.emitting = is_on_floor() and absf(velocity.x) > RUN_THRESHOLD
 	dust.direction.x = -gfx.scale.x
@@ -120,6 +176,13 @@ func handle_input(delta: float) -> void:
 	if not _is_sliding and _jump_buffer > 0.0 and (_coyote > 0.0 or is_on_floor()):
 		velocity.y = jump_impulse
 		_coyote = 0.0
+		_jump_buffer = 0.0
+		_on_jump()
+	elif not _is_sliding and hero_id == "Rys" and not is_on_floor() and not _air_jump_used and Input.is_action_just_pressed("jump"):
+		_air_jump_used = true
+		air_jump_changed.emit()
+		_air_jump_effect = 0.24
+		velocity.y = jump_impulse
 		_jump_buffer = 0.0
 		_on_jump()
 	_coyote = maxf(0.0, _coyote - delta)
@@ -188,6 +251,7 @@ func set_combat_enabled(enabled: bool) -> void:
 		dust.emitting = false
 		_flash_time = 0.0
 		_dodge_time = 0.0
+		_air_jump_effect = 0.0
 		anim.modulate = Color.WHITE
 		anim.position.x = 0.0
 		queue_redraw()

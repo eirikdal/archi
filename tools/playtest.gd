@@ -105,6 +105,7 @@ func _run() -> void:
 	if "--audit" in OS.get_cmdline_user_args():
 		await _audit_crossing()
 		await _audit_modules()
+		await _audit_heroes()
 		await _audit_fight()
 	unload_current_scene()
 	# Give the dummy audio driver time to release streaming resources.
@@ -342,6 +343,118 @@ func _audit_modules() -> void:
 		"Fusion pierces and freezes two scouts with one hit per volley per target")
 	await _enter_duel_for_test()
 	await _finish_round(false, true)
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
+func _audit_heroes() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var player := game.player as PlayerBase
+	var weapon := player._weapon
+	var actor := player.anim
+	var original_frames := actor.sprite_frames
+	var hp := player.health
+	var health_hud := game.get_node("PlayerHealthBar/Control")
+	_check(player.hero_id == "Sova" and weapon.fire_rate == 7.0, "A new mission starts with Sova's rapid fire")
+	hp.apply_damage(10)
+	weapon.set_power("PermaFrostFan")
+	Input.action_press("move_left")
+	await _frames(3)
+	Input.action_release("move_left")
+	Input.action_press("shoot")
+	await _frames(1)
+	var cooldown := weapon._cooldown
+	var location := player.position
+	var velocity := player.velocity
+	player.switch_hero("Rys")
+	_check(player.position == location and player.velocity == velocity and player.gfx.scale.x < 0.0
+		and player.health == hp and hp.current == hp.max_health - 10 and player._weapon == weapon
+		and weapon.power == "PermaFrostFan" and weapon._cooldown == cooldown and weapon._trigger_held
+		and get_nodes_in_group("player").size() == 1, "Switching heroes preserves the shared player and live firing state")
+	Input.action_release("shoot")
+	await _frames(2)
+	_check(health_hud.get_node("Name").text == "R Y S" and game._rys_hint.text.contains("ready"),
+		"Rys changes the active badge and shows the air jump status")
+	var rys_frames := actor.sprite_frames
+	var atlas_ok := true
+	for clip in original_frames.get_animation_names():
+		atlas_ok = atlas_ok and rys_frames.get_frame_count(clip) == 8
+		atlas_ok = atlas_ok and rys_frames.get_animation_speed(clip) == original_frames.get_animation_speed(clip)
+		for index in rys_frames.get_frame_count(clip):
+			var pose := rys_frames.get_frame_texture(clip, index) as AtlasTexture
+			var original := original_frames.get_frame_texture(clip, index) as AtlasTexture
+			atlas_ok = atlas_ok and pose.region == original.region and pose.atlas.resource_path.ends_with("rys.png")
+	_check(atlas_ok and rys_frames != original_frames, "Rys uses distinct art with all 32 matching pose cells and timings")
+	_inspect_frames(actor)
+	await _send_key(KEY_1)
+	await _frames(2)
+	_check(player.hero_id == "Sova" and actor.sprite_frames == original_frames
+		and health_hud.get_node("Name").text == "S O V A", "Key 1 restores Sova and the original animations")
+	await _send_key(KEY_SPACE)
+	await _frames(8)
+	await _send_key(KEY_2)
+	await _frames(2)
+	_check(player.hero_id == "Rys" and actor.animation == &"jumping" and player.air_jump_available(),
+		"Key 2 switches to Rys in the air with an available air jump")
+	await _send_key(KEY_SPACE)
+	await _frames(3)
+	_check(player.velocity.y < -280.0 and not player.air_jump_available() and player._air_jump_effect > 0.0
+		and game._rys_hint.text.contains("used"), "Rys executes a second jump and shows the spent charge")
+	await _send_key(KEY_1)
+	await _send_key(KEY_2)
+	await _frames(5)
+	var before := player.velocity.y
+	await _send_key(KEY_SPACE)
+	await _frames(3)
+	_check(player.velocity.y > before and not player.air_jump_available(),
+		"Switching twice in midair cannot grant a third jump")
+	await _frames(60)
+	_check(player.is_on_floor() and player.air_jump_available(), "Landing recharges Rys's air jump")
+	var volleys := [0]
+	weapon.fired.connect(func(): volleys[0] += 1)
+	Input.action_press("shoot")
+	await _frames(72)
+	Input.action_release("shoot")
+	await _frames(2)
+	var rys_volleys: int = volleys[0]
+	await _send_key(KEY_1)
+	volleys[0] = 0
+	Input.action_press("shoot")
+	await _frames(72)
+	Input.action_release("shoot")
+	await _frames(2)
+	_check(rys_volleys >= 4 and volleys[0] > rys_volleys and weapon.fire_rate == 7.0,
+		"Actual held fire delivers fewer volleys as Rys (%d) than as Sova (%d)" % [rys_volleys, volleys[0]])
+	await _send_key(KEY_SHIFT)
+	await _frames(2)
+	await _send_key(KEY_2)
+	_check(player._is_sliding and actor.animation == &"sliding" and actor.sprite_frames == rys_frames,
+		"Changing heroes during a slide keeps the slide and swaps the animation art")
+	await _frames(30)
+	await _enter_duel_for_test()
+	_check(game.duel_started and player.hero_id == "Rys" and weapon.power == "PermaFrostFan",
+		"The bridge keeps the selected hero and weapon")
+	hp.apply_damage(10000)
+	await _send_key(KEY_1)
+	await _frames(30)
+	_check(player.hero_id == "Rys", "The defeated round locks further hero swapping")
+	game.rematch_button.pressed.emit()
+	await _frames(10)
+	game = current_scene
+	_check(game.duel_started and game.player.hero_id == "Rys" and game.player.air_jump_available()
+		and game.player._weapon.power == "PermaFrostFan", "Bridge rematch keeps Rys and fusion with a fresh jump")
+	_check_fresh_round("Rys rematch")
+	await _finish_round(true, true)
+	_check(game.player.hero_id == "Rys" and game.title.text == "Victory", "Rys can win a natural duel with timed jump and held fire")
+	await _send_key(KEY_1)
+	_check(game.player.hero_id == "Rys", "The victorious round locks further hero swapping")
+	await _send_key(KEY_R)
+	await _frames(10)
+	_check(not current_scene.duel_started and current_scene.player.hero_id == "Sova"
+		and current_scene.player._weapon.power == "Rifle", "Full retry restores Sova and the rifle")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 

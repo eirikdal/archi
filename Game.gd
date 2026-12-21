@@ -22,9 +22,13 @@ var _fall_tween: Tween
 var crossing: ForestCrossing
 var duel_started := false
 static var _pending_rematch_power := ""
+static var _pending_rematch_hero := "Sova"
 var _mission_label: Label
 var _mission_progress: ProgressBar
 var _weapon_label: Label
+var _hero_panel: Panel
+var _sova_hint: Label
+var _rys_hint: Label
 
 
 func _ready() -> void:
@@ -54,7 +58,9 @@ func _ready() -> void:
 	if not _pending_rematch_power.is_empty():
 		player.position.x = ForestCrossing.BRIDGE_X
 		player._weapon.set_power(_pending_rematch_power)
+		player.switch_hero(_pending_rematch_hero)
 		_pending_rematch_power = ""
+		_pending_rematch_hero = "Sova"
 		_begin_duel()
 		camera.global_position.x = camera._target_x()
 
@@ -94,6 +100,34 @@ func _create_mission_hud() -> void:
 	_weapon_label.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(_weapon_label)
 	_weapon_label.position = Vector2(24, 73)
+	_hero_panel = Panel.new()
+	var hero_back := StyleBoxFlat.new()
+	hero_back.bg_color = Color("#0b122ad9")
+	hero_back.border_color = Color("#5e7899")
+	hero_back.border_width_bottom = 2
+	_hero_panel.add_theme_stylebox_override("panel", hero_back)
+	_hero_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_hero_panel)
+	_hero_panel.position = Vector2(18, 96)
+	_hero_panel.size = Vector2(258, 46)
+	_sova_hint = Label.new()
+	_sova_hint.text = "1 Sova  ·  Rapid fire"
+	_sova_hint.position = Vector2(8, 3)
+	_rys_hint = Label.new()
+	_rys_hint.position = Vector2(8, 22)
+	for hint in [_sova_hint, _rys_hint]:
+		hint.add_theme_font_size_override("font_size", 14)
+		_hero_panel.add_child(hint)
+	player.hero_changed.connect(func(_hero: String): _update_hero_hud())
+	player.air_jump_changed.connect(_update_hero_hud)
+	_update_hero_hud()
+
+func _update_hero_hud() -> void:
+	var active_rys := player.hero_id == "Rys"
+	var status := "ready" if player.air_jump_available() else "used"
+	_rys_hint.text = "2 Rys  ·  Air jump %s  ·  Slower fire" % status
+	_sova_hint.add_theme_color_override("font_color", Color("#ffd27b") if not active_rys else Color("#bfcbdd"))
+	_rys_hint.add_theme_color_override("font_color", Color("#72e1de") if active_rys else Color("#bfcbdd"))
 
 func _on_power_changed(power: String) -> void:
 	var descriptions := {
@@ -122,6 +156,7 @@ func _stop_combat() -> void:
 	crossing.stop()
 	_mission_label.hide()
 	_weapon_label.hide()
+	_hero_panel.hide()
 	_mission_progress.hide()
 	# Both health components are disabled immediately, including for deferred hits.
 	player_health.damage_enabled = false
@@ -243,6 +278,7 @@ func _rematch() -> void:
 	_round_state = RoundState.LEAVING
 	Engine.time_scale = 1.0
 	_pending_rematch_power = player._weapon.power
+	_pending_rematch_hero = player.hero_id
 	get_tree().reload_current_scene.call_deferred()
 
 

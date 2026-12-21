@@ -1,5 +1,7 @@
 # Night Guardians · Reboot review
 
+**Milestone 6 · Two-hero playtest.** Select Sova with **1** for faster fire or Rys with **2** for one additional jump per landing. The [live player](../scenes/Player.gd) keeps health, movement, weapon power and shot cooldown through a switch. Bridge Rematch keeps the selected hero. Retry Mission starts again as Sova. [Midair switch exercise](../README.md#try-a-midair-switch)
+
 **Milestone 5 · Combat feel playtest.** The tank locks its shot as before. The bright cue now aims for 0.38 seconds before predicted contact. Jump and slide accept an input just before landing, and sliding through the tank with the direction released turns Sova back toward it. A clean dodge produces a teal ring and chime, followed by 1.55 seconds of exposed armor. The first counter volley deals 10 damage and the rest deal 7. Bridge Rematch restores both fighters to full health and keeps the weapon. [Controls](../README.md#fight-the-tank)
 
 **Milestone 4 · Weapon fusion playtest.** The forest has two optional [weapon capsules](../PowerUpCapsule.gd). Spread and Freeze combine in either order into the Permafrost Fan. The [weapon](../Weapon.gd), shots and HUD change together. Ice can stop scouts, and the combined attack can pierce a group. The tank keeps its existing timing, with one damage event per volley. [How to play](../README.md#try-weapon-fusion)
@@ -63,6 +65,7 @@ Each row is a playable review point. Finish one and let the result guide the nex
 | **3 · Build one short mission · Playtest** | Follow signs, clear logs, avoid scouts, collect first aid and fight the tank in a single run. | Someone can finish without instructions. Ask where the route got confusing or repetitive and whether they want another run. |
 | **4 · Test the signature idea · Playtest** | Find Spread and Freeze in the forest. Compare a one-module run with the combined Permafrost Fan. | Players notice what changed and seek out the combination on purpose. Use that evidence to decide on more weapons, heroes or the drone. |
 | **5 · Improve combat feel** | Make the dodge cue consistent across distances, give clear feedback on hits and clean dodges, and offer another attempt on the bridge. | Players can read the shot at different distances, respond with a counterattack and tell why they took damage. |
+| **6 · Switch heroes** | Trade Sova's firing speed for Rys's second jump during a run. Carry the same weapon through the switch. | Players can name a moment where they wanted to switch and see when the air jump is ready again. |
 
 Keep PC as the first playtest target. Before sharing a Web build, align the intended 320 × 180 view with the actual camera and project settings, test the custom host at two sizes and check audio after interaction. The [workflow](../.github/workflows/deploy.yml) currently uploads the artifact before copying the custom HTML and includes deployment on pull-request runs. Separate verification from publication and test the exact bundle people will receive. Review the 14 tracked scene backups in a separate cleanup.
 
@@ -84,6 +87,8 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 
 ### Next playtest
 
-On the first bridge warning, release the direction keys, tap Shift when the line brightens and fire as Sova turns around. Select Bridge Rematch, back up and try jumping on the same cue. Does the second attempt feel predictable, and is it clear when the tank takes extra damage? Use that feedback to tune the fight before adding another weapon combination or hero.
+Try clearing the first log by switching to Rys in midair. Play the next section freely, then ask where a second jump was worth giving up firing speed. If the flat route gives little reason to switch, try an optional elevated path before adding a third hero.
 
 The new `art/night/woodland.png` strip uses original scripted pixel art drawn for this project in the same palette as the bridge. The scout, logs, signs and first aid are drawn in GDScript.
+
+Codex drew `art/night/rys.png` for this project with the same scripted pixel-art grid and movement poses as Sova. The lynx mask, teal scarf, tail, armor and rifle use original pixel patterns. Both sheets face right and use the same 32 frame regions and foot anchor. Rys reuses Sova's animation timing.
