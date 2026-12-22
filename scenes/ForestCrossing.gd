@@ -2,17 +2,20 @@ extends Node2D
 ## Finite authored forest approach; the existing bridge continues past the trail.
 
 const TRAIL := preload("res://art/night/woodland.png")
-const BRIDGE_X := 6100.0
+const VILLAGE_X := 6100.0
+const BRIDGE_X := 7450.0
+const VillageScript := preload("res://scenes/Village.gd")
 const PICKUP_X := 1920.0
 const SPREAD_X := 650.0
 const FREEZE_X := 3200.0
 const CapsuleScript := preload("res://PowerUpCapsule.gd")
-const LOGS := [210.0, 810.0, 1360.0, 2270.0, 2810.0, 3430.0, 3990.0, 4490.0, 5010.0, 5600.0]
+const LOGS := [210.0, 810.0, 1360.0, 2270.0, 2810.0, 3430.0, 3990.0, 4490.0, 5010.0, 5600.0, 6230.0, 7040.0]
 const SCOUTS := {
 	490.0: "rifle", 950.0: "rifle", 1190.0: "assault", 1680.0: "operator",
 	2470.0: "heavy", 2630.0: "rifle", 3090.0: "assault", 3630.0: "operator",
 	3810.0: "heavy", 4240.0: "rifle", 4710.0: "assault", 4830.0: "operator",
 	5350.0: "heavy", 5870.0: "heavy",
+	6920.0: "rifle", 7250.0: "assault",
 }
 const ScoutScript := preload("res://scenes/enemies/ForestScout.gd")
 const ShotScript := preload("res://scenes/enemies/ForestShot.gd")
@@ -24,6 +27,12 @@ const HIGH_ROUTES := [
 	[Vector2(4580, -45), Vector2(4780, -80), Vector2(4980, -60)],
 ]
 
+const VILLAGE_ROOFS := [Vector2(6430, -47), Vector2(6630, -84)]
+const CAT_X := 6714.0
+
+var village: VillageScript
+var cat_notice := 0.0
+var cat_approved := false
 var player: PlayerBase
 var pickup_collected := false
 var collected_modules: Array[String] = []
@@ -83,12 +92,21 @@ func _ready() -> void:
 			scout.defeated.connect(_on_scout_defeated)
 			add_child(scout)
 		var last: Vector2 = route[2]
-		var pickup := Node2D.new()
-		pickup.position = last + Vector2(129, -16)
-		pickup.z_index = 3
-		pickup.draw.connect(_draw_shield.bind(pickup))
-		add_child(pickup)
-		shield_pickups.append(pickup)
+		_add_shield(last + Vector2(129, -16))
+	for surface: Vector2 in VILLAGE_ROOFS:
+		_add_platform(surface)
+	village = VillageScript.new()
+	village.roofs = VILLAGE_ROOFS
+	add_child(village)
+	_add_shield(VILLAGE_ROOFS[1] + Vector2(129, -16))
+
+func _add_shield(location: Vector2) -> void:
+	var pickup := Node2D.new()
+	pickup.position = location
+	pickup.z_index = 3
+	pickup.draw.connect(_draw_shield.bind(pickup))
+	add_child(pickup)
+	shield_pickups.append(pickup)
 
 func _add_platform(surface: Vector2) -> void:
 	var body := StaticBody2D.new()
@@ -121,6 +139,13 @@ func high_route_instruction(x: float, y: float) -> String:
 				return "1 Sova   •   X Fire"
 			if x <= start.x + 20.0:
 				return "2 Rys   •   Space twice  ↑ Shield"
+	var roof_entry: Vector2 = VILLAGE_ROOFS[0]
+	var roof_end: Vector2 = VILLAGE_ROOFS[1]
+	if x >= roof_entry.x - 150.0 and x <= roof_end.x + PLATFORM_WIDTH:
+		if y < -24.0:
+			return "Rooftops  •  ↑ Shield"
+		if x <= roof_entry.x + 20.0:
+			return "2 Rys   •   Space twice  ↑ Shield"
 	return ""
 
 func combat_instruction() -> String:
@@ -134,7 +159,7 @@ func combat_instruction() -> String:
 		if not child is ScoutScript or child.elevated or child.frost_remaining > 0.0:
 			continue
 		var distance := absf(player.position.x - child.position.x)
-		if distance >= nearest:
+		if distance >= nearest or player.position.x - child.position.x > ScoutScript.REAR_DISTANCE:
 			continue
 		nearest = distance
 		match child.role:
@@ -180,6 +205,12 @@ func finish() -> void:
 			child.queue_free()
 
 func _physics_process(delta: float) -> void:
+	cat_notice = maxf(0.0, cat_notice - delta)
+	if active and not cat_approved and player.is_on_floor():
+		if absf(player.position.x - CAT_X) < 24.0 and absf(player.position.y - VILLAGE_ROOFS[1].y) < 2.0:
+			cat_approved = true
+			village.cat_approved = true
+			cat_notice = 4.0
 	shield_notice = maxf(0.0, shield_notice - delta)
 	if active and not player.health.shielded:
 		for pickup in shield_pickups:
@@ -238,7 +269,7 @@ func _draw() -> void:
 		draw_rect(Rect2(x + 5, 23, 5, 9), Color("#aa5831"))
 		draw_rect(Rect2(x + 6, 25, 3, 5), Color("#ffc273"))
 		draw_rect(Rect2(x + 7, 26, 1, 3), Color("#a25830"))
-	for x in [115, 740, 1550, 2150, 2970, 3750, 4330, 5050, 5500, 6000]:
+	for x in [115, 740, 1550, 2150, 2970, 3750, 4330, 5050, 5500, 6000, 7150, 7380]:
 		draw_rect(Rect2(x, 7, 3, 27), Color("#92724c"))
 		draw_rect(Rect2(x - 9, 4, 24, 12), Color("#201c27"))
 		draw_rect(Rect2(x - 8, 5, 22, 10), Color("#55403a"))

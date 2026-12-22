@@ -1,5 +1,7 @@
 # Night Guardians · Reboot review
 
+**Milestone 11 · The last bus.** [The village](../scenes/Village.gd) extends the crossing from 6,100 to 7,450 world pixels. It adds a street encounter, two climbable rooftops and an optional shield guarded by a cat. Built-in ImageGen created the [village atlas](../art/night/hamlet.png) from a gameplay reference with a prompt for six transparent side-view props, including two flat roofs, a cottage, a stranded bus, a shelter and an orange tabby. No external pack was used.
+
 **Milestones 9 and 10 · Combat and signature playtest.** Compare blocked shots with direct hits, then try the [two signature moves](../README.md#choose-when-to-use-q). Both share one cooldown across hero switches. The proposed 8B boss redesign remains deferred.
 
 **Audio playtest before 8B.** Keep Oak Forest in the menu. Compare the rifle and the fused weapon, then listen for the two tank signals under fire. Can you time the dodge by ear? The four new stereo WAVs in `art/music` are original synthesized compositions for this project. The 21 `ng_*.wav` effects in `art/effects` were synthesized from layered noise, percussion, pitched transients and oscillators. No third-party samples were used for these additions.
@@ -100,7 +102,7 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 
 ### Next playtest
 
-Try Wing Burst against the first drone operator, then save Lynx Dash for the gunner beyond the log near 37%. Does the shared cooldown make choosing between offense and escape feel worthwhile?
+Try both routes through the village. Does the roof edge read as a landing spot when you first pass the bus? Use this playtest to guide the next level and boss.
 
 The new `art/night/woodland.png` strip uses original scripted pixel art drawn for this project in the same palette as the bridge. The scout, logs, signs and first aid are drawn in GDScript.
 

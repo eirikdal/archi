@@ -346,11 +346,14 @@ func _audit_crossing() -> void:
 	var next_log := 1
 	var spread_seen := false
 	var spread_volley_seen := false
-	for tick in 3800:
+	var village_entered := false
+	for tick in 4700:
 		await physics_frame
 		elapsed += 1
 		if game.duel_started or player.health.current == 0:
 			break
+		if player.position.x >= game.crossing.VILLAGE_X and not game.duel_started:
+			village_entered = true
 		# Hold our ground at a gunner. Jump incoming shots and fire through recovery.
 		var hold := false
 		var evade := false
@@ -386,7 +389,8 @@ func _audit_crossing() -> void:
 		"Deliberate dodging reaches the bridge with forest damage carried forward")
 	_check(game.crossing.defeated_scouts > 0, "Player bullets defeat forest scouts")
 	_check(not player.health.shielded and game.crossing.shield_pickups.all(func(pickup): return pickup.visible),
-		"Ground mission skips both elevated shield caches")
+		"Ground mission skips all three elevated shield caches")
+	_check(village_entered and not game.crossing.cat_approved, "The ground route passes through the village without climbing the roofs")
 	_check(spread_seen and spread_volley_seen, "Spread alone produces three-way fire during the natural mission")
 	_check(game.crossing.collected_modules == ["Spread", "Freeze"]
 		and player._weapon.power == "PermaFrostFan" and game._weapon_label.text.begins_with("Permafrost Fan"),
@@ -426,6 +430,7 @@ func _audit_crossing() -> void:
 	_check(current_scene.get_instance_id() != prior and not current_scene.duel_started
 		and not current_scene.crossing.pickup_collected and current_scene.crossing.defeated_scouts == 0,
 		"R creates a new mission and resets the forest, pickup and scouts")
+	_check(not current_scene.crossing.cat_approved and current_scene.crossing.cat_notice == 0.0, "Retry clears the village story beat")
 	_check(current_scene.player._weapon.power == "Rifle" and current_scene.crossing.collected_modules.is_empty(),
 		"Retry resets the fusion, rifle and weapon pickups")
 	current_scene.player.health.apply_damage(10000)
@@ -764,6 +769,59 @@ func _audit_high_routes() -> void:
 			await _frames(60)
 			player.health.apply_damage(10)
 			_check(player.health.current == player.health.max_health - 10, "The next hit damages health normally")
+	player.health.apply_damage(10)
+	await _frames(60)
+	player.health.heal(100)
+	# Approach the village roof from the ground, then leap between the houses.
+	var roof: Vector2 = crossing.VILLAGE_ROOFS[0]
+	var second: Vector2 = crossing.VILLAGE_ROOFS[1]
+	player.position = Vector2(roof.x - 40, 35)
+	player.velocity = Vector2.ZERO
+	await _frames(4)
+	_check(not game.duel_started and not game.tank.is_physics_processing(),
+		"The bridge stays dormant beyond the original trail end")
+	_check(crossing.high_route_instruction(player.position.x, player.position.y).contains("Rys"),
+		"The village rooftop challenge has an approach hint")
+	Input.action_press("move_right")
+	await _send_key(KEY_2)
+	await _send_key(KEY_SPACE)
+	await _frames(14)
+	await _send_key(KEY_SPACE)
+	await _frames(27)
+	for tick in 20:
+		if player.is_on_floor():
+			break
+		await physics_frame
+	_check(player.is_on_floor() and absf(player.position.y - roof.y) < 2,
+		"Rys reaches the first village roof with a double jump")
+	await _send_key(KEY_1)
+	for tick in 100:
+		if player.position.x >= roof.x + crossing.PLATFORM_WIDTH - 9:
+			break
+		await physics_frame
+	await _send_key(KEY_SPACE)
+	await _frames(40)
+	_check(player.is_on_floor() and absf(player.position.y - second.y) < 2,
+		"Sova crosses the gap between village roofs with one jump")
+	for tick in 80:
+		if crossing.cat_approved and player.health.shielded:
+			break
+		await physics_frame
+	Input.action_release("move_right")
+	_check(crossing.cat_approved and crossing.cat_notice > 0 and game._mission_label.text.contains("CAT INSPECTION"),
+		"Walking to the rooftop cat displays its approval in the HUD")
+	_check(player.health.shielded and not crossing.shield_pickups[2].visible,
+		"The optional rooftop cache grants a shield")
+	await _frames(250)
+	_check(crossing.cat_notice == 0.0 and crossing.cat_approved, "The cat approval expires")
+	Input.action_press("move_left")
+	for tick in 40:
+		if player.position.x <= crossing.CAT_X:
+			break
+		await physics_frame
+	Input.action_release("move_left")
+	await _frames(5)
+	_check(crossing.cat_notice == 0.0 and crossing.cat_approved, "Returning to the approved cat does not replay its notice")
 	await _enter_duel_for_test()
 	for tick in 360:
 		if not player.health.shielded:
@@ -776,7 +834,8 @@ func _audit_high_routes() -> void:
 	await _send_key(KEY_R)
 	await _frames(10)
 	_check(not current_scene.player.health.shielded and current_scene.crossing.shield_pickups.all(func(pickup): return pickup.visible),
-		"Retry restores both shield caches and starts without a shield")
+		"Retry restores all three shield caches and starts without a shield")
+	_check(not current_scene.crossing.cat_approved and current_scene.crossing.cat_notice == 0.0, "Retry resets the completed rooftop cat event")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 

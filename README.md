@@ -1,6 +1,6 @@
 # Night Guardians
 
-A PC-first pixel-art run-and-gun set in Ukraine. **Milestones 9 and 10 add combat feedback and hero signatures.** Press **Q** to attack with Sova or evade with Rys.
+A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 11 adds the last village before the bridge.** Stay on the road past the abandoned bus or use Rys's double jump to cross the rooftops.
 
 **[Read the project review and reboot plan](docs/reboot.md)** · [Instructions for coding assistants](AGENTS.md)
 
@@ -44,7 +44,7 @@ Orange dashes show where the next attack will travel. A shot stays dangerous aft
 | Antenna pack | Up to two drones, each firing for 12 HP | Drop the operator to stop replacements. Shoot the drones when they dip to rifle height. |
 | Gold visor and ammunition belt | Five shots, 14 HP per hit | Front armor blocks fire and ice. Dodge the burst, then fire when the ring turns teal, or attack from behind. |
 
-Close contact can cost 10 HP. Watch for a second enemy behind the first gunner just past the log near 37%. Rys's second jump can keep you above a whole burst.
+Close contact can cost 10 HP. Watch for a second enemy behind the first gunner just past the log near 30%. Rys's second jump can keep you above a whole burst.
 
 ### Try a midair switch
 
@@ -54,9 +54,13 @@ The heroes share health, weapon modules and firing cooldown. Sova's rifle is set
 
 ### Reach the lookouts
 
-Look for the wooden platforms around **17%** and **74%** of the crossing. Run toward the first deck as Rys, jump and tap Space again near the top of the arc. You can jump up through the planks. Once you're on top, try switching to Sova for faster fire and jumping from the end of each deck. If you miss a landing, keep going on the ground or turn back for another attempt.
+Look for the wooden platforms around **14%** and **61%** of the crossing. Run toward the first deck as Rys, jump and tap Space again near the top of the arc. You can jump up through the planks. Once you're on top, try switching to Sova for faster fire and jumping from the end of each deck. If you miss a landing, keep going on the ground or turn back for another attempt.
 
 Each upper route offers a shield that absorbs one hit. You can carry one shield at a time, including onto the bridge. A blocked shell uses up the shield without exposing the tank. The ground route still leads to both weapon pickups, first aid and the bridge.
+
+### Cross the village
+
+At 82%, look for a bus shelter and a teal bus. After the bus, double jump as Rys toward the workshop with blue and yellow flags. Jump again near the right edge to reach the brick building. A cat guards the last shield. Both roofs are optional. The street leads past two more soldiers and on to the bridge.
 
 ### Try weapon fusion
 
@@ -64,8 +68,8 @@ Walk through a capsule to equip it or jump over it to skip it. The current weapo
 
 | Pickup | Trail progress | Effect |
 | --- | --- | --- |
-| Spread | About 11% | Fires three amber shots in a fan. |
-| Freeze | About 52% | Fires a cyan shot that briefly stops a scout. |
+| Spread | About 9% | Fires three amber shots in a fan. |
+| Freeze | About 43% | Fires a cyan shot that briefly stops a scout. |
 | Both, in either order | On the second pickup | The **Permafrost Fan** fires three ice shots that pierce scouts and can freeze more than one in a line. |
 
 **Bridge Rematch** starts a fresh duel with full health, the selected hero and the equipped weapon. **Retry Mission** returns you to the forest as Sova with the rifle and restores both pickups.

@@ -279,7 +279,11 @@ func _process(_delta: float) -> void:
 			var instruction := "Move →   Space: jump" if distance < 280.0 else "X: fire   → Forest"
 			if distance > 3600.0:
 				instruction = "Deep woods  •  → Bridge"
-			if distance > 5700.0:
+			if distance >= ForestCrossing.VILLAGE_X - 300.0:
+				instruction = "Village ahead  →"
+			if distance >= ForestCrossing.VILLAGE_X:
+				instruction = "Last bus  •  Yesterday" if distance < 6280.0 else "Village  •  → Bridge"
+			if distance > ForestCrossing.BRIDGE_X - 300.0:
 				instruction = "Bridge ahead  →"
 			if absf(distance - ForestCrossing.PICKUP_X) < 200.0 and not crossing.pickup_collected:
 				instruction = "First aid  •  +25 HP"
@@ -299,6 +303,8 @@ func _process(_delta: float) -> void:
 			var threat := crossing.combat_instruction()
 			if not threat.is_empty() and high_instruction.is_empty():
 				instruction = threat
+			if crossing.cat_notice > 0.0 and (threat.is_empty() or not high_instruction.is_empty()):
+				instruction = "CAT INSPECTION  •  Passed."
 			_mission_label.text = "%d%%  •  %s" % [clampi(roundi(distance * 100.0 / ForestCrossing.BRIDGE_X), 0, 99), instruction]
 	if _round_state == RoundState.RESULTS and not _result_input_ready:
 		_enable_result_input_if_released()
