@@ -1,201 +1,116 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
-  <title>Owlboys – Sova</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night Guardians of Ukraine</title>
+  <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
   <style>
-    *, *::before, *::after { box-sizing: border-box; }
-
-    :root {
-      --bg: #0d0e12;
-      --fg: #d0d4d5;  /* frosty highlight from your palette */
-      --muted: #7a7f86;
-      --accent: #3d8cff;
-      --card: #131722;
-      --radius: 16px;
-    }
-    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); }
-    body { display: grid; place-items: center; }
-
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; }
+    body { background: #0d0e12; color: #d0d4d5; font: 14px system-ui, sans-serif; }
     .shell {
+      height: 100vh;
+      height: 100dvh;
       display: grid;
-      gap: 12px;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 8px;
       padding: 12px;
-      width: min(100vw, 100dvh * 16 / 9);
-      max-height: 100dvh;
-      box-sizing: border-box;
     }
-
-.frame {
-  position: relative;
-  display: grid;               /* add */
-  place-items: center;         /* add */
-  background: var(--card);
-  border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgba(0,0,0,.5);
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-}
-
-    /* Godot canvas */
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    button { padding: 8px 12px; color: inherit; background: #181c27; border: 1px solid #3a4152; border-radius: 8px; cursor: pointer; }
+    .frame { min-width: 0; min-height: 0; position: relative; display: grid; place-items: center; container-type: size; }
     #canvas {
-      width: 100%;
-      height: 100%;
       display: block;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
+      width: min(100cqw, calc(100cqh * 16 / 9));
+      height: min(100cqh, calc(100cqw * 9 / 16));
       background: #000;
+      image-rendering: pixelated;
+      outline: none;
     }
-
-    /* Top bar controls */
-    .bar {
-      display: flex; justify-content: space-between; align-items: center;
-      font: 600 14px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      padding: 6px 8px;
-    }
-    .title { opacity: .9; letter-spacing: .3px; }
-    .controls { display: flex; gap: 8px; }
-    .btn {
-      border: 1px solid #2a2f3b; background: #181c27; color: var(--fg);
-      padding: 6px 10px; border-radius: 10px; cursor: pointer;
-      transition: transform .05s ease, background .2s ease, border-color .2s ease;
-      user-select: none;
-    }
-    .btn:hover { border-color: #3a4152; }
-    .btn:active { transform: translateY(1px); }
-
-    /* Loading overlay */
-    .loading {
-      position: absolute; inset: 0;
-      display: grid; place-items: center;
-      background: linear-gradient(180deg, rgba(13,14,18,.9), rgba(13,14,18,.65));
-    }
-    .meter {
-      width: 66%; max-width: 520px; height: 10px;
-      border-radius: 999px; background: #1f2430; overflow: hidden;
-      box-shadow: inset 0 0 0 1px #2a3040, 0 2px 8px rgba(0,0,0,.5);
-    }
-    .meter > div { height: 100%; width: 0%; background: var(--accent); transition: width .2s ease; }
-
-    /* Small hint under the frame */
-    .hint {
-      font-size: 12px; color: var(--muted); text-align: center; opacity: .9;
-    }
-
-    /* Orientation prompt (mobile) */
-    @media (orientation: portrait) and (max-width: 900px) {
-      .hint::before { content: "Tip: rotate your device for full view. "; }
-    }
+    .frame:fullscreen { background: #000; }
+    #canvas:fullscreen { width: 100%; height: 100%; }
+    .loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: #131722; text-align: center; }
+    .loading[hidden] { display: none; }
+    progress { width: min(320px, 70vw); }
+    .hint { text-align: center; color: #a7acb4; font-size: 12px; }
   </style>
-  <link rel="icon" type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E
-      %3Crect width='64' height='64' rx='8' ry='8' fill='%23231624'/%3E
-      %3Ctext x='50%25' y='55%25' font-size='38' text-anchor='middle' dominant-baseline='middle' fill='%23d0d4d5'%3E🦉%3C/text%3E
-      %3C/svg%3E">
-
 </head>
 <body>
-  <div class="shell">
-    <div class="bar">
-      <div class="title">Owlboys — Night Guardians of Ukraine</div>
-      <div class="controls">
-        <button class="btn" id="btn-audio">🔊 Audio: On</button>
-        <button class="btn" id="btn-fullscreen">⛶ Fullscreen</button>
-      </div>
-    </div>
-
+  <main class="shell">
+    <header class="bar">
+      <strong>Night Guardians of Ukraine</strong>
+      <button id="btn-fullscreen" type="button" disabled>Fullscreen</button>
+    </header>
     <div class="frame">
-      <!-- Godot draws here -->
-      <canvas id="canvas" tabindex="0"></canvas>
-
-      <!-- Loading overlay -->
-      <div class="loading" id="loading">
-        <div class="meter"><div id="meter-fill"></div></div>
+      <canvas id="canvas" width="1152" height="648" tabindex="0" aria-label="Night Guardians game"></canvas>
+      <div class="loading" id="loading" role="status">
+        <span id="status">Loading game...</span>
+        <progress id="progress"></progress>
       </div>
     </div>
-
-    <div class="hint">Pixel-perfect scaling, nearest-neighbour, 16:9 (320×180 base). Press F to toggle fullscreen.</div>
-  </div>
-
-  <!-- ⬇⬇⬇  BEGIN GODOT LOADER BLOCK  ⬇⬇⬇
-       Paste the loader <script> tags that your export generates (the ones that include
-       *loader.js* and create the Engine instance). Keep the same filenames. 
-       If you don’t have custom code there, you can use the minimal block below. -->
-
-  <!-- Example (Godot 4.5 default-style loader): -->
+    <div class="hint">Click the game to focus. A/D or arrows to move, Space to jump, X to fire, F for fullscreen.</div>
+  </main>
   <script src="index.js"></script>
   <script>
-    // If your export names are different (e.g. sova.loader.js), update the src above
-    // and the mainPack path below accordingly.
-    const canvas = document.getElementById("canvas");
-    const loading = document.getElementById("loading");
-    const meterFill = document.getElementById("meter-fill");
-  const NATIVE_W = 320, NATIVE_H = 180;
-  const frame = document.querySelector('.frame');
-    const engine = new Engine({
-      canvas,
-      // Fit canvas into its parent (.frame); respects our 16:9 box
-      canvasResizePolicy: Engine.CANVAS_RESIZE_POLICY_FIT,
-      // Show progress in our bar
-      onProgress: (current, total) => {
-        if (total > 0) {
-          const pct = Math.floor((current / total) * 100);
-          meterFill.style.width = pct + "%";
-        }
-      },
-      // Point to your main .pck (Godot will find the .wasm/.js alongside)
-      mainPack: "index.pck",
-      executable: "index"
-    });
+    const canvas = document.getElementById('canvas');
+    const frame = document.querySelector('.frame');
+    const fullscreen = document.getElementById('btn-fullscreen');
+    const loading = document.getElementById('loading');
+    const progress = document.getElementById('progress');
+    let ready = false;
 
-  function snapCanvasToIntegerScale() {
-    const fw = frame.clientWidth;
-    const fh = frame.clientHeight;
-    const scale = Math.max(1, Math.floor(Math.min(fw / NATIVE_W, fh / NATIVE_H)));
-
-    const cssW = NATIVE_W * scale;
-    const cssH = NATIVE_H * scale;
-
-    // Center the canvas with grid (from CSS), and force exact CSS pixel size
-    canvas.style.width  = cssW + 'px';
-    canvas.style.height = cssH + 'px';
-  }
-  const ro = new ResizeObserver(snapCanvasToIntegerScale);
-  ro.observe(frame);
-  window.addEventListener('orientationchange', () => setTimeout(snapCanvasToIntegerScale, 50));
-
-    engine.startGame().then(() => {
-      loading.style.display = "none";
-      snapCanvasToIntegerScale();
-      canvas.focus();
-    }).catch(err => {
-      console.error(err);
-      loading.innerHTML = "<div style='color:#d66; font: 600 14px system-ui;'>Failed to load. Check console.</div>";
-    });
-
-    // UX helpers
-    const btnFS = document.getElementById("btn-fullscreen");
-    const btnAudio = document.getElementById("btn-audio");
-    let audioOn = true;
-
-    function toggleFullscreen() {
-      const el = canvas;
-      if (!document.fullscreenElement) el.requestFullscreen?.();
-      else document.exitFullscreen?.();
+    function focusGame() {
+      if (ready) canvas.focus({ preventScroll: true });
     }
-    btnFS.addEventListener("click", toggleFullscreen);
-    window.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "f") toggleFullscreen(); });
 
-    btnAudio.addEventListener("click", () => {
-      audioOn = !audioOn;
-      // Godot listens to the Web Audio context; suspend/resume is a safe global toggle.
-      if (engine.audioContext) {
-        if (audioOn) engine.audioContext.resume(); else engine.audioContext.suspend();
+    async function toggleFullscreen() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await frame.requestFullscreen();
+      } catch (error) {
+        console.warn('Fullscreen unavailable:', error);
+      } finally {
+        focusGame();
       }
-      btnAudio.textContent = audioOn ? "🔊 Audio: On" : "🔈 Audio: Off";
+    }
+
+    fullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+      focusGame();
+    });
+    canvas.addEventListener('pointerdown', focusGame);
+    canvas.addEventListener('keydown', event => {
+      if (event.code === 'KeyF' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        event.preventDefault();
+        toggleFullscreen();
+      }
+    });
+
+    const engine = new Engine({
+      ...{"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":21796596,"index.wasm":38057390},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},
+      canvas,
+      onProgress(current, total) {
+        if (total > 0) {
+          progress.max = total;
+          progress.value = current;
+        }
+      }
+    });
+    engine.startGame().then(() => {
+      ready = true;
+      loading.hidden = true;
+      fullscreen.disabled = !document.fullscreenEnabled;
+      focusGame();
+    }).catch(error => {
+      console.error(error);
+      document.getElementById('status').textContent = 'Failed to load game. Reload this page to retry.';
+      progress.hidden = true;
     });
   </script>
-  <!-- ⬆⬆⬆  END GODOT LOADER BLOCK  ⬆⬆⬆ -->
 </body>
 </html>
+
