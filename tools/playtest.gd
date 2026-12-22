@@ -3,6 +3,9 @@ extends SceneTree
 ## Append -- --audit to exercise round endings, retries, and sprite checks.
 
 var failures := 0
+const Infantry := preload("res://scenes/enemies/ForestScout.gd")
+const Tracer := preload("res://scenes/enemies/ForestShot.gd")
+const Drone := preload("res://scenes/enemies/ForestDrone.gd")
 
 
 func _initialize() -> void:
@@ -48,22 +51,31 @@ func _run() -> void:
 		var tank_sprite := current_scene.get_node("SteamTankBoss/Sprite") as AnimatedSprite2D
 		_inspect_frames(tank_sprite)
 		var tank_frame := tank_sprite.sprite_frames.get_frame_texture(&"idle", 0) as AtlasTexture
-		var scout_script := preload("res://scenes/enemies/ForestScout.gd")
-		_check(tank_frame != null and tank_frame.atlas == scout_script.PATROL_ART and tank_frame.region == Rect2(0, 0, 1536, 536)
+		var art := Infantry.Art
+		_check(tank_frame != null and tank_frame.atlas == art.PATROL_ART and tank_frame.region == Rect2(0, 0, 1536, 536)
 			and tank_frame.atlas.resource_path.ends_with("field_army.png"),
 			"Tank and riflemen use their distinct regions of the field army atlas")
-		var scout_image := scout_script.PATROL_ART.get_image()
-		var poses_ok := scout_script.WALK_FRAMES.size() == 4 and scout_script.WALK_ANCHORS.size() == 4
+		var scout_image := art.PATROL_ART.get_image()
+		var poses_ok := art.WALK_FRAMES.size() == 4 and art.WALK_ANCHORS.size() == 4
 		var prior_end := 0.0
-		for index in scout_script.WALK_FRAMES.size():
-			var region: Rect2 = scout_script.WALK_FRAMES[index]
-			var anchor: Vector2 = scout_script.WALK_ANCHORS[index]
+		for index in art.WALK_FRAMES.size():
+			var region: Rect2 = art.WALK_FRAMES[index]
+			var anchor: Vector2 = art.WALK_ANCHORS[index]
 			var bounds := scout_image.get_region(Rect2i(region)).get_used_rect()
 			poses_ok = poses_ok and region.position.x >= prior_end and region.position.y > tank_frame.region.end.y
 			poses_ok = poses_ok and region.has_point(anchor) and bounds.has_area()
 			poses_ok = poses_ok and absf(float(bounds.end.y) + region.position.y - anchor.y) <= 6.0
 			prior_end = region.end.x
 		_check(poses_ok, "Four distinct rifleman walk poses contain art and share a grounded boot anchor")
+		var sheet := Infantry.Art.SHEET.get_image()
+		var occupied := true
+		for row in 4:
+			for pose in 4:
+				var crop := Rect2i(Infantry.Art.region(row, pose))
+				var mask := BitMap.new()
+				mask.create_from_image_alpha(sheet.get_region(crop), 0.5)
+				occupied = occupied and mask.get_true_bit_count() > 3000 and mask.get_true_bit_count() < crop.get_area() * 0.8
+		_check(occupied, "All 16 specialist and drone frames have opaque art and transparent space")
 		_check(tank_sprite.transform.x.x < 0.0 and tank_sprite.flip_h, "New left-facing tank art keeps the existing facing convention")
 	_check(player.is_on_floor(), "Start enters the arena and the player lands")
 	Input.action_press("move_left")
@@ -122,6 +134,7 @@ func _run() -> void:
 			"Cancel returns to the menu")
 
 	if "--audit" in OS.get_cmdline_user_args():
+		await _audit_infantry()
 		await _audit_crossing()
 		await _audit_modules()
 		await _audit_heroes()
@@ -210,6 +223,92 @@ func _enter_duel_for_test() -> void:
 	await _frames(10)
 
 
+func _audit_infantry() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var player := game.player as PlayerBase
+	var crossing := game.crossing as Node2D
+	var next_log := 0
+	Input.action_press("move_right")
+	Input.action_press("shoot")
+	for tick in 3300:
+		await physics_frame
+		if game.duel_started or player.health.current == 0:
+			break
+		if next_log < game.crossing.LOGS.size() and player.is_on_floor() \
+				and player.position.x >= game.crossing.LOGS[next_log] - 48.0:
+			Input.action_press("jump")
+			await physics_frame
+			Input.action_release("jump")
+			next_log += 1
+	Input.action_release("move_right")
+	Input.action_release("shoot")
+	print("HELD FIRE | x %d | HP %d | kills %d" % [player.position.x, player.health.current, game.crossing.defeated_scouts])
+	_check(player.health.current == 0 and not game.duel_started and game.crossing.pickup_collected,
+		"Running, holding fire and jumping only logs loses in the forest even with first aid")
+	await _frames(30)
+	_check(crossing.get_children().all(func(n): return not n is Tracer), "Forest defeat clears incoming fire")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+	await _start_round(false)
+	game = current_scene
+	player = game.player
+	crossing = game.crossing
+	var specialists := {}
+	for child in crossing.get_children():
+		if child is Infantry and not child.elevated and not specialists.has(child.role):
+			specialists[child.role] = child
+	var heavy: Infantry = specialists.heavy
+	var runner: Infantry = specialists.assault
+	var pilot: Infantry = specialists.operator
+	# Isolate each attack from neighboring riflemen in these stationary drills.
+	for child in crossing.get_children():
+		if child is Infantry and child not in [heavy, runner, pilot]:
+			child.queue_free()
+	player.position.x = runner.position.x - 100.0
+	await _frames(6)
+	_check(runner.state == "windup" and player.health.current == 100, "Red beret warns before rushing")
+	await _frames(48)
+	_check(runner.state == "recover" and player.health.current == 81, "Undodged rush hits once and then stops")
+	runner.queue_free()
+	player.position.x = heavy.position.x - 145.0
+	await _frames(5)
+	var armor_hp := heavy._hp
+	heavy.freeze()
+	_check(not heavy.apply_damage(4) and heavy._hp == armor_hp and heavy.frost_remaining == 0,
+		"Heavy frontal armor rejects both bullets and ice during windup")
+	await _frames(64)
+	_check(heavy.state == "recover" and heavy.apply_damage(4) and heavy._hp == armor_hp - 4,
+		"Heavy is vulnerable after the burst")
+	heavy.queue_free()
+	player.health.heal(100)
+	player.position.x = pilot.position.x - 115.0
+	await _frames(30)
+	var drones := crossing.get_children().filter(func(n): return n is Drone)
+	_check(drones.size() == 1, "Operator launches a drone")
+	if not drones.is_empty():
+		var drone: Drone = drones.front()
+		drone.freeze()
+		var frozen_at := drone.position
+		await _frames(12)
+		_check(drone.position == frozen_at and drone.frost_remaining > 0, "Freeze stops a drone in flight")
+		await _frames(200)
+		drones = crossing.get_children().filter(func(n): return n is Drone)
+		_check(drones.size() == 2, "Operator maintains at most two active drones after three launches")
+		pilot.apply_damage(100)
+		drone.apply_damage(8)
+		await _frames(110)
+		_check(crossing.get_children().filter(func(n): return n is Drone).size() == 1,
+			"Defeating the operator prevents replacement of a destroyed drone")
+	await _enter_duel_for_test()
+	_check(game.duel_started and crossing.get_children().all(func(n): return not (n is Infantry or n is Tracer or n is Drone)),
+		"Reaching the bridge removes all forest threats")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
 func _audit_crossing() -> void:
 	if not _at_menu():
 		return
@@ -219,6 +318,8 @@ func _audit_crossing() -> void:
 	var boss := game.get_node("SteamTankBoss") as SteamTankBoss
 	_check(not game.duel_started and player.position.x < 10.0, "Mission opens on the forest trail")
 	_check(game.get_node("Music") is AudioStreamPlayer, "Music stays audible away from the start")
+	_check(game.music.bus == &"Music" and game.music.stream.get_length() >= 95.9
+		and game.music.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "Long forest score loops on the Music bus")
 	var first_scout: StaticBody2D
 	for child in game.crossing.get_children():
 		if child.get_script() == game.crossing.ScoutScript:
@@ -238,7 +339,7 @@ func _audit_crossing() -> void:
 		elapsed += 1
 		if player.health.current < player.health.max_health:
 			break
-	_check(player.health.current == 90, "Scout contact deals 10 damage")
+	_check(player.health.current == 88, "First rifle hit deals 12 damage")
 	_check(first_scout != null and first_scout.collision_layer == 2, "Visible scout becomes a target")
 	Input.action_press("shoot")
 	var next_log := 1
@@ -247,25 +348,41 @@ func _audit_crossing() -> void:
 	for tick in 3800:
 		await physics_frame
 		elapsed += 1
+		if game.duel_started or player.health.current == 0:
+			break
+		# Hold our ground at a gunner. Jump incoming shots and fire through recovery.
+		var hold := false
+		var evade := false
+		for child in game.crossing.get_children():
+			if child is Infantry and child.role == "heavy":
+				var distance: float = child.position.x - player.position.x
+				hold = hold or (distance > 0.0 and distance < 155.0)
+			if child is Tracer:
+				var gap: float = (player.position.x - child.position.x) * child.direction.x
+				evade = evade or (gap > 0.0 and gap < 55.0)
+		if hold:
+			Input.action_release("move_right")
+		else:
+			Input.action_press("move_right")
 		if player._weapon.power == "Spread":
 			spread_seen = true
 			var spread_pellets: Array[Node] = game.get_children().filter(
 				func(node): return node is Bullet and node.power == "Spread")
 			spread_volley_seen = spread_volley_seen or spread_pellets.size() >= 3
-		if next_log < game.crossing.LOGS.size():
-			var x: float = game.crossing.LOGS[next_log]
-			if player.position.x > x - 48.0 and player.is_on_floor():
-				Input.action_press("jump")
-				await _frames(1)
-				Input.action_release("jump")
+		var log_ahead: bool = next_log < game.crossing.LOGS.size() and player.position.x >= game.crossing.LOGS[next_log] - 48.0
+		if player.is_on_floor() and (log_ahead or evade):
+			Input.action_press("jump")
+			await physics_frame
+			elapsed += 1
+			Input.action_release("jump")
+			if log_ahead:
 				next_log += 1
-		if game.duel_started:
-			break
 	Input.action_release("move_right")
 	Input.action_release("shoot")
 	print("MISSION approach %.1fs | HP %d | scouts defeated %d" % [elapsed / 60.0, player.health.current, game.crossing.defeated_scouts])
-	_check(game.crossing.pickup_collected and game.crossing.healed_amount == 10, "First aid reports the actual 10 HP restored")
-	_check(player.health.current == player.health.max_health, "First aid restores the scout damage and updates health")
+	_check(game.crossing.pickup_collected and game.crossing.healed_amount == 12, "First aid restores the first rifle hit")
+	_check(player.health.current > 0 and player.health.current < player.health.max_health,
+		"Deliberate dodging reaches the bridge with forest damage carried forward")
 	_check(game.crossing.defeated_scouts > 0, "Player bullets defeat forest scouts")
 	_check(not player.health.shielded and game.crossing.shield_pickups.all(func(pickup): return pickup.visible),
 		"Ground mission skips both elevated shield caches")
@@ -276,6 +393,8 @@ func _audit_crossing() -> void:
 	_check(game.duel_started and boss.is_physics_processing() and boss.health.current == boss.health.max_health,
 			"Walking onto the bridge activates a full-health tank")
 	if game.duel_started:
+		_check(game.music.stream == game.BRIDGE_SCORE and game.music.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+			"Bridge activates the separate looping combat score")
 		var mission_finish := Engine.get_physics_frames()
 		await _finish_round(true, true)
 		print("MISSION complete in %.1fs simulated (including result checks)" % [(elapsed + Engine.get_physics_frames() - mission_finish) / 60.0])
@@ -792,6 +911,7 @@ func _finish_round(win: bool, shooting: bool) -> bool:
 	var jumped := false
 	var previous_state := ""
 	var armored_hp := boss_hp.current
+	var entry_hp := hp.current
 	var boss_height := 0.0
 	for tick in 2400:
 		await physics_frame
@@ -813,12 +933,15 @@ func _finish_round(win: bool, shooting: bool) -> bool:
 	if shooting:
 		_check(boss_height < 0.75, "Tank stays on the bridge during volleys (rise %.2f px)" % boss_height)
 	if win:
-		_check(clean_dodges > 0 and hp.current == hp.max_health, "Timed jump opens counterattack without damage")
+		_check(clean_dodges > 0 and hp.current == entry_hp, "Timed jump opens counterattack without further damage")
 	elif shooting:
 		_check(boss_hp.current > 0 and boss_hp.current < armored_hp, "Holding fire from spawn loses against the armor")
 	var result := _result_title()
 	print("ROUND outcome | player HP %d | deaths %s" % [hp.current, deaths])
 	var expected := "Victory" if win else "Defeat"
+	var cue: AudioStreamWAV = current_scene.WIN_SCORE if win else current_scene.LOSS_SCORE
+	_check(current_scene.music.stream == cue and cue.loop_mode == AudioStreamWAV.LOOP_DISABLED,
+		"Result plays the matching one-shot music cue")
 	var correct := result != null and result.is_visible_in_tree() and result.text.to_lower() == expected.to_lower()
 	_check(correct, "Natural " + expected.to_lower() + " displays " + expected)
 	_check(deaths == ([0, 1, 1] if win else [1, 0, 0]),

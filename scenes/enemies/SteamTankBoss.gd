@@ -104,33 +104,14 @@ func _ready() -> void:
 	_warning_sound = AudioStreamPlayer.new()
 	_warning_sound.name = "WindupSound"
 	_warning_sound.bus = &"Effects"
-	_warning_sound.volume_db = -8.0
+	_warning_sound.volume_db = 0.0
 	add_child(_warning_sound)
-	_warning_sound.stream = _make_warning_sound()
+	_warning_sound.stream = preload("res://art/effects/ng_lock.wav")
 	_dodge_sound = AudioStreamPlayer.new()
 	_dodge_sound.bus = &"Effects"
-	_dodge_sound.volume_db = -10.0
-	_dodge_sound.stream = _make_warning_sound(660.0, 1040.0)
+	_dodge_sound.volume_db = -2.0
+	_dodge_sound.stream = preload("res://art/effects/ng_dodge.wav")
 	add_child(_dodge_sound)
-
-
-func _make_warning_sound(start_hz := 440.0, end_hz := 660.0) -> AudioStreamWAV:
-	# Short mechanical rising signal generated as PCM.
-	var sample := AudioStreamWAV.new()
-	sample.format = AudioStreamWAV.FORMAT_16_BITS
-	sample.mix_rate = 22050
-	var pcm := PackedByteArray()
-	var frames := int(sample.mix_rate * 0.17)
-	pcm.resize(frames * 2)
-	var phase := 0.0
-	for i in frames:
-		var t := float(i) / frames
-		phase += TAU * lerpf(start_hz, end_hz, t) / sample.mix_rate
-		var envelope := minf(t * 16.0, 1.0) * (1.0 - t)
-		var value := int((sin(phase) + 0.25 * sin(phase * 2.0)) * envelope * 13000.0)
-		pcm.encode_s16(i * 2, value)
-	sample.data = pcm
-	return sample
 
 
 func _physics_process(delta: float) -> void:
@@ -315,8 +296,8 @@ func _on_health_damaged(_amount: int) -> void:
 	elif not _armor_notified:
 		_armor_notified = true
 		_armor_notice = 0.45
-	if sfx_hurt.stream:
-		sfx_hurt.play()
+	sfx_hurt.stream = preload("res://art/effects/ng_tank_hit.wav") if _state == "counter" else preload("res://art/effects/ng_armor.wav")
+	sfx_hurt.play()
 
 func _on_health_changed(current: int, maxv: int) -> void:
 	var r := (float(current) / float(maxv)) if (maxv > 0) else 0.0
@@ -399,6 +380,7 @@ func _die() -> void:
 		var ap := AudioStreamPlayer2D.new()
 		add_child(ap)
 		ap.stream = death_sound
+		ap.bus = &"Effects"
 		ap.autoplay = false
 		ap.play()
 

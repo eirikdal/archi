@@ -1,23 +1,23 @@
 extends StaticBody2D
-## A trail sentry. Jump over it or shoot it before it closes in.
+## Ground infantry and isolated lookout sentries.
 
 signal defeated
 
-const WAKE_DISTANCE := 215.0
-const PATROL_ART := preload("res://art/night/field_army.png")
-const ART_SCALE := 0.098
-const WALK_FRAMES: Array[Rect2] = [
-	Rect2(35, 624, 360, 360), Rect2(435, 624, 270, 360),
-	Rect2(800, 624, 340, 360), Rect2(1183, 624, 283, 360),
-]
-# The crops have unequal widths, so each pose has its own torso and boot anchor.
-const WALK_ANCHORS: Array[Vector2] = [
-	Vector2(223, 979), Vector2(604, 979),
-	Vector2(978, 979), Vector2(1358, 979),
-]
+const WAKE_DISTANCE := 232.0
+const REAR_DISTANCE := 156.0 # The camera leads the player toward the bridge.
+const Art := preload("res://scenes/enemies/InfantryArt.gd")
+const Shot := preload("res://scenes/enemies/ForestShot.gd")
+const Drone := preload("res://scenes/enemies/ForestDrone.gd")
 const WALK_RATE := 8.0
 
 var player: PlayerBase
+var role := "rifle"
+var state := "idle"
+var _timer := 0.0
+var _burst_left := 0
+var _max_hp := 8
+var _guard_flash := 0.0
+var _drones: Array[WeakRef] = []
 var elevated := false
 var patrol_radius := 54.0
 var _home_x: float
@@ -29,9 +29,15 @@ var _facing := -1.0
 var _walking := false
 var _walk_clock := 0.0
 var _lunge := 0.0
+var _lock_sound: AudioStreamPlayer2D
 
 func _ready() -> void:
 	_home_x = position.x
+	match role:
+		"assault": _max_hp = 12
+		"operator": _max_hp = 16
+		"heavy": _max_hp = 24
+	_hp = _max_hp
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Bullets travel farther than the camera can see. Activate once in view.
 	collision_layer = 0
@@ -42,14 +48,22 @@ func _ready() -> void:
 	collision.shape = shape
 	collision.position.y = -14
 	add_child(collision)
-	if elevated:
-		player.add_collision_exception_with(self)
+	player.add_collision_exception_with(self)
+	_lock_sound = AudioStreamPlayer2D.new()
+	_lock_sound.stream = preload("res://art/effects/ng_enemy_lock.wav")
+	_lock_sound.bus = &"Effects"
+	_lock_sound.volume_db = -4.0
+	_lock_sound.max_distance = 270.0
+	add_child(_lock_sound)
 
 func _physics_process(delta: float) -> void:
 	if collision_layer == 0:
 		if absf(player.position.x - position.x) > WAKE_DISTANCE:
 			return
 		collision_layer = 2
+	if not elevated:
+		_ground_process(delta)
+		return
 	frost_remaining = maxf(0.0, frost_remaining - delta)
 	if frost_remaining > 0.0:
 		queue_redraw()
@@ -58,7 +72,7 @@ func _physics_process(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_lunge = maxf(_lunge - delta, 0.0)
 	_walking = false
-	if absf(player.position.x - position.x) < 160.0 and (not elevated or absf(player.position.y - position.y) < 24.0):
+	if absf(player.position.x - position.x) < 160.0 and absf(player.position.y - position.y) < 24.0:
 		_facing = -1.0 if player.position.x < position.x else 1.0
 		if absf(player.position.x - position.x) > 22.0:
 			var next_x := clampf(position.x + _facing * 42.0 * delta, _home_x - patrol_radius, _home_x + patrol_radius)
@@ -66,19 +80,125 @@ func _physics_process(delta: float) -> void:
 			position.x = next_x
 			if _walking:
 				_walk_clock += delta
-		elif absf(player.position.y - (position.y - 7.0)) < 17.0 and _cooldown <= 0.0 and (not elevated or player.position.y <= position.y + 1.0):
+		elif absf(player.position.y - (position.y - 7.0)) < 17.0 and _cooldown <= 0.0 and player.position.y <= position.y + 1.0:
 			if player.health.apply_damage(10):
 				_cooldown = 0.75
 				_flash = 0.17
 				_lunge = 0.17
 	queue_redraw()
 
+func _ground_process(delta: float) -> void:
+	frost_remaining = maxf(0.0, frost_remaining - delta)
+	_flash = maxf(0.0, _flash - delta)
+	_guard_flash = maxf(0.0, _guard_flash - delta)
+	_lunge = maxf(0.0, _lunge - delta)
+	_walking = false
+	queue_redraw()
+	if frost_remaining > 0.0:
+		return
+	var distance := player.position.x - position.x
+	# Do not start or continue a burst from behind the camera.
+	if state in ["burst", "windup"] and (distance > REAR_DISTANCE or distance < -WAKE_DISTANCE):
+		state = "idle"
+	_timer -= delta
+	_cooldown = maxf(0.0, _cooldown - delta)
+	if role != "assault" and _cooldown <= 0.0 and absf(distance) < 20.0 and absf(player.position.y - position.y) < 15.0:
+		if player.health.apply_damage(10):
+			player.health.set_invulnerable(0.20)
+			_cooldown = 0.85
+			_lunge = 0.17
+			if player.health.current == 0:
+				return
+	match state:
+		"idle":
+			if distance > REAR_DISTANCE or distance < -WAKE_DISTANCE or player.position.y < -23.0:
+				return
+			_facing = -1.0 if distance < 0.0 else 1.0
+			state = "windup"
+			_lock_sound.pitch_scale = 0.76 if role == "heavy" else 1.0
+			_lock_sound.play()
+			match role:
+				"heavy": _timer = 0.42
+				"assault": _timer = 0.40
+				# Launch the first drone before long-range freeze can lock us down.
+				"operator": _timer = 0.10 if _drones.is_empty() else 0.32
+				_: _timer = 0.24
+		"windup":
+			if _timer > 0.0:
+				return
+			match role:
+				"assault":
+					state = "charge"
+					_timer = 0.85
+				"operator":
+					_launch_drone()
+					state = "recover"
+					_timer = 1.35
+				_:
+					state = "burst"
+					_burst_left = 5 if role == "heavy" else 3
+					_timer = 0.0
+		"charge":
+			var next_x := clampf(position.x + _facing * 245.0 * delta, _home_x - 205.0, _home_x + 205.0)
+			_walking = true
+			_walk_clock += delta * 1.8
+			if absf(distance) < 20.0 and absf(player.position.y - position.y) < 15.0:
+				player.health.apply_damage(19)
+				_lunge = 0.17
+				state = "recover"
+				_timer = 0.85
+			position.x = next_x
+			if _timer <= 0.0:
+				state = "recover"
+				_timer = 0.85
+		"burst":
+			if _timer <= 0.0:
+				_fire()
+				_burst_left -= 1
+				_timer = 0.14 if role == "heavy" else 0.17
+				if _burst_left <= 0:
+					state = "recover"
+					_timer = 1.20 if role == "heavy" else 0.9
+		"recover":
+			if _timer <= 0.0:
+				state = "idle"
+
+func _fire() -> void:
+	var shot := Shot.new()
+	shot.player = player
+	shot.position = position + Vector2(_facing * (22.0 if role == "heavy" else 15.0), -13.0)
+	shot.direction = Vector2(_facing, 0.0)
+	shot.visual_offset_y = -11.0 if role == "heavy" else -9.0
+	shot.damage = 14 if role == "heavy" else 12
+	shot.speed = 435.0 if role == "heavy" else 385.0
+	get_parent().add_child(shot)
+	_lunge = 0.17
+
+func _launch_drone() -> void:
+	_drones = _drones.filter(func(reference: WeakRef) -> bool: return is_instance_valid(reference.get_ref()) and not reference.get_ref().is_queued_for_deletion())
+	if _drones.size() >= 2:
+		return
+	var drone := Drone.new()
+	drone.player = player
+	drone.position = position + Vector2(_facing * 10.0, -46.0)
+	get_parent().add_child(drone)
+	_drones.append(weakref(drone))
+
+func _armored() -> bool:
+	return role == "heavy" and state != "recover" and signf(player.position.x - position.x) == _facing
+
 func freeze() -> void:
+	if _armored():
+		return
 	frost_remaining = 0.9
 	queue_redraw()
 
 func apply_damage(amount: int) -> bool:
 	if _hp <= 0:
+		return false
+	if _armored():
+		_guard_flash = 0.14
+		queue_redraw()
 		return false
 	_hp -= amount
 	_flash = 0.12
@@ -94,19 +214,36 @@ func _draw() -> void:
 		tint = Color("#a0e8ff")
 	elif _flash > 0.0:
 		tint = Color(1.32, 1.12, 0.85)
-	var pose := int(_walk_clock * WALK_RATE) % WALK_FRAMES.size() if _walking else 1
+	var pose := int(_walk_clock * WALK_RATE) % Art.WALK_FRAMES.size() if _walking else 1
 	var lunge := -roundf(_lunge / 0.17 * 4.0)
-	var region := WALK_FRAMES[pose]
-	var anchor := WALK_ANCHORS[pose]
-	var destination := Rect2((region.position - anchor) * ART_SCALE + Vector2(lunge, 0), region.size * ART_SCALE)
-	draw_texture_rect_region(PATROL_ART, destination, region, tint)
-	if _lunge > 0.08:
-		var muzzle := Vector2(destination.position.x + 1.0, (752.0 - anchor.y) * ART_SCALE)
+	Art.draw_soldier(self, role, pose, tint, lunge)
+	if _lunge > 0.08 and role in ["rifle", "heavy"]:
+		var muzzle := Vector2(-21.0, -24.0) if role == "heavy" else Vector2(-16.0, -22.0)
+		muzzle.x += lunge
 		draw_line(muzzle, muzzle - Vector2(5.0, 0), Color("#ff9b50"), 3.0)
 		draw_line(muzzle, muzzle - Vector2(7.0, 0), Color("#fff0b5"), 1.0)
-	draw_rect(Rect2(-7, -39, 14, 2), Color("#392e37"))
-	draw_rect(Rect2(-7, -39, 14.0 * _hp / 8.0, 2), Color("#f28a57"))
+	var bar_y := -45 if role == "heavy" else -40
+	draw_rect(Rect2(-7, bar_y, 14, 2), Color("#392e37"))
+	draw_rect(Rect2(-7, bar_y, 14.0 * _hp / float(_max_hp), 2), Color("#f28a57"))
 	if frost_remaining > 0.0:
 		draw_colored_polygon(PackedVector2Array([Vector2(-10, -4), Vector2(-5, -12),
 			Vector2(0, -6), Vector2(6, -14), Vector2(11, -2), Vector2(11, 0), Vector2(-10, 0)]), Color("#4cb8e6"))
 		draw_rect(Rect2(-6, -27, 11, 2), Color("#b5f5ff"))
+
+	if not elevated and frost_remaining <= 0.0:
+		if state == "windup":
+			draw_arc(Vector2(0, -20), 20, 0, TAU, 24, Color("#ffd36d"), 1.5)
+			var lane := -13.0
+			if role == "assault":
+				lane = -3.0
+			if role != "operator":
+				for offset in range(16, 240, 12):
+					draw_line(Vector2(-offset, lane), Vector2(-offset - 6, lane), Color("#ffa05d"), 1.0)
+			else:
+				draw_line(Vector2(-4,-43), Vector2(-16,-55), Color("#ffd36d"), 2.0)
+				draw_line(Vector2(-16,-55), Vector2(-11,-54), Color("#ffd36d"), 2.0)
+		if _armored():
+			var color := Color("#fff3a6") if _guard_flash > 0.0 else Color("#b9b7a1")
+			draw_line(Vector2(-12, -30), Vector2(-12, -4), color, 2.0)
+		elif role == "heavy" and state == "recover":
+			draw_arc(Vector2(0,-20), 18, 0, TAU, 24, Color("#72e1de"), 1.5)

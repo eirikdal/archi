@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://clxmbgxj4wii" path="res://scenes/enemies/SteamTankBoss.tscn" id="7_kiw3p"]
 [ext_resource type="Script" uid="uid://ws42x48nwvls" path="res://scenes/GroundStreamer.gd" id="9_g4kob"]
 [ext_resource type="PackedScene" uid="uid://rr20dhwi2qr" path="res://scenes/levels/chunks/GroundChunk.tscn" id="10_qy1jj"]
-[ext_resource type="AudioStream" uid="uid://cgdchpncwd4fh" path="res://art/music/OakForestV2.mp3" id="12_mcffj"]
+[ext_resource type="AudioStream" path="res://art/music/PineWatch.wav" id="12_mcffj"]
 [ext_resource type="PackedScene" uid="uid://b46nav2eg810t" path="res://scripts/ui/PlayerHealthBar.tscn" id="13_2rd6h"]
 [ext_resource type="Script" uid="uid://dt833llg18wse" path="res://Game.gd" id="14_round"]
 [ext_resource type="PackedScene" path="res://ui/RoundResult.tscn" id="15_result"]
@@ -57,10 +57,8 @@ ground_y = 30.0
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("12_mcffj")
-volume_db = -16.575
-autoplay = true
+volume_db = -14.0
 bus = &"Music"
-parameters/looping = true
 
 [node name="RoundResult" parent="." instance=ExtResource("15_result")]
 

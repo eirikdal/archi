@@ -22,6 +22,7 @@ func _ready() -> void:
 
 	# init UI state
 	fullscreen_check.button_pressed = (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
+	fullscreen_check.visible = not OS.has_feature("web")
 	# read current master bus dB
 	var master_idx := AudioServer.get_bus_index("Master")
 	master_volume.value = AudioServer.get_bus_volume_db(master_idx)
@@ -41,7 +42,10 @@ func _on_options_pressed() -> void:
 	options_button.hide()
 	quit_button.hide()
 	options_panel.show()
-	fullscreen_check.grab_focus()
+	if fullscreen_check.visible:
+		fullscreen_check.grab_focus()
+	else:
+		master_volume.grab_focus()
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()

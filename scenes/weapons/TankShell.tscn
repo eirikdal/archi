@@ -1,9 +1,10 @@
-[gd_scene load_steps=16 format=3 uid="uid://u81nvh5a05jj"]
+[gd_scene load_steps=17 format=3 uid="uid://u81nvh5a05jj"]
 
 [ext_resource type="Script" uid="uid://cfrq5xpq8bc7e" path="res://scenes/weapons/TankShell.gd" id="1_7ln2l"]
 [ext_resource type="Texture2D" uid="uid://b0d3s7jbcwwlc" path="res://art/weapons/tank_shell_trail.png" id="2_pce1v"]
 [ext_resource type="Texture2D" uid="uid://detvdra4h8fmj" path="res://art/weapons/tank_shell_explosion.png" id="3_gsrfg"]
-[ext_resource type="AudioStream" uid="uid://dgse4iydut2es" path="res://art/effects/tank-shoot.mp3" id="4_yiorf"]
+[ext_resource type="AudioStream" path="res://art/effects/ng_cannon.wav" id="4_yiorf"]
+[ext_resource type="AudioStream" path="res://art/effects/ng_impact.wav" id="5_impact"]
 
 [sub_resource type="ImageTexture" id="ImageTexture_7ln2l"]
 
@@ -79,7 +80,7 @@ animations = [{
 collision_layer = 8
 script = ExtResource("1_7ln2l")
 launch_stream = ExtResource("4_yiorf")
-impact_stream = ExtResource("4_yiorf")
+impact_stream = ExtResource("5_impact")
 
 [node name="Lifetime" type="Timer" parent="."]
 
@@ -102,12 +103,13 @@ frame_progress = 1.0
 
 [node name="SfxLaunch" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("4_yiorf")
-pitch_scale = 3.87
+volume_db = 3.0
 max_distance = 1200.0
 bus = &"Effects"
 
 [node name="SfxImpact" type="AudioStreamPlayer2D" parent="."]
-stream = ExtResource("4_yiorf")
+stream = ExtResource("5_impact")
+volume_db = 2.5
 max_distance = 1200.0
 attenuation = 1.25
 bus = &"Effects"

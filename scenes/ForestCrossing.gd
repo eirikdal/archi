@@ -8,8 +8,15 @@ const SPREAD_X := 650.0
 const FREEZE_X := 3200.0
 const CapsuleScript := preload("res://PowerUpCapsule.gd")
 const LOGS := [210.0, 810.0, 1360.0, 2270.0, 2810.0, 3430.0, 3990.0, 4490.0, 5010.0, 5600.0]
-const SCOUTS := [490.0, 950.0, 1190.0, 1680.0, 2470.0, 2630.0, 3090.0, 3630.0, 3810.0, 4240.0, 4710.0, 4830.0, 5350.0, 5870.0]
+const SCOUTS := {
+	490.0: "rifle", 950.0: "rifle", 1190.0: "assault", 1680.0: "operator",
+	2470.0: "heavy", 2630.0: "rifle", 3090.0: "assault", 3630.0: "operator",
+	3810.0: "heavy", 4240.0: "rifle", 4710.0: "assault", 4830.0: "operator",
+	5350.0: "heavy", 5870.0: "heavy",
+}
 const ScoutScript := preload("res://scenes/enemies/ForestScout.gd")
+const ShotScript := preload("res://scenes/enemies/ForestShot.gd")
+const DroneScript := preload("res://scenes/enemies/ForestDrone.gd")
 const TRESTLE := preload("res://art/night/trestle.png")
 const PLATFORM_WIDTH := 160.0
 const HIGH_ROUTES := [
@@ -54,9 +61,10 @@ func _ready() -> void:
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
-	for x in SCOUTS:
+	for x: float in SCOUTS:
 		var scout := ScoutScript.new()
 		scout.position = Vector2(x, 35)
+		scout.role = SCOUTS[x]
 		scout.player = player
 		scout.z_index = 2
 		scout.defeated.connect(_on_scout_defeated)
@@ -115,6 +123,28 @@ func high_route_instruction(x: float, y: float) -> String:
 				return "2 Rys   •   Space twice  ↑ Shield"
 	return ""
 
+func combat_instruction() -> String:
+	if player.position.y < -24.0:
+		return ""
+	var nearest := ScoutScript.WAKE_DISTANCE
+	var hint := ""
+	for child in get_children():
+		if child is DroneScript and child.state == "windup" and child.frost_remaining <= 0.0:
+			return "Drone low  •  X to shoot"
+		if not child is ScoutScript or child.elevated or child.frost_remaining > 0.0:
+			continue
+		var distance := absf(player.position.x - child.position.x)
+		if distance >= nearest:
+			continue
+		nearest = distance
+		match child.role:
+			"heavy":
+				hint = "Gunner open  •  Fire!" if child.state == "recover" else "Gunner  •  Fire on teal"
+			"assault": hint = "Rush  •  Jump or slide"
+			"operator": hint = "Stop the drone operator"
+			_: hint = "Rifle burst  •  Jump or slide"
+	return hint
+
 func _add_module(kind: String, x: float) -> void:
 	var capsule := CapsuleScript.new()
 	capsule.power_type = kind
@@ -133,13 +163,20 @@ func _on_scout_defeated() -> void:
 func stop() -> void:
 	active = false
 	for child in get_children():
-		if child is ScoutScript:
+		if child is ScoutScript or child is ShotScript or child is DroneScript:
 			child.set_physics_process(false)
+			for sound in child.find_children("*", "AudioStreamPlayer2D", true, false):
+				(sound as AudioStreamPlayer2D).stop()
+			if child is ShotScript:
+				child.queue_free()
+		elif child is AudioStreamPlayer2D:
+			child.stop()
+			child.queue_free()
 
 func finish() -> void:
 	stop()
 	for child in get_children():
-		if child is ScoutScript or child is CapsuleScript:
+		if child is ScoutScript or child is CapsuleScript or child is ShotScript or child is DroneScript:
 			child.queue_free()
 
 func _physics_process(delta: float) -> void:
@@ -159,6 +196,7 @@ func _physics_process(delta: float) -> void:
 		if player.global_position.distance_to(Vector2(PICKUP_X, 22)) < 25.0:
 			var previous := player.health.current
 			player.health.heal(25)
+			player.play_pickup()
 			healed_amount = player.health.current - previous
 			pickup_collected = true
 			pickup_notice = 2.0

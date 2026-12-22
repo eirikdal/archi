@@ -1,5 +1,9 @@
 # Night Guardians · Reboot review
 
+**Audio playtest before 8B.** Keep Oak Forest in the menu. Compare the rifle and the fused weapon, then listen for the two tank signals under fire. Can you time the dodge by ear? The four new stereo WAVs in `art/music` are original synthesized compositions for this project. The 21 `ng_*.wav` effects in `art/effects` were synthesized from layered noise, percussion, pitched transients and oscillators. No third-party samples were used for these additions.
+
+**Milestone 8A · Forest combat playtest.** [Four ground roles](../scenes/enemies/ForestScout.gd) now cover the trail. Riflemen fire bursts, red berets rush, operators send [drones](../scenes/enemies/ForestDrone.gd) and armored gunners suppress a lane. An orange line marks the attack. A teal ring marks a gunner's recovery window. [How to counter each role](../README.md#read-the-ambush)
+
 **Milestone 7 · Forest lookouts.** Two [optional routes](../scenes/ForestCrossing.gd) offer three platforms, two scouts and a single-hit shield each. Rys can reach the first deck with a double jump. Sova can cross both gaps with single jumps. A shield carries onto the bridge and can block a shell, but a block doesn't open the counterattack window. [How to reach the lookouts](../README.md#reach-the-lookouts)
 
 **Milestone 6 · Two-hero playtest.** Select Sova with **1** for faster fire or Rys with **2** for one additional jump per landing. The [live player](../scenes/Player.gd) keeps health, movement, weapon power and shot cooldown through a switch. Bridge Rematch keeps the selected hero. Retry Mission starts again as Sova. [Midair switch exercise](../README.md#try-a-midair-switch)
@@ -69,6 +73,8 @@ Each row is a playable review point. Finish one and let the result guide the nex
 | **5 · Improve combat feel** | Make the dodge cue consistent across distances, give clear feedback on hits and clean dodges, and offer another attempt on the bridge. | Players can read the shot at different distances, respond with a counterattack and tell why they took damage. |
 | **6 · Switch heroes** | Trade Sova's firing speed for Rys's second jump during a run. Carry the same weapon through the switch. | Players can name a moment where they wanted to switch and see when the air jump is ready again. |
 | **7 · Choose a route** | Use Rys to reach two elevated forest paths, clear the upper scouts and collect a shield. Keep the ground trail playable all the way to the bridge. | Players spot the climb in time and can decide whether the reward is worth leaving the trail. |
+| **8A · Infantry and drones** | Mix bursts, charges, low drone passes and armored gunners. Keep the high routes and the bridge fight intact. | Holding fire and jumping only logs loses. Reacting to fire and attacking during recovery can win the whole mission. |
+| **8B · Tank overhaul · Proposed** | Use the infantry playtest to decide how much pressure to add to the bridge. Try distinct boss phases and drone support. | The fight stays readable even when the player arrives with low health. |
 
 Keep PC as the first playtest target. Before sharing a Web build, align the intended 320 × 180 view with the actual camera and project settings, test the custom host at two sizes and check audio after interaction. The [workflow](../.github/workflows/deploy.yml) currently uploads the artifact before copying the custom HTML and includes deployment on pull-request runs. Separate verification from publication and test the exact bundle people will receive. Review the 14 tracked scene backups in a separate cleanup.
 
@@ -90,7 +96,7 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 
 ### Next playtest
 
-Run toward the first lookout as Sova, switch to Rys in the air, then double jump and slide on landing. Can you tell who is active from the mask and scarf without looking at the HUD?
+Try the first heavy gunner just beyond the log around 37%. Approach with Sova, then try Rys's second jump over the burst. Is it clear when the armor opens, and can you dodge without taking a hit? Check the pressure here before changing the boss in 8B.
 
 The new `art/night/woodland.png` strip uses original scripted pixel art drawn for this project in the same palette as the bridge. The scout, logs, signs and first aid are drawn in GDScript.
 
@@ -103,3 +109,5 @@ Codex drew `art/night/trestle.png` for this project using original scripted pixe
 **Direction A · Modern military pixel art.** The [field army atlas](../art/night/field_army.png) was generated for Night Guardians with built-in ImageGen using the selected top row of the project's three-style comparison as the reference. The prompt requested a left-facing, low-profile main battle tank above four left-facing walking poses of a rifleman. The PNG preserves the original transparency. Godot selects the poses and mirrors them for right-facing movement. No third-party art pack was used for this atlas.
 
 Use dark outlines, olive camouflage, muted highlights and white recognition markings for future enemies. Give each role a different silhouette. Check the rifle, boots, tank tracks and cannon at normal gameplay scale against both trees and open sky.
+
+Built-in ImageGen created the [specialist atlas](../art/night/infantry.png) for 8A using the existing field army rifleman as its reference. The prompt requested four left-facing animation poses each for a red-beret runner, radio operator with a controller, armored gunner and small quadcopter on transparent backgrounds. [InfantryArt](../scenes/enemies/InfantryArt.gd) defines the crops, boot anchors and scale. No third-party pack was used.

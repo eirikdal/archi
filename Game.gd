@@ -4,6 +4,12 @@ enum RoundState { ACTIVE, TANK_FALLING, PLAYER_FALLING, RESULTS, LEAVING }
 
 const MENU_SCENE := "res://ui/MainMenu.tscn"
 const ForestCrossing := preload("res://scenes/ForestCrossing.gd")
+const BRIDGE_SCORE := preload("res://art/music/IronRiver.wav")
+const WIN_SCORE := preload("res://art/music/Dawn.wav")
+const LOSS_SCORE := preload("res://art/music/Ashes.wav")
+static var _forest_phrase := 0
+static var _bridge_phrase := 0
+@onready var music: AudioStreamPlayer = $Music
 
 @onready var player: PlayerBase = $Player
 @onready var tank: SteamTankBoss = $SteamTankBoss
@@ -64,6 +70,24 @@ func _ready() -> void:
 		_pending_rematch_hero = "Sova"
 		_begin_duel()
 		camera.global_position.x = camera._target_x()
+	else:
+		# Six eight-bar phrases at 120 BPM. Vary the opening on every retry.
+		music.play(_forest_phrase * 16.0)
+		_forest_phrase = (_forest_phrase + 1) % 6
+
+
+func _change_score(track: AudioStream, offset := 0.0) -> void:
+	var outgoing := music
+	music = AudioStreamPlayer.new()
+	music.bus = outgoing.bus
+	music.stream = track
+	music.volume_linear = 0.0
+	add_child(music)
+	music.play(offset)
+	var fade := create_tween().set_parallel().set_ignore_time_scale(true)
+	fade.tween_property(outgoing, "volume_linear", 0.0, 0.45)
+	fade.tween_property(music, "volume_linear", db_to_linear(-14.0), 0.26)
+	fade.chain().tween_callback(outgoing.queue_free)
 
 
 func _create_mission_hud() -> void:
@@ -152,6 +176,8 @@ func _begin_duel() -> void:
 	if duel_started or _round_state != RoundState.ACTIVE:
 		return
 	duel_started = true
+	_change_score(BRIDGE_SCORE, _bridge_phrase * 8.0 * 4.0 * 60.0 / 144.0)
+	_bridge_phrase = (_bridge_phrase + 1) % 3
 	crossing.finish()
 	tank.show()
 	tank_health.damage_enabled = true
@@ -162,6 +188,7 @@ func _begin_duel() -> void:
 	_mission_progress.hide()
 
 func _stop_combat() -> void:
+	_change_score(WIN_SCORE if _round_state == RoundState.TANK_FALLING else LOSS_SCORE)
 	crossing.stop()
 	_mission_label.hide()
 	_weapon_label.hide()
@@ -255,6 +282,9 @@ func _process(_delta: float) -> void:
 				instruction = "FUSION  •  Permafrost Fan" if player._weapon.power == "PermaFrostFan" else "%s acquired" % player._weapon.power
 			if crossing.pickup_notice > 0.0:
 				instruction = "+%d HP  •  First aid" % crossing.healed_amount
+			var threat := crossing.combat_instruction()
+			if not threat.is_empty() and high_instruction.is_empty():
+				instruction = threat
 			_mission_label.text = "%d%%  •  %s" % [clampi(roundi(distance * 100.0 / ForestCrossing.BRIDGE_X), 0, 99), instruction]
 	if _round_state == RoundState.RESULTS and not _result_input_ready:
 		_enable_result_input_if_released()

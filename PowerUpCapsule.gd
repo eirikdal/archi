@@ -28,6 +28,7 @@ func _on_body_entered(body: Node2D) -> void:
 	var reverse_key := "%s:%s" % [power_type, weapon.power]
 	if weapon.power != "PermaFrostFan":
 		weapon.set_power(FUSION_TABLE.get(key, FUSION_TABLE.get(reverse_key, power_type)))
+	(body as PlayerBase).play_pickup(weapon.power == "PermaFrostFan")
 	collected.emit(power_type)
 	queue_free()
 

@@ -52,11 +52,6 @@ jobs:
           name: web
           path: build/web
 
-      # ⭐ overwrite index.html with your custom host
-      - name: Use custom host page
-        run: |
-          cp -f web_host/index.html build/web/index.html
-
       - name: Install rsync 📚
         run: |
           apt-get update && apt-get install -y rsync

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bslmrcgrvs1mq" path="res://scenes/Player.gd" id="1_v6fml"]
 [ext_resource type="Texture2D" path="res://art/night/sova.png" id="2_sova"]
 [ext_resource type="PackedScene" uid="uid://ct06hvtpp4n1r" path="res://scenes/Weapon.tscn" id="5_qu4a1"]
-[ext_resource type="AudioStream" uid="uid://bwo5cixinor42" path="res://art/effects/jump.wav" id="6_70d11"]
+[ext_resource type="AudioStream" path="res://art/effects/ng_jump.wav" id="6_70d11"]
 [ext_resource type="Script" uid="uid://jrahrj6f6p6n" path="res://scripts/components/health.gd" id="7_cw2d6"]
 
 [sub_resource type="AtlasTexture" id="Pose_0_0"]
@@ -180,7 +180,13 @@ shape = SubResource("CircleShape2D_i3pqv")
 
 [node name="SFX_Jump" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("6_70d11")
-volume_db = -4.306
+max_polyphony = 2
+volume_db = -3.0
+bus = &"Effects"
+
+[node name="CombatFeedback" type="AudioStreamPlayer2D" parent="."]
+max_polyphony = 2
+volume_db = 1.0
 bus = &"Effects"
 
 [node name="Health" type="Node2D" parent="."]

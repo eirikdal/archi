@@ -2,6 +2,23 @@
 
 Read [README.md](README.md) and [the reboot plan](docs/reboot.md). Start with `git status --short`. Preserve existing work. The design proposals in the plan are options. Follow the user's current request when choosing scope.
 
+## Use the AI budget efficiently
+
+The owner prefers economical AI-driven development. Spend the budget on implementation, art and difficult problems. Use the following model preferences when selecting models for new chats or delegated tasks, subject to the owner's instructions and model availability.
+
+| Task | Model | Reasoning |
+| --- | --- | --- |
+| Routine fixes, scene wiring, configuration and UI | GPT-6.2 Sol | Low |
+| Gameplay systems and programming | GPT-6.2 Sol | Medium |
+| Complex architecture or difficult bugs that resist a focused attempt | GPT-6.3 Astra | Medium, increase to High when justified |
+| New artwork and image edits | ImageGen | |
+
+- Default to one implementation chat per feature. Use parallel agents only when tasks are independent and the benefit justifies their coordination and context cost.
+- Keep each feature small, player-visible and tied to clear acceptance criteria. Use the current repository and its documentation for context. Read historical chats only when needed to resolve a specific question.
+- Read the relevant files and test results once. Reuse verified findings, batch independent checks and keep progress reports concise. Investigate failures and rerun affected checks after fixes.
+- Run targeted tests during implementation and perform one integrated regression pass before handoff or publication. Repeat the full suite if subsequent changes could affect its results.
+- Use short player playtests for creative decisions, visuals and game feel. Deliver a playable result with a concise explanation of what changed and what needs the owner's judgment.
+
 ## Make one change playable
 
 - Explain the player-visible outcome in one sentence. Inspect the live scene, scripts, Inspector values, input map and signals before coding. Older chats use speculative paths and an older engine.
@@ -12,7 +29,7 @@ Read [README.md](README.md) and [the reboot plan](docs/reboot.md). Start with `g
 
 ## Verify and hand off
 
-- Run `pwsh -File tools/check.ps1` before and after gameplay changes. Add `-Import` after asset changes. Run `-Audit` for combat, scene transitions and sprites. Compare failures against the baseline. Never hide engine errors to make the run pass.
+- Use the latest relevant passing run as the baseline if the code is unchanged. Otherwise run `pwsh -File tools/check.ps1` before gameplay changes. Run focused checks while implementing, then run the short check for gameplay changes or `-Audit` for combat, scene transitions and sprites before handoff. Add `-Import` after asset changes. Compare failures against the baseline. Never hide engine errors to make the run pass.
 - Add a regression check for each fixed behavior. If the arena changes, update the test setup so the same behavior is exercised. Keep tests bounded. The playtest runs on a simulated clock and cannot validate real audio timing.
 - For art, follow the [asset workflow](docs/reboot.md#asset-workflow). Review transparency, facing, baseline, weapon position and actual gameplay scale. For UI and visual changes, show a capture from the running game when possible. Label anything unverified.
 - Report the changed behavior, tests, remaining issues and one short playtest with a specific question about feel. Update the plan's next step if it changed. Do not publish a build or push changes without a request.

@@ -11,7 +11,7 @@ signal power_changed(power: String)
 @export var spawn_forward_px: float = 6.0
 @export var shooter_root_path: NodePath    # optional: set to Player in Inspector
 
-# --- Burst/SFX sync (audio loop: 1.4s on + 0.2s off = 1.6s total) ---
+# --- Burst timing ---
 @export var burst_on: float = 1.4
 @export var burst_off: float = 0.2
 
@@ -27,6 +27,13 @@ var _shooter: CollisionObject2D            # the body to ignore (Player)
 var _trigger_held := false
 var _burst_phase: float = 0.0
 
+const SHOT_SOUNDS := {
+	"Rifle": preload("res://art/effects/ng_rifle.wav"),
+	"Spread": preload("res://art/effects/ng_spread.wav"),
+	"Freeze": preload("res://art/effects/ng_freeze.wav"),
+	"PermaFrostFan": preload("res://art/effects/ng_fusion.wav"),
+}
+var _sound_rng := RandomNumberGenerator.new()
 @onready var _sfx: AudioStreamPlayer2D = $SFX_MachineGun
 
 func _ready() -> void:
@@ -51,17 +58,8 @@ func set_trigger(held: bool) -> void:
 		return
 	_trigger_held = held
 	_burst_phase = 0.0
-	if held:
-		# Start the audio loop at phase 0 so phase == 0..burst_on aligns with firing window
-		if _sfx:
-			if _sfx.playing:
-				_sfx.stop()
-			_sfx.play(0.0)  # Audio stream should have Loop = On; file already contains the 0.2s gap
-	else:
-		# Stop audio when trigger released
-		if _sfx and _sfx.playing:
-			_sfx.stop()
-		# optional: clear cooldown so next press feels snappy
+	if not held:
+		# Clear cooldown so the next press feels snappy.
 		_cooldown = 0.0
 
 func _in_burst_window() -> bool:
@@ -94,7 +92,15 @@ func try_fire() -> void:
 		bullet.configure_power(power, volley_hits)
 		bullet.setup(basis_x.rotated(deg_to_rad(angle)), _shooter)
 		bullet.align_launch(to_global(visual_offset) - global_position)
+	var report: AudioStream = SHOT_SOUNDS.get(power, SHOT_SOUNDS["Rifle"])
+	if _sfx.stream != report:
+		_sfx.stream = report
+	_sfx.pitch_scale = _sound_rng.randf_range(0.94, 1.06)
+	_sfx.play()
 	fired.emit()
+
+func stop_sound() -> void:
+	_sfx.stop()
 
 func set_power(new_power: String) -> void:
 	power = new_power

@@ -30,6 +30,13 @@ var _shield_break_time := 0.0
 var _sova_frames: SpriteFrames
 var _rys_frames: SpriteFrames
 var _sova_fire_rate: float
+const JUMP_SOUND := preload("res://art/effects/ng_jump.wav")
+const AIR_JUMP_SOUND := preload("res://art/effects/ng_airjump.wav")
+const SLIDE_SOUND := preload("res://art/effects/ng_slide.wav")
+const HURT_SOUND := preload("res://art/effects/ng_hurt.wav")
+const PICKUP_SOUND := preload("res://art/effects/ng_pickup.wav")
+const FUSION_SOUND := preload("res://art/effects/ng_fusion_pickup.wav")
+const SHIELD_BREAK_SOUND := preload("res://art/effects/ng_shield_break.wav")
 const INPUT_BUFFER := 0.12
 var _coyote: float = 0.0                  # jump forgiveness
 const RUN_THRESHOLD := 5.0                 # min speed to count as "moving"
@@ -89,10 +96,14 @@ func _input(event: InputEvent) -> void:
 
 func _on_hurt(_amount: int) -> void:
 	_hurt_time = 0.24
+	_play_feedback(HURT_SOUND)
 
 func _on_shield_changed() -> void:
 	if not health.shielded:
 		_shield_break_time = 0.38
+		_play_feedback(SHIELD_BREAK_SOUND)
+	else:
+		play_pickup()
 	queue_redraw()
 
 func celebrate_dodge() -> void:
@@ -170,10 +181,16 @@ func _physics_process(delta: float) -> void:
 	if not _is_sliding:
 		_restore_boss_collision_when_clear()
 
-func _on_jump():
-	if $SFX_Jump.playing:
-		$SFX_Jump.stop()
+func _play_movement(sound: AudioStream) -> void:
+	$SFX_Jump.stream = sound
 	$SFX_Jump.play()
+
+func _play_feedback(sound: AudioStream) -> void:
+	$CombatFeedback.stream = sound
+	$CombatFeedback.play()
+
+func play_pickup(fused := false) -> void:
+	_play_feedback(FUSION_SOUND if fused else PICKUP_SOUND)
 
 func apply_gravity(delta: float) -> void:
 	if not is_on_floor():
@@ -195,14 +212,14 @@ func handle_input(delta: float) -> void:
 		velocity.y = jump_impulse
 		_coyote = 0.0
 		_jump_buffer = 0.0
-		_on_jump()
+		_play_movement(JUMP_SOUND)
 	elif not _is_sliding and hero_id == "Rys" and not is_on_floor() and not _air_jump_used and Input.is_action_just_pressed("jump"):
 		_air_jump_used = true
 		air_jump_changed.emit()
 		_air_jump_effect = 0.24
 		velocity.y = jump_impulse
 		_jump_buffer = 0.0
-		_on_jump()
+		_play_movement(AIR_JUMP_SOUND)
 	_coyote = maxf(0.0, _coyote - delta)
 	if _slide_buffer > 0.0 and is_on_floor() and velocity.y >= 0.0 and not _is_sliding:
 		_slide_buffer = 0.0
@@ -238,6 +255,7 @@ func start_slide() -> void:
 	if not _combat_enabled or not is_on_floor() or velocity.y < 0.0 or _is_sliding:
 		return
 	_is_sliding = true
+	_play_movement(SLIDE_SOUND)
 	_slide_remaining = slide_time
 	health.set_invulnerable(slide_time)
 	var facing_sign := -1.0 if gfx.scale.x < 0.0 else 1.0
@@ -280,7 +298,9 @@ func set_combat_enabled(enabled: bool) -> void:
 		anim.position.x = 0.0
 		queue_redraw()
 		_weapon.set_trigger(false)
+		_weapon.stop_sound()
 		$SFX_Jump.stop()
+		# Let the last feedback sound finish, including a lethal hit.
 		_play("breathe_idle")
 	set_physics_process(enabled)
 

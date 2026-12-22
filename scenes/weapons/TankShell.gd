@@ -56,6 +56,9 @@ func _ready() -> void:
 	# --- Audio ---
 	# Launch
 	if launch_stream:
+		# Leave the report at the barrel even when the shell is removed on impact.
+		sfx_launch.reparent(get_tree().current_scene)
+		sfx_launch.finished.connect(sfx_launch.queue_free)
 		sfx_launch.stream = launch_stream
 		sfx_launch.pitch_scale = randf_range(0.98, 1.03)
 		sfx_launch.play()
