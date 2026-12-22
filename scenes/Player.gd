@@ -12,6 +12,16 @@ signal air_jump_changed
 @export var slide_time: float = 0.30
 @export var rys_fire_rate: float = 4.0
 var hero_id: String = "Sova"
+const SIGNATURE_COOLDOWN := 6.0
+const DASH_DURATION := 0.21
+const DASH_SPEED := 490.0
+const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
+const DODGE_SOUND := preload("res://art/effects/ng_dodge.wav")
+var signature_cooldown := 0.0
+var _dash_remaining := 0.0
+var _dash_direction := 1.0
+var _claw_clock := 0.0
+var _camera_kick: Tween
 
 ## -- Internals --------------------------------------------------------------
 var _is_sliding: bool = false
@@ -96,6 +106,9 @@ func _input(event: InputEvent) -> void:
 
 func _on_hurt(_amount: int) -> void:
 	_hurt_time = 0.24
+	if _amount >= 19:
+		_kick_camera()
+
 	_play_feedback(HURT_SOUND)
 
 func _on_shield_changed() -> void:
@@ -105,6 +118,48 @@ func _on_shield_changed() -> void:
 	else:
 		play_pickup()
 	queue_redraw()
+
+func signature_ready() -> bool:
+	return _combat_enabled and signature_cooldown <= 0.0
+
+func is_evading() -> bool:
+	return _is_sliding or _dash_remaining > 0.0
+
+func try_signature() -> bool:
+	if not signature_ready() or _is_sliding:
+		return false
+	signature_cooldown = SIGNATURE_COOLDOWN
+	if hero_id == "Sova":
+		_weapon.fire_wing_burst()
+		Feedback.burst(self, global_position + Vector2(gfx.scale.x * 14.0, -16.0), Vector2(gfx.scale.x, 0), "wing")
+	else:
+		var input_direction := Input.get_axis("move_left", "move_right")
+		_dash_direction = signf(input_direction) if input_direction != 0.0 else signf(gfx.scale.x)
+		gfx.scale.x = _dash_direction
+		_dash_remaining = DASH_DURATION
+		_claw_clock = 0.0
+		health.set_invulnerable(DASH_DURATION)
+		_play_movement(SLIDE_SOUND)
+		velocity.x = _dash_direction * DASH_SPEED
+	return true
+
+func forest_dodge(attack_feedback: Dictionary) -> void:
+	if not _combat_enabled or attack_feedback.has("celebrated") or attack_feedback.has("hit"):
+		return
+	attack_feedback["celebrated"] = true
+	Feedback.burst(self, global_position + Vector2(0, -10), Vector2.RIGHT, "dodge")
+	_play_feedback(DODGE_SOUND)
+	celebrate_dodge()
+
+func _kick_camera() -> void:
+	var camera := get_viewport().get_camera_2d()
+	if camera == null:
+		return
+	if _camera_kick:
+		_camera_kick.kill()
+	camera.offset = Vector2(-2.7 * gfx.scale.x, 1.2)
+	_camera_kick = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_camera_kick.tween_property(camera, "offset", Vector2.ZERO, 0.16)
 
 func celebrate_dodge() -> void:
 	_dodge_time = 0.34
@@ -161,9 +216,17 @@ func _physics_process(delta: float) -> void:
 	_shield_break_time = maxf(0.0, _shield_break_time - delta)
 	anim.modulate = Color("#ff796b") if _hurt_time > 0.0 else Color.WHITE
 	queue_redraw()
+	signature_cooldown = maxf(0.0, signature_cooldown - delta)
 	apply_gravity(delta)
 	handle_input(delta)
+	if _dash_remaining > 0.0:
+		velocity.x = _dash_direction * DASH_SPEED
+		_claw_clock -= delta
+		if _claw_clock <= 0.0:
+			_claw_clock = 0.035
+			Feedback.burst(self, global_position + Vector2(0, -14), Vector2(_dash_direction, 0), "claw")
 	move_and_slide()
+	_dash_remaining = maxf(0.0, _dash_remaining - delta)
 	if is_on_floor() and _air_jump_used:
 		_air_jump_used = false
 		air_jump_changed.emit()
@@ -201,7 +264,7 @@ func apply_gravity(delta: float) -> void:
 func handle_input(delta: float) -> void:
 	var dir := Input.get_axis("move_left", "move_right")
 
-	if not _is_sliding:
+	if not _is_sliding and _dash_remaining <= 0.0:
 		velocity.x = dir * move_speed
 		if dir != 0:
 			gfx.scale.x = -1.0 if dir < 0 else 1.0
@@ -221,7 +284,7 @@ func handle_input(delta: float) -> void:
 		_jump_buffer = 0.0
 		_play_movement(AIR_JUMP_SOUND)
 	_coyote = maxf(0.0, _coyote - delta)
-	if _slide_buffer > 0.0 and is_on_floor() and velocity.y >= 0.0 and not _is_sliding:
+	if _slide_buffer > 0.0 and is_on_floor() and velocity.y >= 0.0 and not is_evading():
 		_slide_buffer = 0.0
 		start_slide()
 
@@ -234,6 +297,8 @@ func handle_input(delta: float) -> void:
 		if hero_id == "Rys":
 			barrel.x -= 2.0
 		_weapon.visual_offset = barrel - _weapon.position
+		if Input.is_action_just_pressed("signature"):
+			try_signature()
 		_weapon.set_trigger(shooting)
 		if shooting:
 			_weapon.try_fire()
@@ -289,6 +354,7 @@ func set_combat_enabled(enabled: bool) -> void:
 	if not enabled:
 		velocity = Vector2.ZERO
 		_is_sliding = false
+		_dash_remaining = 0.0
 		dust.emitting = false
 		_flash_time = 0.0
 		_dodge_time = 0.0

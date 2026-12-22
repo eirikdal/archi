@@ -36,6 +36,7 @@ var _hero_panel: Panel
 var _sova_hint: Label
 var _rys_hint: Label
 var _shield_hint: Label
+var _signature_hint: Label
 
 
 func _ready() -> void:
@@ -134,7 +135,7 @@ func _create_mission_hud() -> void:
 	_hero_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_hero_panel)
 	_hero_panel.position = Vector2(18, 96)
-	_hero_panel.size = Vector2(258, 46)
+	_hero_panel.size = Vector2(270, 66)
 	_sova_hint = Label.new()
 	_sova_hint.text = "1 Sova  ·  Rapid fire"
 	_sova_hint.position = Vector2(8, 3)
@@ -143,6 +144,10 @@ func _create_mission_hud() -> void:
 	for hint in [_sova_hint, _rys_hint]:
 		hint.add_theme_font_size_override("font_size", 14)
 		_hero_panel.add_child(hint)
+	_signature_hint = Label.new()
+	_signature_hint.position = Vector2(8, 42)
+	_signature_hint.add_theme_font_size_override("font_size", 14)
+	_hero_panel.add_child(_signature_hint)
 	player.hero_changed.connect(func(_hero: String): _update_hero_hud())
 	player.air_jump_changed.connect(_update_hero_hud)
 	_update_hero_hud()
@@ -150,7 +155,7 @@ func _create_mission_hud() -> void:
 	_shield_hint.text = "SHIELD  •  Absorbs one hit"
 	_shield_hint.add_theme_font_size_override("font_size", 15)
 	_shield_hint.add_theme_color_override("font_color", Color("#72e1de"))
-	_shield_hint.position = Vector2(24, 146)
+	_shield_hint.position = Vector2(24, 166)
 	layer.add_child(_shield_hint)
 	_shield_hint.hide()
 	player_health.shield_changed.connect(func(): _shield_hint.visible = player_health.shielded)
@@ -161,6 +166,13 @@ func _update_hero_hud() -> void:
 	_rys_hint.text = "2 Rys  ·  Air jump %s  ·  Slower fire" % status
 	_sova_hint.add_theme_color_override("font_color", Color("#ffd27b") if not active_rys else Color("#bfcbdd"))
 	_rys_hint.add_theme_color_override("font_color", Color("#72e1de") if active_rys else Color("#bfcbdd"))
+
+func _update_signature_hud() -> void:
+	var move := "Wing Burst" if player.hero_id == "Sova" else "Lynx Dash"
+	var ready := player.signature_ready()
+	var status := "READY" if ready else ("%.1fs" % player.signature_cooldown)
+	_signature_hint.text = "Q  %s  •  %s" % [move, status]
+	_signature_hint.add_theme_color_override("font_color", Color("#ffd275") if ready else Color("#aebcd0"))
 
 func _on_power_changed(power: String) -> void:
 	var descriptions := {
@@ -256,6 +268,8 @@ func _show_result(won: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _round_state == RoundState.ACTIVE:
+		_update_signature_hud()
 	if _round_state == RoundState.ACTIVE and not duel_started:
 		var distance := player.global_position.x
 		if distance >= ForestCrossing.BRIDGE_X:

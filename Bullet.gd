@@ -7,6 +7,7 @@ class_name Bullet
 @export var max_trail_points: int = 6
 @export var knockback: float = 40.0
 
+const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 var power := "Rifle"
 var _volley_hits: Dictionary = {}
 var _dir: Vector2
@@ -50,6 +51,8 @@ func _set_visual_offset(offset: Vector2) -> void:
 func configure_power(kind: String, volley_hits: Dictionary) -> void:
 	power = kind
 	_volley_hits = volley_hits
+	if power == "WingBurst":
+		damage = 12
 	if power != "Rifle":
 		$CollisionShape2D/Sprite2D.hide()
 		queue_redraw()
@@ -100,7 +103,10 @@ func _on_hit(col: KinematicCollision2D) -> void:
 				# Lower scout damage leaves enough time to read the ice effect.
 				target.freeze()
 				amount = 2
+			var armored: bool = target.has_method("impact_armored") and target.impact_armored()
 			var damaged: Variant = target.apply_damage(amount)
+			if target is SteamTankBoss and damaged == true:
+				Feedback.burst(self, col.get_position(), _dir, "armor" if armored else "hit")
 			if damaged != false and target is CharacterBody2D:
 				var cb := target as CharacterBody2D
 				cb.velocity += _dir * knockback

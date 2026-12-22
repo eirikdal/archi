@@ -1,6 +1,7 @@
 extends StaticBody2D
 ## An operator's short-range attack drone, with a predictable exposed firing pass.
 
+const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const Art := preload("res://scenes/enemies/InfantryArt.gd")
 const Shot := preload("res://scenes/enemies/ForestShot.gd")
 const CRUISE_Y := -5.0
@@ -44,9 +45,11 @@ func freeze() -> void:
 func apply_damage(amount: int) -> bool:
 	if _hp <= 0:
 		return false
+	Feedback.burst(self, global_position, Vector2(signf(position.x - player.position.x), 0), "hit")
 	_hp -= amount
 	_flash = 0.14
 	if _hp <= 0:
+		Feedback.burst(self, global_position, Vector2.RIGHT, "death")
 		queue_free()
 	return true
 

@@ -5,6 +5,7 @@ signal defeated
 
 const WAKE_DISTANCE := 232.0
 const REAR_DISTANCE := 156.0 # The camera leads the player toward the bridge.
+const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const Art := preload("res://scenes/enemies/InfantryArt.gd")
 const Shot := preload("res://scenes/enemies/ForestShot.gd")
 const Drone := preload("res://scenes/enemies/ForestDrone.gd")
@@ -15,6 +16,7 @@ var role := "rifle"
 var state := "idle"
 var _timer := 0.0
 var _burst_left := 0
+var _attack_feedback := {}
 var _max_hp := 8
 var _guard_flash := 0.0
 var _drones: Array[WeakRef] = []
@@ -115,6 +117,7 @@ func _ground_process(delta: float) -> void:
 				return
 			_facing = -1.0 if distance < 0.0 else 1.0
 			state = "windup"
+			_attack_feedback = {}
 			_lock_sound.pitch_scale = 0.76 if role == "heavy" else 1.0
 			_lock_sound.play()
 			match role:
@@ -143,10 +146,13 @@ func _ground_process(delta: float) -> void:
 			_walking = true
 			_walk_clock += delta * 1.8
 			if absf(distance) < 20.0 and absf(player.position.y - position.y) < 15.0:
-				player.health.apply_damage(19)
+				if not player.health.apply_damage(19) and player.is_evading():
+					player.forest_dodge(_attack_feedback)
 				_lunge = 0.17
 				state = "recover"
 				_timer = 0.85
+			if absf(distance) <= absf(next_x - position.x) + 3.0 and absf(player.position.y - position.y) >= 15.0 and absf(player.position.y - position.y) <= 70.0:
+				player.forest_dodge(_attack_feedback)
 			position.x = next_x
 			if _timer <= 0.0:
 				state = "recover"
@@ -166,6 +172,7 @@ func _ground_process(delta: float) -> void:
 func _fire() -> void:
 	var shot := Shot.new()
 	shot.player = player
+	shot.attack_feedback = _attack_feedback
 	shot.position = position + Vector2(_facing * (22.0 if role == "heavy" else 15.0), -13.0)
 	shot.direction = Vector2(_facing, 0.0)
 	shot.visual_offset_y = -11.0 if role == "heavy" else -9.0
@@ -197,12 +204,15 @@ func apply_damage(amount: int) -> bool:
 	if _hp <= 0:
 		return false
 	if _armored():
+		Feedback.burst(self, global_position + Vector2(_facing * 10, -18), Vector2(-_facing, 0), "armor")
 		_guard_flash = 0.14
 		queue_redraw()
 		return false
+	Feedback.burst(self, global_position + Vector2(0, -18), Vector2(signf(position.x - player.position.x), 0), "hit")
 	_hp -= amount
 	_flash = 0.12
 	if _hp <= 0:
+		Feedback.burst(self, global_position + Vector2(0, -18), Vector2(-_facing, 0), "death")
 		defeated.emit()
 		queue_free()
 	return true

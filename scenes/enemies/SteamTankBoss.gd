@@ -279,6 +279,9 @@ func _on_shell_resolved(hit_player: bool) -> void:
 	queue_redraw()
 
 
+func impact_armored() -> bool:
+	return _state != "counter" and health.damage_enabled
+
 func apply_damage(amount: int) -> bool:
 	if not health or amount <= 0:
 		return false

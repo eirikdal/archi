@@ -1,6 +1,6 @@
 # Night Guardians
 
-A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 8A brings infantry and attack drones to the forest.** Watch for incoming fire on the trail or use Rys's second jump to reach the lookouts and bring a shield to the bridge.
+A PC-first pixel-art run-and-gun set in Ukraine. **Milestones 9 and 10 add combat feedback and hero signatures.** Press **Q** to attack with Sova or evade with Rys.
 
 **[Read the project review and reboot plan](docs/reboot.md)** · [Instructions for coding assistants](AGENTS.md)
 
@@ -15,10 +15,19 @@ Open `project.godot` in **Godot 4.5 stable**, press **F5** and select **Start**.
 | Jump | Space, then tap Space again in the air as Rys |
 | Fire | Hold X or Ctrl |
 | Slide on the ground | Shift |
+| Use the current hero's signature move | Q |
 | Replay the full mission after victory or defeat | R or select Retry Mission |
 | Fight the tank again after a bridge result | Select Bridge Rematch |
 | Choose a button | Arrow keys and Enter, or click |
 | Return to menu | Esc |
+
+### Choose when to use Q
+
+Sova's **Wing Burst** fires five shots in a fan. Try catching a drone and its operator in one shot. The pellets share a hit record, so even at point-blank range each target takes one hit.
+
+Rys's **Lynx Dash** gives a short protected burst of movement on the ground or in the air. Jump, dash, then jump again to extend your reach. Solid terrain still blocks the dash.
+
+Both moves share one six-second cooldown. If you just used Wing Burst, switching to Rys keeps the time remaining.
 
 ### Listen to the new score
 

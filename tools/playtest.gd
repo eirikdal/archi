@@ -138,6 +138,7 @@ func _run() -> void:
 		await _audit_crossing()
 		await _audit_modules()
 		await _audit_heroes()
+		await _audit_signatures()
 		await _audit_high_routes()
 		await _audit_fight()
 	unload_current_scene()
@@ -606,6 +607,72 @@ func _audit_heroes() -> void:
 		and current_scene.player._weapon.power == "Rifle", "Full retry restores Sova and the rifle")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
+
+
+func _has_feedback(kind: String) -> bool:
+	return get_nodes_in_group("combat_feedback").any(func(effect): return effect.kind == kind)
+
+
+func _audit_signatures() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	_check(InputMap.has_action("signature") and p.signature_ready(), "New mission starts with a ready signature")
+	await _send_key(KEY_Q)
+	var burst := game.get_children().filter(func(n): return n is Bullet and n.power == "WingBurst")
+	_check(burst.size() == 5 and _has_feedback("wing"), "Q fires Sova's five-shot Wing Burst")
+	if burst.size() == 5:
+		_check(burst.all(func(n): return is_same(n._volley_hits, burst[0]._volley_hits)),
+			"Wing Burst pellets share a single hit record per target")
+	await _send_key(KEY_2)
+	await _send_key(KEY_Q)
+	_check(not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
+		"Switching to Rys cannot bypass the shared six-second cooldown")
+	await _frames(365)
+	_check(p.signature_ready() and get_nodes_in_group("combat_feedback").is_empty(),
+		"Cooldown expires and transient effects clean up")
+	var attack := {}
+	p.forest_dodge({"hit": true})
+	p.forest_dodge(attack)
+	p.forest_dodge(attack)
+	_check(get_nodes_in_group("combat_feedback").size() == 1 and _has_feedback("dodge"),
+		"Only a clean dodge gets feedback and repeated pellets cannot repeat the cue")
+	await _send_key(KEY_SPACE)
+	await _frames(5)
+	var launch_x := p.position.x
+	await _send_key(KEY_Q)
+	_check(p._dash_remaining > 0.0 and _has_feedback("claw") and not p.health.apply_damage(10),
+		"Air dash has a claw trail and protects Rys while active")
+	await _frames(14)
+	_check(p.position.x > launch_x + 20.0 and p.air_jump_available(), "Dash travels forward and keeps the second jump")
+	await _send_key(KEY_SPACE)
+	await _frames(2)
+	_check(p.velocity.y < 0.0 and not p.air_jump_available(), "Rys can double jump after an air dash")
+	await _frames(370)
+	p.position = Vector2(170, 34.7)
+	await _frames(3)
+	await _send_key(KEY_Q)
+	await _frames(24)
+	_check(p.position.x > 175 and p.position.x < 201 and p.health.apply_damage(10),
+		"Ground dash stops at a log and immunity expires")
+	var scout: Infantry
+	for child in game.crossing.get_children():
+		if child is Infantry and child.role == "heavy":
+			scout = child
+			break
+	scout.apply_damage(4)
+	_check(_has_feedback("armor"), "Armor gives distinct impact feedback")
+	scout.state = "recover"
+	scout.apply_damage(4)
+	_check(_has_feedback("hit"), "Vulnerable target gives hit feedback")
+	scout.apply_damage(100)
+	await _frames(2)
+	_check(not is_instance_valid(scout) and _has_feedback("death"), "Debris outlives the defeated enemy")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+	_check(get_nodes_in_group("combat_feedback").is_empty(), "Leaving the mission clears combat effects")
 
 
 func _audit_high_routes() -> void:

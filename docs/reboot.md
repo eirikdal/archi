@@ -1,5 +1,7 @@
 # Night Guardians · Reboot review
 
+**Milestones 9 and 10 · Combat and signature playtest.** Compare blocked shots with direct hits, then try the [two signature moves](../README.md#choose-when-to-use-q). Both share one cooldown across hero switches. The proposed 8B boss redesign remains deferred.
+
 **Audio playtest before 8B.** Keep Oak Forest in the menu. Compare the rifle and the fused weapon, then listen for the two tank signals under fire. Can you time the dodge by ear? The four new stereo WAVs in `art/music` are original synthesized compositions for this project. The 21 `ng_*.wav` effects in `art/effects` were synthesized from layered noise, percussion, pitched transients and oscillators. No third-party samples were used for these additions.
 
 **Milestone 8A · Forest combat playtest.** [Four ground roles](../scenes/enemies/ForestScout.gd) now cover the trail. Riflemen fire bursts, red berets rush, operators send [drones](../scenes/enemies/ForestDrone.gd) and armored gunners suppress a lane. An orange line marks the attack. A teal ring marks a gunner's recovery window. [How to counter each role](../README.md#read-the-ambush)
@@ -75,6 +77,8 @@ Each row is a playable review point. Finish one and let the result guide the nex
 | **7 · Choose a route** | Use Rys to reach two elevated forest paths, clear the upper scouts and collect a shield. Keep the ground trail playable all the way to the bridge. | Players spot the climb in time and can decide whether the reward is worth leaving the trail. |
 | **8A · Infantry and drones** | Mix bursts, charges, low drone passes and armored gunners. Keep the high routes and the bridge fight intact. | Holding fire and jumping only logs loses. Reacting to fire and attacking during recovery can win the whole mission. |
 | **8B · Tank overhaul · Proposed** | Use the infantry playtest to decide how much pressure to add to the bridge. Try distinct boss phases and drone support. | The fight stays readable even when the player arrives with low health. |
+| **9 · Combat feedback** | Distinguish blocked shots, hits, evasions and enemy defeats in motion. | Players can tell when firing pays off and when to avoid a burst. |
+| **10 · Hero signatures** | Spend the shared Q charge on Sova's Wing Burst or Rys's Lynx Dash. | Players find a use for each move without bypassing armor or terrain. |
 
 Keep PC as the first playtest target. Before sharing a Web build, align the intended 320 × 180 view with the actual camera and project settings, test the custom host at two sizes and check audio after interaction. The [workflow](../.github/workflows/deploy.yml) currently uploads the artifact before copying the custom HTML and includes deployment on pull-request runs. Separate verification from publication and test the exact bundle people will receive. Review the 14 tracked scene backups in a separate cleanup.
 
@@ -96,7 +100,7 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 
 ### Next playtest
 
-Try the first heavy gunner just beyond the log around 37%. Approach with Sova, then try Rys's second jump over the burst. Is it clear when the armor opens, and can you dodge without taking a hit? Check the pressure here before changing the boss in 8B.
+Try Wing Burst against the first drone operator, then save Lynx Dash for the gunner beyond the log near 37%. Does the shared cooldown make choosing between offense and escape feel worthwhile?
 
 The new `art/night/woodland.png` strip uses original scripted pixel art drawn for this project in the same palette as the bridge. The scout, logs, signs and first aid are drawn in GDScript.
 

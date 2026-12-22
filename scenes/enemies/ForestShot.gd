@@ -2,6 +2,7 @@ extends Node2D
 ## A visible, finite hostile tracer. It outlives the soldier that fired it.
 
 var player: PlayerBase
+var attack_feedback := {}
 var direction := Vector2.LEFT
 var damage := 10
 var speed := 385.0
@@ -31,9 +32,15 @@ func _physics_process(delta: float) -> void:
 	var closest := Geometry2D.get_closest_point_to_segment(center, global_position, global_position + motion)
 	if closest.distance_to(center) <= 9.0:
 		if player.health.apply_damage(damage):
+			attack_feedback["hit"] = true
 			player.health.set_invulnerable(0.20)
+		elif player.is_evading():
+			player.forest_dodge(attack_feedback)
 		queue_free()
 		return
+	var ahead := (center.x - global_position.x) * direction.x
+	if ahead >= 0.0 and ahead <= absf(motion.x) and absf(center.y - global_position.y) <= 65.0:
+		player.forest_dodge(attack_feedback)
 	global_position += motion
 	if visual_offset_y != 0.0:
 		visual_offset_y = move_toward(visual_offset_y, 0.0, speed * delta * 0.24)
