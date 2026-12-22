@@ -11,6 +11,7 @@ var power := "Rifle"
 var _volley_hits: Dictionary = {}
 var _dir: Vector2
 var _remaining_lifetime: float
+var _visual_offset := Vector2.ZERO
 @onready var trail: Line2D = $Trail
 
 func _ready() -> void:
@@ -36,6 +37,16 @@ func setup(direction: Vector2, shooter: CollisionObject2D) -> void:
 	trail.add_point(global_position)
 	trail.add_point(global_position)
 
+func align_launch(world_offset: Vector2) -> void:
+	_set_visual_offset(world_offset.rotated(-rotation))
+
+func _set_visual_offset(offset: Vector2) -> void:
+	_visual_offset = offset
+	if power == "Rifle":
+		$CollisionShape2D/Sprite2D.position = offset
+	else:
+		queue_redraw()
+
 func configure_power(kind: String, volley_hits: Dictionary) -> void:
 	power = kind
 	_volley_hits = volley_hits
@@ -46,6 +57,7 @@ func configure_power(kind: String, volley_hits: Dictionary) -> void:
 func _draw() -> void:
 	if power == "Rifle":
 		return
+	draw_set_transform(_visual_offset)
 	var color := Weapon.power_color(power)
 	draw_rect(Rect2(-9, -1, 12, 2), color)
 	draw_rect(Rect2(-2, -2, 6, 4), color)
@@ -53,6 +65,9 @@ func _draw() -> void:
 
 func _physics_process(delta: float) -> void:
 	_remaining_lifetime -= delta
+	# Blend the higher barrel into the unchanged firing lane over roughly 60 px.
+	if not _visual_offset.is_zero_approx():
+		_set_visual_offset(_visual_offset.move_toward(Vector2.ZERO, speed * delta * 0.15))
 	if _remaining_lifetime <= 0.0:
 		queue_free()
 		return

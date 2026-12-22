@@ -45,7 +45,26 @@ func _run() -> void:
 	var actor := player.get_node("GFX/AnimatedSprite2D") as AnimatedSprite2D
 	if "--audit" in OS.get_cmdline_user_args():
 		_inspect_frames(player.get_node("GFX/AnimatedSprite2D"))
-		_inspect_frames(current_scene.get_node("SteamTankBoss/Sprite"))
+		var tank_sprite := current_scene.get_node("SteamTankBoss/Sprite") as AnimatedSprite2D
+		_inspect_frames(tank_sprite)
+		var tank_frame := tank_sprite.sprite_frames.get_frame_texture(&"idle", 0) as AtlasTexture
+		var scout_script := preload("res://scenes/enemies/ForestScout.gd")
+		_check(tank_frame != null and tank_frame.atlas == scout_script.PATROL_ART and tank_frame.region == Rect2(0, 0, 1536, 536)
+			and tank_frame.atlas.resource_path.ends_with("field_army.png"),
+			"Tank and riflemen use their distinct regions of the field army atlas")
+		var scout_image := scout_script.PATROL_ART.get_image()
+		var poses_ok := scout_script.WALK_FRAMES.size() == 4 and scout_script.WALK_ANCHORS.size() == 4
+		var prior_end := 0.0
+		for index in scout_script.WALK_FRAMES.size():
+			var region: Rect2 = scout_script.WALK_FRAMES[index]
+			var anchor: Vector2 = scout_script.WALK_ANCHORS[index]
+			var bounds := scout_image.get_region(Rect2i(region)).get_used_rect()
+			poses_ok = poses_ok and region.position.x >= prior_end and region.position.y > tank_frame.region.end.y
+			poses_ok = poses_ok and region.has_point(anchor) and bounds.has_area()
+			poses_ok = poses_ok and absf(float(bounds.end.y) + region.position.y - anchor.y) <= 6.0
+			prior_end = region.end.x
+		_check(poses_ok, "Four distinct rifleman walk poses contain art and share a grounded boot anchor")
+		_check(tank_sprite.transform.x.x < 0.0 and tank_sprite.flip_h, "New left-facing tank art keeps the existing facing convention")
 	_check(player.is_on_floor(), "Start enters the arena and the player lands")
 	Input.action_press("move_left")
 	await _frames(5)
@@ -106,6 +125,7 @@ func _run() -> void:
 		await _audit_crossing()
 		await _audit_modules()
 		await _audit_heroes()
+		await _audit_high_routes()
 		await _audit_fight()
 	unload_current_scene()
 	# Give the dummy audio driver time to release streaming resources.
@@ -247,6 +267,8 @@ func _audit_crossing() -> void:
 	_check(game.crossing.pickup_collected and game.crossing.healed_amount == 10, "First aid reports the actual 10 HP restored")
 	_check(player.health.current == player.health.max_health, "First aid restores the scout damage and updates health")
 	_check(game.crossing.defeated_scouts > 0, "Player bullets defeat forest scouts")
+	_check(not player.health.shielded and game.crossing.shield_pickups.all(func(pickup): return pickup.visible),
+		"Ground mission skips both elevated shield caches")
 	_check(spread_seen and spread_volley_seen, "Spread alone produces three-way fire during the natural mission")
 	_check(game.crossing.collected_modules == ["Spread", "Freeze"]
 		and player._weapon.power == "PermaFrostFan" and game._weapon_label.text.begins_with("Permafrost Fan"),
@@ -380,14 +402,22 @@ func _audit_heroes() -> void:
 		"Rys changes the active badge and shows the air jump status")
 	var rys_frames := actor.sprite_frames
 	var atlas_ok := true
+	var regions: Array[Rect2] = []
 	for clip in original_frames.get_animation_names():
 		atlas_ok = atlas_ok and rys_frames.get_frame_count(clip) == 8
 		atlas_ok = atlas_ok and rys_frames.get_animation_speed(clip) == original_frames.get_animation_speed(clip)
 		for index in rys_frames.get_frame_count(clip):
 			var pose := rys_frames.get_frame_texture(clip, index) as AtlasTexture
 			var original := original_frames.get_frame_texture(clip, index) as AtlasTexture
-			atlas_ok = atlas_ok and pose.region == original.region and pose.atlas.resource_path.ends_with("rys.png")
-	_check(atlas_ok and rys_frames != original_frames, "Rys uses distinct art with all 32 matching pose cells and timings")
+			atlas_ok = atlas_ok and pose.region == original.region and pose.margin == original.margin \
+				and pose.atlas.resource_path.ends_with("rys.png") and original.atlas.resource_path.ends_with("sova.png")
+			if not regions.has(pose.region):
+				regions.append(pose.region)
+	_check(atlas_ok and rys_frames != original_frames and regions.size() == 16,
+		"Both heroes share 16 aligned poses across 32 animation steps")
+	_check(actor.scale * actor.sprite_frames.get_frame_texture(&"running", 0).get_size() == Vector2(48, 44)
+		and weapon.position == Vector2(11, -13) and weapon.position + weapon.visual_offset == Vector2(10, -22),
+		"Rys's compact carbine sits above the original shot path at gameplay scale")
 	_inspect_frames(actor)
 	await _send_key(KEY_1)
 	await _frames(2)
@@ -458,6 +488,111 @@ func _audit_heroes() -> void:
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
+
+func _audit_high_routes() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var player := game.player as PlayerBase
+	var crossing = game.crossing
+	var upper_scout: StaticBody2D
+	for child in crossing.get_children():
+		if child.get_script() == crossing.ScoutScript and child.elevated:
+			upper_scout = child
+			break
+	_check(upper_scout != null, "Upper scouts are present on the alternate route")
+	if upper_scout:
+		player.position = upper_scout.position + Vector2(0, 8)
+		await _frames(12)
+		_check(player.health.current == player.health.max_health and player.position.y > upper_scout.position.y + 8,
+			"An upper scout cannot hit or obstruct a player falling below its walkway")
+		player.position = upper_scout.position - Vector2(0, 0.5)
+		player.velocity = Vector2.ZERO
+		await _frames(3)
+		_check(player.health.current == player.health.max_health - 10,
+			"The same upper scout deals contact damage at walkway height")
+		player.health.heal(100)
+	# Start shortly before each route; all climbing, traversal and combat use controls.
+	for route_index in crossing.HIGH_ROUTES.size():
+		var route: Array = crossing.HIGH_ROUTES[route_index]
+		var entry: Vector2 = route[0]
+		player.position = Vector2(entry.x - 40, 35)
+		player.velocity = Vector2.ZERO
+		await _frames(4)
+		if route_index == 0:
+			Input.action_press("shoot")
+			Input.action_press("move_right")
+			await _send_key(KEY_SPACE)
+			await _frames(36)
+			Input.action_release("move_right")
+			Input.action_release("shoot")
+			_check(player.position.y > 30 and player.is_on_floor(), "Sova's single jump cannot reach the first elevated entry")
+			player.position = Vector2(entry.x - 40, 35)
+			player.velocity = Vector2.ZERO
+			await _frames(4)
+		player.health.heal(100)
+		_check(crossing.high_route_instruction(player.position.x, player.position.y).contains("Rys"),
+			"Route %d is signposted before takeoff" % (route_index + 1))
+		Input.action_press("move_right")
+		Input.action_press("shoot")
+		await _send_key(KEY_2)
+		await _send_key(KEY_SPACE)
+		await _frames(14)
+		await _send_key(KEY_SPACE)
+		await _frames(27)
+		for tick in 20:
+			if player.is_on_floor():
+				break
+			await physics_frame
+		_check(player.is_on_floor() and absf(player.position.y - entry.y) < 2,
+			"Rys lands on elevated route %d using two jumps" % (route_index + 1))
+		await _send_key(KEY_1)
+		var before: int = crossing.defeated_scouts
+		for index in 2:
+			var current: Vector2 = route[index]
+			for tick in 100:
+				if player.position.x >= current.x + crossing.PLATFORM_WIDTH - 9:
+					break
+				await physics_frame
+			await _send_key(KEY_SPACE)
+			await _frames(40)
+			var next: Vector2 = route[index + 1]
+			_check(player.is_on_floor() and absf(player.position.y - next.y) < 2,
+				"Sova crosses gap %d on route %d" % [index + 1, route_index + 1])
+		for tick in 100:
+			if player.health.shielded:
+				break
+			await physics_frame
+		Input.action_release("move_right")
+		Input.action_release("shoot")
+		_check(crossing.defeated_scouts >= before + 2,
+			"Sova defeats both elevated scouts on route %d" % (route_index + 1))
+		_check(player.health.shielded and not crossing.shield_pickups[route_index].visible and game._shield_hint.visible
+			and player.health.current == player.health.max_health,
+			"Route %d grants a visible shield at full HP" % (route_index + 1))
+		if route_index == 0:
+			player.health.apply_damage(10)
+			_check(not player.health.shielded and player.health.current == player.health.max_health and not game._shield_hint.visible,
+				"Shield absorbs exactly one hit and the HUD clears")
+			await _frames(60)
+			player.health.apply_damage(10)
+			_check(player.health.current == player.health.max_health - 10, "The next hit damages health normally")
+	await _enter_duel_for_test()
+	for tick in 360:
+		if not player.health.shielded:
+			break
+		await physics_frame
+	_check(game.duel_started and not player.health.shielded and player.health.current == player.health.max_health
+		and game.tank._state != "counter", "Shield carries onto the bridge and a blocked shell is still a missed dodge")
+	player.health.apply_damage(10000)
+	await _frames(30)
+	await _send_key(KEY_R)
+	await _frames(10)
+	_check(not current_scene.player.health.shielded and current_scene.crossing.shield_pickups.all(func(pickup): return pickup.visible),
+		"Retry restores both shield caches and starts without a shield")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
 
 func _send_key(key: Key) -> void:
 	var event := InputEventKey.new()
@@ -657,8 +792,11 @@ func _finish_round(win: bool, shooting: bool) -> bool:
 	var jumped := false
 	var previous_state := ""
 	var armored_hp := boss_hp.current
+	var boss_height := 0.0
 	for tick in 2400:
 		await physics_frame
+		if tick > 20 and is_instance_valid(boss) and boss._state != "dead":
+			boss_height = maxf(boss_height, 11.0 - boss.position.y)
 		if win and is_instance_valid(boss):
 			if boss._state in ["windup", "flight"] and boss._urgent and not jumped:
 				jumped = true
@@ -672,6 +810,8 @@ func _finish_round(win: bool, shooting: bool) -> bool:
 		if title != null and title.is_visible_in_tree():
 			break
 	Input.action_release("shoot")
+	if shooting:
+		_check(boss_height < 0.75, "Tank stays on the bridge during volleys (rise %.2f px)" % boss_height)
 	if win:
 		_check(clean_dodges > 0 and hp.current == hp.max_health, "Timed jump opens counterattack without damage")
 	elif shooting:

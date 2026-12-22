@@ -1,6 +1,6 @@
 # Night Guardians
 
-A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 6 lets you switch between Sova and Rys.** Use Sova for rapid fire and Rys for a second jump. Combine weapon modules in the forest and take the team to the bridge.
+A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 7 opens two high routes through the forest.** Stay on the trail or use Rys's second jump to reach the lookouts, fight the scouts above and bring a shield to the bridge.
 
 **[Read the project review and reboot plan](docs/reboot.md)** · [Instructions for coding assistants](AGENTS.md)
 
@@ -25,6 +25,12 @@ Open `project.godot` in **Godot 4.5 stable**, press **F5** and select **Start**.
 Run toward the first log. Jump as Sova, press **2** near the top of the jump and tap **Space** again. Rys can jump once in midair. Landing restores the extra jump. Press **1** to switch back to Sova for the first scout.
 
 The heroes share health, weapon modules and firing cooldown. Sova's rifle is set to 7 volleys per second during a burst and Rys's to 4. Switching preserves your momentum and facing, even during a slide.
+
+### Reach the lookouts
+
+Look for the wooden platforms around **17%** and **74%** of the crossing. Run toward the first deck as Rys, jump and tap Space again near the top of the arc. You can jump up through the planks. Once you're on top, try switching to Sova for faster fire and jumping from the end of each deck. If you miss a landing, keep going on the ground or turn back for another attempt.
+
+Each upper route offers a shield that absorbs one hit. You can carry one shield at a time, including onto the bridge. A blocked shell uses up the shield without exposing the tank. The ground route still leads to both weapon pickups, first aid and the bridge.
 
 ### Try weapon fusion
 
@@ -53,6 +59,6 @@ pwsh -File tools/check.ps1
 pwsh -File tools/check.ps1 -Audit
 ```
 
-The short check drives the menu, movement, combat, health display and return to menu. The audit plays the forest through victory and retry using movement, jump and fire inputs. It also checks both heroes' sprites, switching in midair and during slides, jump recharge, firing rates, fusion, bridge rematches, repeated retries and interrupted slow motion. Both commands fail on Godot errors or incomplete runs. See `.godot/check-playtest.log`.
+The short check drives the menu, movement, combat, health display and return to menu. The audit plays the ground route through victory and retry. Separate trials start near each lookout and use movement, jump and fire inputs to reach both shields. The audit also checks both heroes' sprites, switching, jump recharge, firing rates, fusion, shield absorption, bridge rematches, repeated retries and interrupted slow motion. Both commands fail on Godot errors or incomplete runs. See `.godot/check-playtest.log`.
 
 The script looks for `GODOT_BIN`, `godot` on PATH or the Godot 4.5 console executable on the Windows desktop. Pass `-Godot 'C:\path\to\Godot_v4.5-stable_win64_console.exe'` to override. Add `-Import` after changing imported assets. Use a windowed playtest for visuals, audio, keyboard focus and game feel.

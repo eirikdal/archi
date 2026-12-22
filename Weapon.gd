@@ -16,6 +16,11 @@ signal power_changed(power: String)
 @export var burst_off: float = 0.2
 
 var power := "Rifle"
+var visual_offset := Vector2.ZERO:
+	set(value):
+		if visual_offset != value:
+			visual_offset = value
+			queue_redraw()
 var _cooldown := 0.0
 var _muzzle: Marker2D
 var _shooter: CollisionObject2D            # the body to ignore (Player)
@@ -88,6 +93,7 @@ func try_fire() -> void:
 		bullet.global_position = spawn_pos
 		bullet.configure_power(power, volley_hits)
 		bullet.setup(basis_x.rotated(deg_to_rad(angle)), _shooter)
+		bullet.align_launch(to_global(visual_offset) - global_position)
 	fired.emit()
 
 func set_power(new_power: String) -> void:
@@ -105,6 +111,7 @@ static func power_color(kind: String) -> Color:
 func _draw() -> void:
 	if power == "Rifle":
 		return
+	draw_set_transform(visual_offset)
 	var color := power_color(power)
 	draw_rect(Rect2(-7, -2, 12, 4), Color("#16283d"))
 	draw_rect(Rect2(-4, -2, 7, 2), color)

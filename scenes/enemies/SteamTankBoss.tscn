@@ -1,8 +1,8 @@
-[gd_scene load_steps=21 format=3 uid="uid://clxmbgxj4wii"]
+[gd_scene load_steps=18 format=3 uid="uid://clxmbgxj4wii"]
 
-[ext_resource type="Texture2D" uid="uid://tokrewwjdeit" path="res://art/placeholders/tank.png" id="1_adosm"]
+[ext_resource type="Texture2D" uid="uid://blm3cq40bdh06" path="res://art/night/field_army.png" id="1_adosm"]
 [ext_resource type="Script" uid="uid://cw6agiqq7j3hl" path="res://scenes/enemies/SteamTankBoss.gd" id="1_ne8ig"]
-[ext_resource type="Shader" uid="uid://dv3bxcjnm16ye" path="res://shaders/sprite_flash.gdshader" id="2_i8xmp"]
+[ext_resource type="Shader" path="res://shaders/iron_tank.gdshader" id="2_i8xmp"]
 [ext_resource type="PackedScene" uid="uid://u81nvh5a05jj" path="res://scenes/weapons/TankShell.tscn" id="2_rg5ux"]
 [ext_resource type="Script" uid="uid://bhho6bm0y1h75" path="res://scenes/enemies/HurtBox.gd" id="3_v8kde"]
 [ext_resource type="PackedScene" path="res://scripts/effects/DebrisPiece.tscn" id="4_bt34h"]
@@ -18,39 +18,14 @@ shader_parameter/flash_color = Vector4(1, 1, 1, 1)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_ne8ig"]
 atlas = ExtResource("1_adosm")
-region = Rect2(512, 28, 512, 498)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_v8kde"]
-atlas = ExtResource("1_adosm")
-region = Rect2(512, 526, 512, 498)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_i8xmp"]
-atlas = ExtResource("1_adosm")
-region = Rect2(0, 28, 512, 498)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_2b57x"]
-atlas = ExtResource("1_adosm")
-region = Rect2(0, 526, 512, 498)
+region = Rect2(0, 0, 1536, 536)
+filter_clip = true
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_khg3p"]
 animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_ne8ig")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_v8kde")
-}],
-"loop": true,
-"name": &"fire",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_i8xmp")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_2b57x")
 }],
 "loop": true,
 "name": &"idle",
@@ -71,7 +46,7 @@ colors = PackedColorArray(0, 0, 0, 1, 0.815686, 0.831373, 0.835294, 1)
 
 [node name="SteamTankBoss" type="CharacterBody2D" groups=["steam_tank"]]
 collision_layer = 2
-collision_mask = 5
+collision_mask = 1
 script = ExtResource("1_ne8ig")
 projectile_scene = ExtResource("2_rg5ux")
 explosion_scene = ExtResource("8_8f8pj")
@@ -80,7 +55,9 @@ death_sound = ExtResource("5_li6ex")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
 material = SubResource("ShaderMaterial_2b57x")
-position = Vector2(33, -14)
+position = Vector2(-98, 22)
+scale = Vector2(-0.8, 0.8)
+texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_khg3p")
 animation = &"idle"
 flip_h = true
@@ -149,4 +126,4 @@ script = ExtResource("5_2b57x")
 metadata/_custom_type_script = "uid://jrahrj6f6p6n"
 
 [node name="EnemyHealthBar" parent="." instance=ExtResource("6_khg3p")]
-offset = Vector2(-15, -33)
+offset = Vector2(-15, -29)

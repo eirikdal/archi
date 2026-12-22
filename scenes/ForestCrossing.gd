@@ -10,6 +10,12 @@ const CapsuleScript := preload("res://PowerUpCapsule.gd")
 const LOGS := [210.0, 810.0, 1360.0, 2270.0, 2810.0, 3430.0, 3990.0, 4490.0, 5010.0, 5600.0]
 const SCOUTS := [490.0, 950.0, 1190.0, 1680.0, 2470.0, 2630.0, 3090.0, 3630.0, 3810.0, 4240.0, 4710.0, 4830.0, 5350.0, 5870.0]
 const ScoutScript := preload("res://scenes/enemies/ForestScout.gd")
+const TRESTLE := preload("res://art/night/trestle.png")
+const PLATFORM_WIDTH := 160.0
+const HIGH_ROUTES := [
+	[Vector2(1080, -43), Vector2(1280, -65), Vector2(1480, -43)],
+	[Vector2(4580, -45), Vector2(4780, -80), Vector2(4980, -60)],
+]
 
 var player: PlayerBase
 var pickup_collected := false
@@ -17,6 +23,8 @@ var collected_modules: Array[String] = []
 var module_notice := 0.0
 var defeated_scouts := 0
 var active := true
+var shield_pickups: Array[Node2D] = []
+var shield_notice := 0.0
 var _aid := Node2D.new()
 var pickup_notice := 0.0
 var healed_amount := 0
@@ -53,6 +61,59 @@ func _ready() -> void:
 		scout.z_index = 2
 		scout.defeated.connect(_on_scout_defeated)
 		add_child(scout)
+	for route in HIGH_ROUTES:
+		for surface: Vector2 in route:
+			_add_platform(surface)
+		for index in [1, 2]:
+			var surface: Vector2 = route[index]
+			var scout := ScoutScript.new()
+			scout.position = surface + Vector2(100, 0)
+			scout.patrol_radius = 37.0
+			scout.elevated = true
+			scout.player = player
+			scout.z_index = 2
+			scout.defeated.connect(_on_scout_defeated)
+			add_child(scout)
+		var last: Vector2 = route[2]
+		var pickup := Node2D.new()
+		pickup.position = last + Vector2(129, -16)
+		pickup.z_index = 3
+		pickup.draw.connect(_draw_shield.bind(pickup))
+		add_child(pickup)
+		shield_pickups.append(pickup)
+
+func _add_platform(surface: Vector2) -> void:
+	var body := StaticBody2D.new()
+	body.position = surface + Vector2(PLATFORM_WIDTH * 0.5, 0)
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(PLATFORM_WIDTH, 6)
+	var collision := CollisionShape2D.new()
+	collision.position.y = 3.0
+	collision.shape = shape
+	collision.one_way_collision = true
+	collision.one_way_collision_margin = 2.0
+	body.add_child(collision)
+	add_child(body)
+
+func _draw_shield(pickup: Node2D) -> void:
+	var points := PackedVector2Array([Vector2(-11, -10), Vector2(11, -10),
+		Vector2(10, 3), Vector2(0, 11), Vector2(-10, 3)])
+	pickup.draw_colored_polygon(points, Color("#102235"))
+	points.append(points[0])
+	pickup.draw_polyline(points, Color("#72e1de"), 2.0)
+	pickup.draw_line(Vector2(0, -6), Vector2(0, 5), Color("#fcf9d2"), 2.0)
+	pickup.draw_line(Vector2(-5, -1), Vector2(5, -1), Color("#fcf9d2"), 2.0)
+
+func high_route_instruction(x: float, y: float) -> String:
+	for route in HIGH_ROUTES:
+		var start: Vector2 = route[0]
+		var last: Vector2 = route[2]
+		if x >= start.x - 150.0 and x <= last.x + PLATFORM_WIDTH:
+			if y < -24.0:
+				return "1 Sova   •   X Fire"
+			if x <= start.x + 20.0:
+				return "2 Rys   •   Space twice  ↑ Shield"
+	return ""
 
 func _add_module(kind: String, x: float) -> void:
 	var capsule := CapsuleScript.new()
@@ -82,6 +143,14 @@ func finish() -> void:
 			child.queue_free()
 
 func _physics_process(delta: float) -> void:
+	shield_notice = maxf(0.0, shield_notice - delta)
+	if active and not player.health.shielded:
+		for pickup in shield_pickups:
+			if pickup.visible and player.is_on_floor() and player.position.distance_to(pickup.position + Vector2(0, 16)) < 23.0:
+				player.health.grant_shield()
+				pickup.hide()
+				shield_notice = 2.5
+				break
 	if not pickup_collected:
 		_aid.position.y = 19.0 + roundf(2.0 * sin(Time.get_ticks_msec() * 0.003))
 	pickup_notice = maxf(0.0, pickup_notice - delta)
@@ -109,6 +178,17 @@ func _draw() -> void:
 	while x_start > -512 - TRAIL.get_width():
 		draw_texture(TRAIL, Vector2(x_start, -185))
 		x_start -= TRAIL.get_width()
+	for route in HIGH_ROUTES:
+		for surface: Vector2 in route:
+			var height := 35.0 - surface.y
+			draw_texture_rect_region(TRESTLE, Rect2(surface, Vector2(PLATFORM_WIDTH, height)),
+				Rect2(0, 0, PLATFORM_WIDTH, height))
+		var entry: Vector2 = route[0]
+		var x := entry.x - 75.0
+		draw_rect(Rect2(x - 1, 7, 3, 28), Color("#92724c"))
+		draw_rect(Rect2(x - 18, -14, 36, 22), Color("#102235"))
+		draw_rect(Rect2(x - 18, -14, 36, 22), Color("#72e1de"), false)
+		draw_string(ThemeDB.fallback_font, Vector2(x - 12, 2), "2 ↑↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f6dfad"))
 	for x in LOGS:
 		draw_rect(Rect2(x - 12, 20, 24, 15), Color("#201c27"))
 		draw_rect(Rect2(x - 11, 21, 22, 13), Color("#794533"))

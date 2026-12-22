@@ -26,6 +26,7 @@ var _dodge_time := 0.0
 var _slide_start_side := 0.0
 var _air_jump_used := false
 var _air_jump_effect := 0.0
+var _shield_break_time := 0.0
 var _sova_frames: SpriteFrames
 var _rys_frames: SpriteFrames
 var _sova_fire_rate: float
@@ -51,6 +52,7 @@ func _ready() -> void:
 	_sova_frames = anim.sprite_frames
 	_rys_frames = _make_rys_frames()
 	health.damaged.connect(_on_hurt)
+	health.shield_changed.connect(_on_shield_changed)
 
 func _make_rys_frames() -> SpriteFrames:
 	var sheet := preload("res://art/night/rys.png")
@@ -88,6 +90,11 @@ func _input(event: InputEvent) -> void:
 func _on_hurt(_amount: int) -> void:
 	_hurt_time = 0.24
 
+func _on_shield_changed() -> void:
+	if not health.shielded:
+		_shield_break_time = 0.38
+	queue_redraw()
+
 func celebrate_dodge() -> void:
 	_dodge_time = 0.34
 	queue_redraw()
@@ -100,12 +107,22 @@ func _draw() -> void:
 	if _is_sliding:
 		var texture := anim.sprite_frames.get_frame_texture(anim.animation, anim.frame)
 		for index in range(2, 0, -1):
-			draw_set_transform(Vector2(-gfx.scale.x * index * 11.0, -16), 0.0, gfx.scale)
+			var offset := anim.position - Vector2(index * 11.0, 0.0)
+			draw_set_transform(offset * gfx.scale, 0.0, gfx.scale * anim.scale)
 			draw_texture(texture, -texture.get_size() * 0.5, Color(0.42, 0.88, 1.0, 0.35 / index))
 		draw_set_transform(Vector2.ZERO)
 	if _dodge_time > 0.0:
 		var progress := 1.0 - _dodge_time / 0.34
 		draw_arc(Vector2(0, -9), 13.0 + progress * 15.0, 0, TAU, 24, Color(0.48, 1.0, 0.9, 1.0 - progress), 1.5)
+	if health.shielded:
+		draw_arc(Vector2(0, -13), 20.0, 0.0, TAU, 40, Color("#72e1de"), 1.5)
+	if _shield_break_time > 0.0:
+		var progress := 1.0 - _shield_break_time / 0.38
+		var color := Color(0.45, 0.88, 0.87, 1.0 - progress)
+		for index in 8:
+			var direction := Vector2.RIGHT.rotated(index * TAU / 8.0)
+			var center := Vector2(0, -13) + direction * (20.0 + progress * 20.0)
+			draw_line(center, center + direction * 5.0, color, 2.0)
 	if _air_jump_effect > 0.0:
 		var progress := 1.0 - _air_jump_effect / 0.24
 		var color := Color(1.0, 0.78, 0.42, 1.0 - progress)
@@ -115,7 +132,7 @@ func _draw() -> void:
 			draw_line(center, center + Vector2(side * 6.0, -8), color, 2.0)
 	if _flash_time <= 0.0:
 		return
-	var muzzle := _weapon.position + Vector2(5, 0)
+	var muzzle := _weapon.position + _weapon.visual_offset + Vector2(5, 0)
 	draw_set_transform(Vector2(gfx.scale.x * muzzle.x, muzzle.y), 0.0, gfx.scale)
 	var flare := PackedVector2Array([
 		Vector2.ZERO, Vector2(4, -4), Vector2(4, -1), Vector2(11, 0), Vector2(4, 1), Vector2(4, 4)
@@ -130,6 +147,7 @@ func _physics_process(delta: float) -> void:
 	_hurt_time = maxf(0.0, _hurt_time - delta)
 	_dodge_time = maxf(0.0, _dodge_time - delta)
 	_air_jump_effect = maxf(0.0, _air_jump_effect - delta)
+	_shield_break_time = maxf(0.0, _shield_break_time - delta)
 	anim.modulate = Color("#ff796b") if _hurt_time > 0.0 else Color.WHITE
 	queue_redraw()
 	apply_gravity(delta)
@@ -193,7 +211,12 @@ func handle_input(delta: float) -> void:
 	# --- Shooting (automatic) ---
 	var shooting := Input.is_action_pressed("shoot")
 	if _weapon:
+		# Keep the original firing lane. Align the visible barrel to the new art.
 		_weapon.position = Vector2(8, -5) if _is_sliding else Vector2(11, -13)
+		var barrel := Vector2(10, -11.5) if _is_sliding else Vector2(12, -22)
+		if hero_id == "Rys":
+			barrel.x -= 2.0
+		_weapon.visual_offset = barrel - _weapon.position
 		_weapon.set_trigger(shooting)
 		if shooting:
 			_weapon.try_fire()
@@ -252,6 +275,7 @@ func set_combat_enabled(enabled: bool) -> void:
 		_flash_time = 0.0
 		_dodge_time = 0.0
 		_air_jump_effect = 0.0
+		_shield_break_time = 0.0
 		anim.modulate = Color.WHITE
 		anim.position.x = 0.0
 		queue_redraw()

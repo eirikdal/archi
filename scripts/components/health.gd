@@ -5,6 +5,9 @@ class_name Health
 signal health_changed(current: int, max: int)
 signal damaged(amount: int)
 signal died
+signal shield_changed
+
+var shielded := false
 
 @export var max_health: int = 100 : set = _set_max
 var current: int
@@ -30,6 +33,11 @@ func _physics_process(delta: float) -> void:
 func apply_damage(amount: int) -> bool:
 	if amount <= 0 or not damage_enabled or _dead or _invulnerable_remaining > 0.0:
 		return false
+	if shielded:
+		shielded = false
+		set_invulnerable(invuln_time)
+		shield_changed.emit()
+		return true
 	current = clamp(current - amount, 0, max_health)
 	_dead = current == 0
 	if not _dead and invuln_time > 0.0:
@@ -39,6 +47,11 @@ func apply_damage(amount: int) -> bool:
 	if _dead:
 		emit_signal("died")
 	return true
+
+func grant_shield() -> void:
+	if not shielded and not _dead:
+		shielded = true
+		shield_changed.emit()
 
 func heal(amount: int) -> void:
 	if amount <= 0 or _dead or current == max_health:

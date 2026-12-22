@@ -29,6 +29,7 @@ var _weapon_label: Label
 var _hero_panel: Panel
 var _sova_hint: Label
 var _rys_hint: Label
+var _shield_hint: Label
 
 
 func _ready() -> void:
@@ -121,6 +122,14 @@ func _create_mission_hud() -> void:
 	player.hero_changed.connect(func(_hero: String): _update_hero_hud())
 	player.air_jump_changed.connect(_update_hero_hud)
 	_update_hero_hud()
+	_shield_hint = Label.new()
+	_shield_hint.text = "SHIELD  •  Absorbs one hit"
+	_shield_hint.add_theme_font_size_override("font_size", 15)
+	_shield_hint.add_theme_color_override("font_color", Color("#72e1de"))
+	_shield_hint.position = Vector2(24, 146)
+	layer.add_child(_shield_hint)
+	_shield_hint.hide()
+	player_health.shield_changed.connect(func(): _shield_hint.visible = player_health.shielded)
 
 func _update_hero_hud() -> void:
 	var active_rys := player.hero_id == "Rys"
@@ -149,7 +158,7 @@ func _begin_duel() -> void:
 	tank.set_physics_process(true)
 	var camera := player.get_node("Camera2D") as Camera2D
 	camera.opponent = tank
-	_mission_label.text = "STEAM TANK  •  Dodge, then fire"
+	_mission_label.text = "BATTLE TANK  •  Dodge, then fire"
 	_mission_progress.hide()
 
 func _stop_combat() -> void:
@@ -157,6 +166,7 @@ func _stop_combat() -> void:
 	_mission_label.hide()
 	_weapon_label.hide()
 	_hero_panel.hide()
+	_shield_hint.hide()
 	_mission_progress.hide()
 	# Both health components are disabled immediately, including for deferred hits.
 	player_health.damage_enabled = false
@@ -207,7 +217,7 @@ func _show_result(won: bool) -> void:
 	Engine.time_scale = 1.0
 	title.text = "Victory" if won else "Defeat"
 	title.modulate = Color("#e7bd68") if won else Color("#fa8e7d")
-	detail.text = "Steam tank destroyed" if won else ("Dodge the locked shot, then fire" if duel_started else "Cross the forest and reach the bridge")
+	detail.text = "Battle tank destroyed" if won else ("Dodge the locked shot, then fire" if duel_started else "Cross the forest and reach the bridge")
 	result.show()
 	rematch_button.visible = duel_started
 	rematch_button.disabled = true
@@ -236,6 +246,11 @@ func _process(_delta: float) -> void:
 				instruction = "Spread module  •  3-way fire"
 			if absf(distance - ForestCrossing.FREEZE_X) < 145.0 and "Freeze" not in crossing.collected_modules:
 				instruction = "Freeze module  •  Fuses with Spread"
+			var high_instruction := crossing.high_route_instruction(distance, player.position.y)
+			if not high_instruction.is_empty():
+				instruction = high_instruction
+			if crossing.shield_notice > 0.0 and player_health.shielded:
+				instruction = "SHIELD ACQUIRED  •  One hit"
 			if crossing.module_notice > 0.0:
 				instruction = "FUSION  •  Permafrost Fan" if player._weapon.power == "PermaFrostFan" else "%s acquired" % player._weapon.power
 			if crossing.pickup_notice > 0.0:

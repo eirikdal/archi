@@ -1,5 +1,7 @@
 # Night Guardians · Reboot review
 
+**Milestone 7 · Forest lookouts.** Two [optional routes](../scenes/ForestCrossing.gd) offer three platforms, two scouts and a single-hit shield each. Rys can reach the first deck with a double jump. Sova can cross both gaps with single jumps. A shield carries onto the bridge and can block a shell, but a block doesn't open the counterattack window. [How to reach the lookouts](../README.md#reach-the-lookouts)
+
 **Milestone 6 · Two-hero playtest.** Select Sova with **1** for faster fire or Rys with **2** for one additional jump per landing. The [live player](../scenes/Player.gd) keeps health, movement, weapon power and shot cooldown through a switch. Bridge Rematch keeps the selected hero. Retry Mission starts again as Sova. [Midair switch exercise](../README.md#try-a-midair-switch)
 
 **Milestone 5 · Combat feel playtest.** The tank locks its shot as before. The bright cue now aims for 0.38 seconds before predicted contact. Jump and slide accept an input just before landing, and sliding through the tank with the direction released turns Sova back toward it. A clean dodge produces a teal ring and chime, followed by 1.55 seconds of exposed armor. The first counter volley deals 10 damage and the rest deal 7. Bridge Rematch restores both fighters to full health and keeps the weapon. [Controls](../README.md#fight-the-tank)
@@ -66,6 +68,7 @@ Each row is a playable review point. Finish one and let the result guide the nex
 | **4 · Test the signature idea · Playtest** | Find Spread and Freeze in the forest. Compare a one-module run with the combined Permafrost Fan. | Players notice what changed and seek out the combination on purpose. Use that evidence to decide on more weapons, heroes or the drone. |
 | **5 · Improve combat feel** | Make the dodge cue consistent across distances, give clear feedback on hits and clean dodges, and offer another attempt on the bridge. | Players can read the shot at different distances, respond with a counterattack and tell why they took damage. |
 | **6 · Switch heroes** | Trade Sova's firing speed for Rys's second jump during a run. Carry the same weapon through the switch. | Players can name a moment where they wanted to switch and see when the air jump is ready again. |
+| **7 · Choose a route** | Use Rys to reach two elevated forest paths, clear the upper scouts and collect a shield. Keep the ground trail playable all the way to the bridge. | Players spot the climb in time and can decide whether the reward is worth leaving the trail. |
 
 Keep PC as the first playtest target. Before sharing a Web build, align the intended 320 × 180 view with the actual camera and project settings, test the custom host at two sizes and check audio after interaction. The [workflow](../.github/workflows/deploy.yml) currently uploads the artifact before copying the custom HTML and includes deployment on pull-request runs. Separate verification from publication and test the exact bundle people will receive. Review the 14 tracked scene backups in a separate cleanup.
 
@@ -79,16 +82,24 @@ Keep PC as the first playtest target. Before sharing a Web build, align the inte
 
 The older art sessions repeatedly ran into uneven grids, missing transparency, clipped pixels and inconsistent facing. Fix the handoff between concept and playable art before commissioning a large batch.
 
-1. **Choose one reference.** The moonlit indigo and gold of the menu inspired the bridge, river landscape and Sova in [art/night](../art/night). Codex drew these original PNGs with scripted pixel art for this project. Check that the gold goggles, red scarf and rifle stand out against both the river and the trees.
-2. **Keep the frame dimensions consistent.** `sova.png` has eight 48 × 40 cells per row. The rows are idle, run, jump and slide. Face right and anchor grounded poses at (24, 36). Review at the fight's normal 512 × 288 world view with a steady horizon.
+1. **Choose one reference.** Use the approved tactical owl and lynx designs from option B. Check that the amber visor and red scarf on Sova and the copper mask and teal scarf on Rys stand out against both the river and the trees.
+2. **Keep the frame dimensions consistent.** Each right-facing sheet has two idle and two slide poses across the top, eight running poses in the middle and four jump poses on the bottom. The [player scene](../scenes/Player.tscn) uses individual atlas crops and margins to align them on a 384 × 352 canvas with a foot anchor at (192, 304). At ⅛ scale this gives a 48 × 44 frame. Review at the fight's normal 512 × 288 world view.
 3. **Generate one pose, then a short sequence.** Keep a reference pose, palette and silhouette. Use AI to create or refine individual poses. Pack approved frames on a fixed grid with a script. Keep muzzle flash separate so animation timing can change independently. Have AI wire the actual SpriteFrames, animation names and muzzle marker.
 4. **Review in motion.** Check alpha against light and dark backgrounds, frame edges, feet, facing, gun alignment and looping. The audit measures visible bounds and flags edge contact. Tank frames currently touch edges, which calls for inspection. Compare idle → run → fire in the level at normal zoom.
 5. **Keep a source record.** For each accepted asset record the file, creator or generator, reference, source link or prompt, edits and usage terms. Keep source drafts outside exported resources. Start with the [Oak Woods pack note](../scenes/levels/oakforest/readme.TXT), mountain layers, music and sound effects. Mark unknowns for review before distribution.
 
 ### Next playtest
 
-Try clearing the first log by switching to Rys in midair. Play the next section freely, then ask where a second jump was worth giving up firing speed. If the flat route gives little reason to switch, try an optional elevated path before adding a third hero.
+Run toward the first lookout as Sova, switch to Rys in the air, then double jump and slide on landing. Can you tell who is active from the mask and scarf without looking at the HUD?
 
 The new `art/night/woodland.png` strip uses original scripted pixel art drawn for this project in the same palette as the bridge. The scout, logs, signs and first aid are drawn in GDScript.
 
-Codex drew `art/night/rys.png` for this project with the same scripted pixel-art grid and movement poses as Sova. The lynx mask, teal scarf, tail, armor and rifle use original pixel patterns. Both sheets face right and use the same 32 frame regions and foot anchor. Rys reuses Sova's animation timing.
+Built-in ImageGen created [Sova](../art/night/sova.png) and [Rys](../art/night/rys.png) for this project using the owner's selected middle row of the first hero comparison. The prompt requested transparent four-by-four animation sheets with the same right-facing stance, horizontal rifle, two idle poses, two feet-first slides, a full running cycle and a jump from takeoff through landing. Rys used Sova's sheet as a second pose reference. Both are original outputs with no third-party sprite pack. Godot uses the same 32 timed steps for both heroes. The visible shots travel from the higher barrels into the existing collision path.
+
+Codex drew `art/night/trestle.png` for this project using original scripted pixel patterns. The 160 × 120 transparent strip takes its warm timber and lantern colors from the trail. The top row marks the walkable surface. Crop the support posts at the grass line.
+
+### Enemy art reference
+
+**Direction A · Modern military pixel art.** The [field army atlas](../art/night/field_army.png) was generated for Night Guardians with built-in ImageGen using the selected top row of the project's three-style comparison as the reference. The prompt requested a left-facing, low-profile main battle tank above four left-facing walking poses of a rifleman. The PNG preserves the original transparency. Godot selects the poses and mirrors them for right-facing movement. No third-party art pack was used for this atlas.
+
+Use dark outlines, olive camouflage, muted highlights and white recognition markings for future enemies. Give each role a different silhouette. Check the rifle, boots, tank tracks and cannon at normal gameplay scale against both trees and open sky.

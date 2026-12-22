@@ -12,7 +12,9 @@ class_name SteamTankBoss
 @export var armored_damage: int = 1
 @export var counter_damage: int = 7
 @export var projectile_scene: PackedScene
-@export var muzzle_flash_frame: int = 1
+const VISUAL_MUZZLE := Vector2(680, -2)
+const VISUAL_HULL_OFFSET := Vector2(98, 22)
+const VISUAL_RECOIL := 26.0
 
 # --- Physics tunables ---
 @export var gravity_scale: float = 1.0
@@ -24,8 +26,8 @@ var _state: String = "idle"
 var _remaining: float = 0.9
 var _shot_origin: Vector2
 var _shot_dir: Vector2
+var _shot_target: Vector2
 var _urgent: bool = false
-var _shot_length: float
 var _armor_notice: float = 0.0
 var _armor_notified := false
 var _first_counter_hit := false
@@ -33,6 +35,8 @@ var _active_shell: TankShell
 var _dodge_sound: AudioStreamPlayer
 var _warning_sound: AudioStreamPlayer
 var _player: PlayerBase
+var _visual_clock := 0.0
+var _recoil := 0.0
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var muzzle: Marker2D = $Muzzle
@@ -91,11 +95,8 @@ func _ready() -> void:
 
 	if sprite.material == null:
 		var mat := ShaderMaterial.new()
-		mat.shader = load("res://shaders/sprite_flash.gdshader")
+		mat.shader = load("res://shaders/iron_tank.gdshader")
 		sprite.material = mat
-
-	if sprite.sprite_frames and sprite.sprite_frames.has_animation("fire"):
-		sprite.sprite_frames.set_animation_loop("fire", false)
 
 	sprite.play("idle")
 
@@ -140,6 +141,8 @@ func _physics_process(delta: float) -> void:
 	elif velocity.y > 0.0:
 		velocity.y = 0.0
 	move_and_slide()
+	_visual_clock += delta
+	_recoil = maxf(0.0, _recoil - delta)
 	_remaining -= delta
 	_armor_notice = maxf(0.0, _armor_notice - delta)
 	if _state == "idle" or _state == "counter":
@@ -158,6 +161,7 @@ func _physics_process(delta: float) -> void:
 			_spawn_shell()
 	elif _state == "flight" and is_instance_valid(_active_shell):
 		_check_urgent(_active_shell.global_position, 0.0, _active_shell.speed)
+	_update_visual()
 	queue_redraw()
 
 func _check_urgent(origin: Vector2, delay: float, speed: float) -> void:
@@ -178,29 +182,72 @@ func _begin_windup() -> void:
 	_urgent = false
 	_armor_notified = false
 	var target := _player.body_shape.global_position
+	_shot_target = target
 	var side := -1.0 if target.x < global_position.x else 1.0
 	sprite.flip_h = side < 0.0
 	_shot_origin = muzzle.global_position + Vector2(side * 20.0, 0.0)
 	_shot_dir = (target - _shot_origin).normalized()
 	if _shot_dir.is_zero_approx() or signf(_shot_dir.x) != side:
 		_shot_dir = Vector2(side, 0.0)
-	_shot_length = minf(900.0, maxf(380.0, _shot_origin.distance_to(target) + 20.0))
 	_warning_sound.pitch_scale = 1.0
 	_warning_sound.play()
 
 
+func _update_visual() -> void:
+	var side := -1.0 if sprite.flip_h else 1.0
+	var recoil := _recoil / 0.2
+	sprite.position = Vector2(side * VISUAL_HULL_OFFSET.x, VISUAL_HULL_OFFSET.y)
+	var mat := sprite.material as ShaderMaterial
+	if mat:
+		var charge := 0.0
+		if _state == "windup":
+			charge = 0.5 + 0.5 * sin(_visual_clock * (32.0 if _urgent else 12.0))
+		mat.set_shader_parameter("charge", charge)
+		mat.set_shader_parameter("recoil", recoil)
+		mat.set_shader_parameter("exposed", 1.0 if _state == "counter" else 0.0)
+
+
+func _draw_exhaust(unit: float) -> void:
+	if _state == "dead" or _state == "stopped":
+		return
+	var side := -1.0 if sprite.flip_h else 1.0
+	# A faint exhaust trail from the rear engine deck.
+	for i in 4:
+		var age := fposmod(_visual_clock * 1.8 + float(i) / 4.0, 1.0)
+		var pos := Vector2(-side * (40.0 + age * 10.0), -3.0 - age * 14.0)
+		draw_circle(pos / unit, (2.0 + age * 2.0) / unit, Color(0.38, 0.42, 0.46, (1.0 - age) * 0.42))
+
 func _draw() -> void:
 	var unit := global_scale.abs().x
 	var font := ThemeDB.fallback_font
+	_draw_exhaust(unit)
 	if _state == "windup" or _state == "flight":
-		var origin := to_local(_shot_origin)
-		var ray := _shot_dir / unit
+		var side := -1.0 if sprite.flip_h else 1.0
+		var barrel := Vector2(side * (VISUAL_MUZZLE.x - VISUAL_RECOIL * _recoil / 0.2), VISUAL_MUZZLE.y)
+		# End the warning at the locked point. Once fired, only mark the
+		# remaining distance ahead of the shell, never through the bridge.
+		var target := to_local(_shot_target)
+		# The longer barrel overhangs the physics origin. Keep the warning
+		# at its tip until the shell clears it, including during recoil.
+		var start := barrel if (target.x - barrel.x) * side > 0.0 else to_local(_shot_origin)
+		if _state == "flight" and is_instance_valid(_active_shell):
+			var shell_pos := to_local(_active_shell.global_position)
+			if (target - shell_pos).dot(_shot_dir) <= 0.0:
+				start = target
+			elif (shell_pos.x - start.x) * side > 0.0:
+				start = shell_pos
+		var ray := start.direction_to(target) / unit
+		var length := minf(900.0, start.distance_to(target) * unit)
 		var color := Color("#ffe29b") if _urgent else Color("#f69e5f")
-		draw_line(origin, origin + ray * _shot_length, Color(0.16, 0.07, 0.14, 0.8), 6.0 / unit)
-		for segment in range(0, int(_shot_length), 10):
-			draw_line(origin + ray * float(segment), origin + ray * minf(float(segment + 6), _shot_length),
+		if length > 0.0:
+			draw_line(start, start + ray * length, Color(0.16, 0.07, 0.14, 0.8), 5.0 / unit)
+		for segment in range(0, int(length), 10):
+			draw_line(start + ray * float(segment), start + ray * minf(float(segment + 6), length),
 				color, (2.0 if _urgent else 1.0) / unit)
-		draw_circle(origin, 3.0 / unit, color)
+		draw_arc(target, 7.0 / unit, 0, TAU, 16, color, 1.0 / unit)
+		if _recoil > 0.10:
+			draw_circle(barrel, 5.0 / unit, Color("#ffe3a0"))
+			draw_line(barrel, barrel + _shot_dir * (12.0 / unit), Color("#ffe3a0"), 3.0 / unit)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
 		_draw_cue(font, "SPACE / SHIFT!" if _urgent else "SHOT LOCKED", color)
 		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
@@ -227,9 +274,7 @@ func _spawn_shell() -> void:
 		_remaining = reload_time
 		return
 	_state = "flight"
-	sprite.play("fire")
-	sprite.set_frame_and_progress(muzzle_flash_frame, 0.0)
-	sprite.animation_finished.connect(_finish_fire_animation, CONNECT_ONE_SHOT)
+	_recoil = 0.2
 	var shell := projectile_scene.instantiate() as TankShell
 	_active_shell = shell
 	shell.global_position = _shot_origin
@@ -238,11 +283,6 @@ func _spawn_shell() -> void:
 	get_tree().current_scene.add_child(shell)
 	if sfx_fire.stream:
 		sfx_fire.play()
-
-
-func _finish_fire_animation() -> void:
-	if _state != "dead":
-		sprite.play("idle")
 
 
 func _on_shell_resolved(hit_player: bool) -> void:

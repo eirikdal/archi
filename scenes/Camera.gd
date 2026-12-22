@@ -18,4 +18,7 @@ func _target_x() -> float:
 
 func _physics_process(delta: float) -> void:
 	if player.is_physics_processing():
-		global_position.x = lerpf(global_position.x, _target_x(), 1.0 - exp(-follow_speed * delta))
+		var weight := 1.0 - exp(-follow_speed * delta)
+		global_position.x = lerpf(global_position.x, _target_x(), weight)
+		var target_y := clampf(-42.0 + minf(0.0, player.global_position.y + 25.0), -100.0, -42.0)
+		global_position.y = lerpf(global_position.y, target_y, weight)
