@@ -10,15 +10,15 @@ $project = Split-Path -Parent $PSScriptRoot
 if (-not $Godot) {
     $Godot = (Get-Command godot -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
     if (-not $Godot -and $IsWindows) {
-        $Godot = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Godot_v4.5-stable_win64_console.exe'
+        $Godot = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Godot_v4.8-stable_win64_console.exe'
     }
 }
 if (-not $Godot -or -not (Get-Command $Godot -CommandType Application -ErrorAction SilentlyContinue)) {
-    throw 'Pass -Godot with the path to Godot 4.5 (use the console executable on Windows).'
+    throw 'Pass -Godot with the path to Godot 4.8 (use the console executable on Windows).'
 }
 $version = & $Godot --headless --version
-if ($version -notmatch '^4\.5\.') {
-    throw "Expected Godot 4.5.x. Found $version. Set -Godot or GODOT_BIN to choose the executable."
+if ($version -notmatch '^4\.8\.') {
+    throw "Expected Godot 4.8.x. Found $version. Set -Godot or GODOT_BIN to choose the executable."
 }
 
 $cache = Join-Path $project '.godot'

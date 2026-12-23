@@ -23,7 +23,7 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 
 - Explain the player-visible outcome in one sentence. Inspect the live scene, scripts, Inspector values, input map and signals before coding. Older chats use speculative paths and an older engine.
 - Make the actual file edits, scene wiring, import and tests yourself when implementing. The owner should be able to press F5 and judge the result without assembling code snippets in the editor.
-- Use Godot 4.5 and typed GDScript. Keep tunable values near their owner. Prefer local signals for one encounter. Avoid new plugins, global managers and directory reorganizations unless the task needs them.
+- Use Godot 4.8 and typed GDScript. Keep tunable values near their owner. Prefer local signals for one encounter. Avoid new plugins, global managers and directory reorganizations unless the task needs them.
 - The live route is `ui/MainMenu.tscn` → `scenes/Game.tscn` → `scenes/Player.tscn` and `scenes/enemies/SteamTankBoss.tscn`. Player shots use `Weapon.gd` and `Bullet.gd` at the repository root. Shells use `scenes/weapons/TankShell.gd`. Both combatants use `scripts/components/health.gd`. Verify activation before relying on any other scene.
 - Keep generated scratch work outside the import tree. Preserve Godot UIDs and intentional import metadata. Exclude unrelated editor changes, caches, temporary scenes, local machine paths and private conversations from patches.
 

@@ -3,7 +3,7 @@
 name: CI
 
 env:
-  GODOT_VERSION: 4.5
+  GODOT_VERSION: "4.8"
   EXPORT_NAME: sova
   PROJECT_PATH: .
 
@@ -27,7 +27,7 @@ jobs:
     name: Web Export
     runs-on: ubuntu-22.04
     container:
-      image: barichello/godot-ci:4.5
+      image: barichello/godot-ci:4.8
     steps:
       - name: Checkout
         uses: actions/checkout@v4

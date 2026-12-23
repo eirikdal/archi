@@ -54,7 +54,7 @@ The table and measurements below describe the starting point at `c04e72e`. They 
 
 ### Evidence from running the project
 
-[Run the checks](../README.md#check-a-change) with Godot 4.5 stable. The short check passed all eight assertions on the working copy and a fresh import of the commit. The extended run used a fixed seed, 60 simulated frames per second and the current starting positions. Use these numbers as a baseline when testing changes.
+The original checks ran on Godot 4.5 stable. The short check passed all eight assertions on the working copy and a fresh import of the commit. The extended run used a fixed seed, 60 simulated frames per second and the starting positions at the time. [Run the current checks](../README.md#check-a-change).
 
 | Input | Observed result | Implication |
 | --- | --- | --- |

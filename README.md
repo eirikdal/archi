@@ -6,7 +6,7 @@ A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 11 adds the last vi
 
 ## Try it
 
-Open `project.godot` in **Godot 4.5 stable**, press **F5** and select **Start**. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Retry restarts the whole mission.
+Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Retry restarts the whole mission.
 
 | Action | Keyboard |
 | --- | --- |
@@ -98,6 +98,6 @@ pwsh -File tools/check-web-host.ps1
 
 The short check drives the menu, movement, combat, health display and return to menu. The audit plays the ground route through victory and retry. Separate trials start near each lookout and use movement, jump and fire inputs to reach both shields. The audit also checks both heroes' sprites, switching, jump recharge, firing rates, fusion, shield absorption, bridge rematches, repeated retries and interrupted slow motion. Both commands fail on Godot errors or incomplete runs. See `.godot/check-playtest.log`.
 
-The script looks for `GODOT_BIN`, `godot` on PATH or the Godot 4.5 console executable on the Windows desktop. Pass `-Godot 'C:\path\to\Godot_v4.5-stable_win64_console.exe'` to override. Add `-Import` after changing imported assets. Use a windowed playtest for visuals, audio, keyboard focus and game feel.
+The script looks for `GODOT_BIN`, `godot` on PATH or the Godot 4.8 console executable on the Windows desktop. Pass `-Godot 'C:\path\to\Godot_v4.8-stable_win64_console.exe'` to override. Add `-Import` after changing imported assets. Use a windowed playtest for visuals, audio, keyboard focus and game feel.
 
-The Web host check uses Microsoft Edge and a simulated Godot loader to verify canvas proportions at three browser sizes and focus after clicking or requesting fullscreen. A real Web export requires the Godot 4.5 export templates. During a browser playtest, use the page's Fullscreen button or press F while the game is focused.
+The Web host check uses Microsoft Edge and a simulated Godot loader to verify canvas proportions at three browser sizes and focus after clicking or requesting fullscreen. A real Web export requires export templates that match the exact Godot release. During a browser playtest, use the page's Fullscreen button or press F while the game is focused.
