@@ -106,6 +106,8 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 
 ### Next playtest
 
+On macOS, hold an arrow key and X or Z together. Does moving and firing feel comfortable?
+
 Stay by the radio for about 22 seconds, then take the trail. Can you read the Ukrainian words at playback speed? Watch for the tractor request and read Petro’s reply after the fight.
 
 The opening uses the existing hero sprites and trestle. The field radio is drawn in GDScript. The two new effects, `ng_radio.wav` and `ng_page.wav`, were synthesized for this project from tones and filtered noise.

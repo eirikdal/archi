@@ -88,6 +88,32 @@ func _run() -> void:
 	_check(player.position.x < spawn.x, "Move left")
 	_check(radio.active, "The player can move during the call")
 	_check(actor.animation == &"running", "Ground movement plays the run cycle")
+	var control_key := InputEventKey.new()
+	control_key.physical_keycode = KEY_CTRL
+	control_key.pressed = true
+	_check(not control_key.is_action("shoot"), "Control is not bound to fire")
+	for fire_key: Key in [KEY_X, KEY_Z]:
+		var move_event := InputEventKey.new()
+		move_event.physical_keycode = KEY_RIGHT
+		move_event.pressed = true
+		var fire_event := InputEventKey.new()
+		fire_event.physical_keycode = fire_key
+		fire_event.pressed = true
+		var volleys := [0]
+		var count_volley := func(): volleys[0] += 1
+		player._weapon.fired.connect(count_volley)
+		var start_x: float = player.position.x
+		Input.parse_input_event(move_event)
+		Input.parse_input_event(fire_event)
+		await _frames(20)
+		_check(player.position.x > start_x and volleys[0] > 0,
+			"Arrow movement and %s fire work together" % OS.get_keycode_string(fire_key))
+		move_event.pressed = false
+		fire_event.pressed = false
+		Input.parse_input_event(move_event)
+		Input.parse_input_event(fire_event)
+		player._weapon.fired.disconnect(count_volley)
+		await _frames(10)
 	Input.action_press("move_right")
 	Input.action_press("jump")
 	await _frames(5)

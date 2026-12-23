@@ -15,7 +15,7 @@ Follow the arrows to the right and jump over logs. The green first-aid kit resto
 | Move | A / D or left / right arrows |
 | Select Sova or Rys | 1 or 2 |
 | Jump | Space, then tap Space again in the air as Rys |
-| Fire | Hold X or Ctrl |
+| Fire | Hold X or Z |
 | Slide on the ground | Shift |
 | Use the current hero's signature move | Q |
 | Replay the full mission after victory or defeat | R or select Retry Mission |
