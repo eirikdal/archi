@@ -20,7 +20,8 @@ const DASH_DURATION := 0.21
 const DASH_SPEED := 490.0
 const MIRROR_DURATION := 1.2
 const PERFECT_WINDOW := 0.25
-const MIRROR_REACH := 27.0
+const MIRROR_REACH := 15.5
+const GUARD_REGION := Rect2(199, 474, 268, 522)
 const MIRROR_SPEED_FACTOR := 0.38
 const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const DODGE_SOUND := preload("res://art/effects/ng_dodge.wav")
@@ -32,6 +33,9 @@ var _dash_struck := false
 var _dash_landing := Vector2.ZERO
 var _mirror_remaining := 0.0
 var _mirror_catches := 0
+var _guard := Node2D.new()
+var _guard_frames: SpriteFrames
+var _guard_flash := 0.0
 var _mirror_tagged := false
 var _impact_pause: Timer
 var _owns_impact_pause := false
@@ -66,6 +70,21 @@ const INPUT_BUFFER := 0.12
 var _coyote: float = 0.0                  # jump forgiveness
 const RUN_THRESHOLD := 5.0                 # min speed to count as "moving"
 
+# The rifles are painted into each pose. Coordinates mark the muzzle opening
+# in source-atlas pixels, so the effect follows the gait, slide and jump poses.
+const SOVA_MUZZLES := [
+	Vector2(309, 112), Vector2(609, 112), Vector2(889, 193), Vector2(1196, 193),
+	Vector2(318, 412), Vector2(625, 412), Vector2(925, 411), Vector2(1227, 408),
+	Vector2(318, 716), Vector2(622, 717), Vector2(920, 716), Vector2(1231, 715),
+	Vector2(318, 1007), Vector2(622, 1006), Vector2(926, 1024), Vector2(1231, 1041),
+]
+const RYS_MUZZLES := [
+	Vector2(289, 112), Vector2(599, 113), Vector2(868, 196), Vector2(1174, 196),
+	Vector2(295, 413), Vector2(606, 415), Vector2(904, 412), Vector2(1209, 413),
+	Vector2(294, 723), Vector2(604, 721), Vector2(893, 720), Vector2(1209, 720),
+	Vector2(290, 1017), Vector2(594, 1019), Vector2(886, 1030), Vector2(1207, 1041),
+]
+
 @onready var gfx: Node2D = $GFX
 @onready var anim: AnimatedSprite2D = $GFX/AnimatedSprite2D
 @onready var _weapon: Weapon = $GFX/WeaponHolder/Weapon
@@ -82,14 +101,47 @@ func _ready() -> void:
 		_weapon.fired.connect(_on_shot)
 		_sova_fire_rate = _weapon.fire_rate
 	_sova_frames = anim.sprite_frames
+	_guard_frames = _make_guard_frames()
 	_rys_frames = _make_rys_frames()
+	anim.frame_changed.connect(_sync_weapon_visual)
+	_sync_weapon_visual()
 	health.damaged.connect(_on_hurt)
 	health.shield_changed.connect(_on_shield_changed)
+	gfx.add_child(_guard)
+	_guard.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_guard.draw.connect(_draw_guard)
+	_guard.hide()
 	_impact_pause = Timer.new()
 	_impact_pause.one_shot = true
 	_impact_pause.ignore_time_scale = true
 	add_child(_impact_pause)
 	_impact_pause.timeout.connect(_restore_impact_pause)
+
+func _make_guard_frames() -> SpriteFrames:
+	# Stow the protruding rifle while preserving the hand, feet and frame origins.
+	var frames := _sova_frames.duplicate() as SpriteFrames
+	for clip in frames.get_animation_names():
+		for index in frames.get_frame_count(clip):
+			var pose := frames.get_frame_texture(clip, index).duplicate() as AtlasTexture
+			var cut := maxf(0, pose.region.size.x + pose.margin.position.x - pose.get_width() * 0.5 - 76)
+			pose.region.size.x -= cut
+			pose.margin.size.x += cut
+			frames.set_frame(clip, index, pose, frames.get_frame_duration(clip, index))
+	return frames
+
+func _set_guard_pose(active: bool) -> void:
+	_guard.visible = active
+	_weapon.visible = not active
+	if hero_id != "Sova":
+		return
+	var frames := _guard_frames if active else _sova_frames
+	if anim.sprite_frames != frames:
+		var clip := anim.animation
+		var frame := anim.frame
+		var progress := anim.frame_progress
+		anim.sprite_frames = frames
+		anim.play(clip)
+		anim.set_frame_and_progress(frame, progress)
 
 func _make_rys_frames() -> SpriteFrames:
 	var sheet := preload("res://art/night/rys.png")
@@ -176,7 +228,6 @@ func try_signature() -> bool:
 		_weapon.set_trigger(false)
 		_weapon.stop_sound()
 		_play_feedback(SHIELD_BREAK_SOUND)
-		Feedback.burst(self, global_position + Vector2(gfx.scale.x * 14.0, -16.0), Vector2(gfx.scale.x, 0), "wing")
 	else:
 		var input_direction := Input.get_axis("move_left", "move_right")
 		_dash_direction = signf(input_direction) if input_direction != 0.0 else signf(gfx.scale.x)
@@ -197,7 +248,7 @@ func try_signature() -> bool:
 func mirror_active() -> bool:
 	return _combat_enabled and hero_id == "Sova" and _mirror_remaining > 0.0
 
-# Sweep the projectile through the full height of the open wing, including high tracers.
+# Check the swept path against the plate, leaving overhead shots alone.
 func mirror_intercept(start: Vector2, end: Vector2) -> int:
 	if not mirror_active():
 		return 0
@@ -217,9 +268,10 @@ func mirror_catch(at: Vector2, incoming: Vector2) -> int:
 	var offset := at - body_shape.global_position
 	if offset.x * facing < 0.0 or offset.x * facing > MIRROR_REACH + 0.01 or incoming.x * facing >= 0.0:
 		return 0
-	if offset.y < -60.0 or offset.y > 17.0:
+	if offset.y < -24.0 or offset.y > 5.0:
 		return 0
 	_mirror_catches += 1
+	_guard_flash = 0.12
 	Feedback.burst(self, at, Vector2(facing, 0), "feather")
 	var sound := $CombatFeedback as AudioStreamPlayer2D
 	sound.stream = FUSION_SOUND
@@ -291,24 +343,27 @@ func celebrate_dodge() -> void:
 
 func _on_shot() -> void:
 	_flash_time = 0.065
-	queue_redraw()
+	_weapon.flash = _flash_time
+
+# Draw over the rifle in GFX coordinates so the grip follows Sova's facing.
+func _draw_guard() -> void:
+	var age := MIRROR_DURATION - _mirror_remaining
+	var lift := smoothstep(0.0, 0.11, minf(age, _mirror_remaining))
+	var flash := _guard_flash / 0.12
+	var perfect := 1.0 - smoothstep(PERFECT_WINDOW - 0.06, PERFECT_WINDOW, age)
+	# Keep the back rim over the forearm as the elbow moves.
+	var hand := _weapon.position + _weapon.visual_offset + Vector2(_weapon.spawn_forward_px - 10, 3)
+	var grip := Vector2(clampf(hand.x, 6.0, 8.0), hand.y)
+	_guard.draw_set_transform(grip + Vector2(-flash, 2 * (1 - lift)), 0.18 * (1 - lift) - 0.07 * flash)
+	var plate := Rect2(-3, -9, 12, 22)
+	var region := GUARD_REGION
+	var halo := 0.12 * perfect + 0.28 * flash
+	for size in [1.5, 0.75]:
+		_guard.draw_texture_rect_region(Weapon.GEAR, plate.grow(size), region, Color(3.8, 2.4, 0.6, halo))
+	var light := 1.0 + 0.18 * perfect + 0.85 * flash
+	_guard.draw_texture_rect_region(Weapon.GEAR, plate, region, Color(light, light, 1.0 + flash))
 
 func _draw() -> void:
-	if mirror_active():
-		var bright := Color("#fff4b3") if MIRROR_DURATION - _mirror_remaining <= PERFECT_WINDOW else Color("#dfb566")
-		var side := signf(gfx.scale.x)
-		var wing := PackedVector2Array()
-		wing.append(Vector2(side * 8, 10))
-		wing.append(Vector2(side * 25, -3))
-		wing.append(Vector2(side * 28, -38))
-		wing.append(Vector2(side * 17, -65))
-		wing.append(Vector2(side * 8, -32))
-		draw_colored_polygon(wing, Color(1.0, 0.75, 0.25, 0.22))
-		wing.append(wing[0])
-		draw_polyline(wing, bright, 1.5)
-		for index in 5:
-			var y := -7.0 - index * 9.0
-			draw_line(Vector2(side * 12, y + 11), Vector2(side * 24, y), bright, 2.0)
 	if _dash_remaining > 0.0:
 		var landing := to_local(_dash_landing)
 		draw_line(landing + Vector2(-8, 2), landing + Vector2(8, 2), Color("#72e1de"), 1.5)
@@ -321,10 +376,10 @@ func _draw() -> void:
 			draw_set_transform(offset * gfx.scale, 0.0, gfx.scale * anim.scale)
 			draw_texture(texture, -texture.get_size() * 0.5, Color(0.42, 0.88, 1.0, 0.35 / index))
 		draw_set_transform(Vector2.ZERO)
-	if _dodge_time > 0.0:
+	if _dodge_time > 0.0 and not mirror_active():
 		var progress := 1.0 - _dodge_time / 0.34
 		draw_arc(Vector2(0, -9), 13.0 + progress * 15.0, 0, TAU, 24, Color(0.48, 1.0, 0.9, 1.0 - progress), 1.5)
-	if health.shielded:
+	if health.shielded and not mirror_active():
 		draw_arc(Vector2(0, -13), 20.0, 0.0, TAU, 40, Color("#72e1de"), 1.5)
 	if _shield_break_time > 0.0:
 		var progress := 1.0 - _shield_break_time / 0.38
@@ -340,15 +395,6 @@ func _draw() -> void:
 			var center := Vector2(side * (6.0 + progress * 13.0), progress * 12.0)
 			draw_line(center + Vector2(-side * 6.0, -6), center, color, 2.0)
 			draw_line(center, center + Vector2(side * 6.0, -8), color, 2.0)
-	if _flash_time <= 0.0:
-		return
-	var muzzle := _weapon.position + _weapon.visual_offset + Vector2(5, 0)
-	draw_set_transform(Vector2(gfx.scale.x * muzzle.x, muzzle.y), 0.0, gfx.scale)
-	var flare := PackedVector2Array([
-		Vector2.ZERO, Vector2(4, -4), Vector2(4, -1), Vector2(11, 0), Vector2(4, 1), Vector2(4, 4)
-	])
-	draw_colored_polygon(flare, Weapon.power_color(_weapon.power))
-	draw_rect(Rect2(-1, -1, 7, 2), Color("#fff6ad"))
 
 func _physics_process(delta: float) -> void:
 	if _flash_time > 0.0:
@@ -362,6 +408,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	signature_cooldown = maxf(0.0, signature_cooldown - delta)
 	_mirror_remaining = maxf(0.0, _mirror_remaining - delta)
+	_guard_flash = maxf(0.0, _guard_flash - delta)
 	tag_time = maxf(0.0, tag_time - delta)
 	apply_gravity(delta)
 	handle_input(delta)
@@ -384,6 +431,10 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and _air_jump_used:
 		_air_jump_used = false
 		air_jump_changed.emit()
+	if _guard.visible != mirror_active():
+		_set_guard_pose(mirror_active())
+	if _guard.visible:
+		_guard.queue_redraw()
 	update_animation()
 	dust.emitting = is_on_floor() and absf(velocity.x) > RUN_THRESHOLD
 	dust.direction.x = -gfx.scale.x
@@ -446,12 +497,9 @@ func handle_input(delta: float) -> void:
 	# --- Shooting (automatic) ---
 	var shooting := Input.is_action_pressed("shoot")
 	if _weapon:
-		# Keep the original firing lane. Align the visible barrel to the new art.
+		# Keep the gameplay firing lane and synchronize the visual launch point.
 		_weapon.position = Vector2(8, -5) if _is_sliding else Vector2(11, -13)
-		var barrel := Vector2(10, -11.5) if _is_sliding else Vector2(12, -22)
-		if hero_id == "Rys":
-			barrel.x -= 2.0
-		_weapon.visual_offset = barrel - _weapon.position
+		_sync_weapon_visual()
 		if Input.is_action_just_pressed("signature"):
 			try_signature()
 		shooting = shooting and not mirror_active()
@@ -471,6 +519,22 @@ func update_animation() -> void:
 	else:
 		_play("breathe_idle")
 	anim.position.x = -1.0 if _flash_time > 0.03 else 0.0
+	_sync_weapon_visual()
+
+func _sync_weapon_visual() -> void:
+	var pose := anim.sprite_frames.get_frame_texture(anim.animation, anim.frame) as AtlasTexture
+	if pose == null:
+		return
+	var column := 0
+	match anim.animation:
+		&"breathe_idle": column = anim.frame >> 2
+		&"sliding": column = 3 if anim.frame in [2, 3, 4] else 2
+		&"running": column = 4 + anim.frame
+		&"jumping": column = 12 + (anim.frame >> 1)
+	var atlas_muzzle: Vector2 = RYS_MUZZLES[column] if hero_id == "Rys" else SOVA_MUZZLES[column]
+	var muzzle_position := anim.position + (atlas_muzzle - pose.region.position + pose.margin.position - pose.get_size() * 0.5) * anim.scale
+	_weapon.visual_offset = muzzle_position - _weapon.position - Vector2(_weapon.spawn_forward_px, 0)
+	_weapon.flash = maxf(_flash_time, 0.0)
 
 func start_slide() -> void:
 	if not _combat_enabled or not is_on_floor() or velocity.y < 0.0 or _is_sliding:
@@ -512,6 +576,7 @@ func set_combat_enabled(enabled: bool) -> void:
 		_is_sliding = false
 		_dash_remaining = 0.0
 		_mirror_remaining = 0.0
+		_set_guard_pose(false)
 		_restore_impact_pause()
 		tag_time = 0.0
 		dust.emitting = false
@@ -527,6 +592,7 @@ func set_combat_enabled(enabled: bool) -> void:
 		$SFX_Jump.stop()
 		# Let the last feedback sound finish, including a lethal hit.
 		_play("breathe_idle")
+		_sync_weapon_visual()
 	set_physics_process(enabled)
 
 # --- helpers ---------------------------------------------------------------

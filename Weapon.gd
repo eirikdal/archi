@@ -21,6 +21,11 @@ var visual_offset := Vector2.ZERO:
 		if visual_offset != value:
 			visual_offset = value
 			queue_redraw()
+var flash := 0.0:
+	set(value):
+		if flash != value:
+			flash = value
+			queue_redraw()
 var _cooldown := 0.0
 var _muzzle: Marker2D
 var _shooter: CollisionObject2D            # the body to ignore (Player)
@@ -37,6 +42,7 @@ var _sound_rng := RandomNumberGenerator.new()
 @onready var _sfx: AudioStreamPlayer2D = $SFX_MachineGun
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	_resolve_shooter()
 	_resolve_muzzle()
 
@@ -114,17 +120,33 @@ static func power_color(kind: String) -> Color:
 		"PermaFrostFan": return Color("#b8fff1")
 		_: return Color("#ffac38")
 
+const GEAR := preload("res://art/night/gear.png")
+const MODULES := {
+	"Spread": Rect2(684, 475, 522, 150),
+	"Freeze": Rect2(684, 651, 530, 135),
+	"PermaFrostFan": Rect2(684, 814, 532, 185),
+}
+
 func _draw() -> void:
-	if power == "Rifle":
-		return
-	draw_set_transform(visual_offset)
+	# Leave the original steel rifle visible until a module is fitted.
+	draw_set_transform(visual_offset + Vector2(spawn_forward_px, 0))
 	var color := power_color(power)
-	draw_rect(Rect2(-7, -2, 12, 4), Color("#16283d"))
-	draw_rect(Rect2(-4, -2, 7, 2), color)
-	draw_rect(Rect2(3, -1, 4, 2), color)
-	if power in ["Spread", "PermaFrostFan"]:
-		draw_rect(Rect2(3, -4, 4, 2), color)
-		draw_rect(Rect2(3, 2, 4, 2), color)
+	if MODULES.has(power):
+		var region: Rect2 = MODULES[power]
+		var height := 6.0 if power == "PermaFrostFan" else 5.0
+		draw_texture_rect_region(GEAR, Rect2(-10, -height * 0.5, 13, height), region, Color(1.35, 1.35, 1.4))
+		draw_rect(Rect2(-7, -1, 2.5, 0.8), color)
+		var ports := 3 if power == "Spread" else (2 if power == "PermaFrostFan" else 1)
+		for i in ports:
+			var y := (i - (ports - 1) * 0.5) * (1.4 if ports == 3 else 2.4)
+			draw_rect(Rect2(1, y - 0.5, 1.1, 1), color)
+		draw_set_transform(visual_offset + Vector2(spawn_forward_px + 3, 0))
+	if flash > 0.0:
+		var reach := 11.0 if flash > 0.03 else 7.0
+		var flare := PackedVector2Array([Vector2.ZERO, Vector2(4, -4), Vector2(4, -1),
+			Vector2(reach, 0), Vector2(4, 1), Vector2(4, 4)])
+		draw_colored_polygon(flare, color)
+		draw_rect(Rect2(0, -1, reach - 3, 2), Color("#fff6ad"))
 
 func _resolve_muzzle() -> void:
 	_muzzle = null

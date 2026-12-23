@@ -81,6 +81,13 @@ func _run() -> void:
 				mask.create_from_image_alpha(sheet.get_region(crop), 0.5)
 				occupied = occupied and mask.get_true_bit_count() > 3000 and mask.get_true_bit_count() < crop.get_area() * 0.8
 		_check(occupied, "All 16 specialist and drone frames have opaque art and transparent space")
+		var gear := Weapon.GEAR.get_image()
+		var regions := Weapon.MODULES.values() + [PlayerBase.GUARD_REGION, BridgeEpilogue.TRACTOR_REGION]
+		for region: Rect2 in regions:
+			var cutout := BitMap.new()
+			cutout.create_from_image_alpha(gear.get_region(Rect2i(region)), 0.5)
+			var coverage := cutout.get_true_bit_count() / region.get_area()
+			_check(coverage > 0.3 and coverage < 0.96, "Equipment cutout has visible detail and transparency at %s" % region.position)
 		_check(tank_sprite.transform.x.x < 0.0 and tank_sprite.flip_h, "New left-facing tank art keeps the existing facing convention")
 	_check(player.is_on_floor(), "Start enters the arena and the player lands")
 	Input.action_press("move_left")
@@ -619,8 +626,18 @@ func _audit_heroes() -> void:
 	_check(atlas_ok and rys_frames != original_frames and regions.size() == 16,
 		"Both heroes share 16 aligned poses across 32 animation steps")
 	_check(actor.scale * actor.sprite_frames.get_frame_texture(&"running", 0).get_size() == Vector2(48, 44)
-		and weapon.position == Vector2(11, -13) and weapon.position + weapon.visual_offset == Vector2(10, -22),
+		and weapon.position == Vector2(11, -13) and weapon.visual_offset.y < -6.0,
 		"Rys's compact carbine sits above the original shot path at gameplay scale")
+	var muzzle_alignment_ok := true
+	for clip in original_frames.get_animation_names():
+		actor.play(clip)
+		for index in actor.sprite_frames.get_frame_count(clip):
+			actor.frame = index
+			player._sync_weapon_visual()
+			var muzzle_position := weapon.position + weapon.visual_offset + Vector2(weapon.spawn_forward_px, 0)
+			muzzle_alignment_ok = muzzle_alignment_ok and muzzle_position.x > 8.0 and muzzle_position.x < 23.0 \
+				and muzzle_position.y < -9.0 and muzzle_position.y > -26.0
+	_check(muzzle_alignment_ok, "Rys's muzzle follows the rifle across all animation poses")
 	_inspect_frames(actor)
 	await _send_key(KEY_1)
 	await _frames(2)
@@ -705,9 +722,14 @@ func _audit_signatures() -> void:
 	_check(InputMap.has_action("signature") and p.signature_ready(), "New mission starts with a ready signature")
 	await _send_key(KEY_Q)
 	await _frames(2)
-	_check(p.mirror_active() and game._signature_hint.text.contains("GUARDING"), "Q raises Mirror Wing and shows the guard")
+	_check(p.mirror_active() and p._guard.is_visible_in_tree() and not p._weapon.visible and p._guard.get_parent() == p.gfx
+		and game._signature_hint.text.contains("GUARDING"), "Q raises the carried shield on Sova's facing side")
 	var behind := p.body_shape.global_position - Vector2(32, 0)
 	_check(p.mirror_intercept(behind, behind + Vector2(28, 0)) == 0, "Mirror Wing leaves the rear open")
+	var front := p.body_shape.global_position
+	_check(p.mirror_intercept(front + Vector2(30, 0), front + Vector2(20, 0)) == 0
+		and p.mirror_intercept(front + Vector2(20, -46), front + Vector2(10, -46)) == 0,
+		"Shots outside the carried shield or above Sova keep travelling")
 	var source := Infantry.new()
 	source.player = p
 	source.role = "heavy"
@@ -724,7 +746,7 @@ func _audit_signatures() -> void:
 	_check(p.tag_time > 0.0 and p.health.current == p.health.max_health, "Perfect catch prevents damage and offers Crossfire")
 	await _send_key(KEY_2)
 	await _send_key(KEY_Q)
-	_check(not p.mirror_active() and not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
+	_check(not p.mirror_active() and not p._guard.visible and p._weapon.visible and not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
 		"Switching to Rys cannot bypass the shared six-second cooldown")
 	await _frames(22)
 	_check(not is_instance_valid(source) or source._hp < 24, "Rys's Crossfire preserves the reflected shot against armor")

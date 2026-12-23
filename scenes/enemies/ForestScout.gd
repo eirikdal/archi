@@ -32,6 +32,7 @@ var _facing := -1.0
 var _walking := false
 var _walk_clock := 0.0
 var _lunge := 0.0
+var _shot_flash := 0.0
 var _lock_sound: AudioStreamPlayer2D
 
 func _ready() -> void:
@@ -96,6 +97,7 @@ func _ground_process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	_guard_flash = maxf(0.0, _guard_flash - delta)
 	_lunge = maxf(0.0, _lunge - delta)
+	_shot_flash = maxf(0.0, _shot_flash - delta)
 	_walking = false
 	queue_redraw()
 	if frost_remaining > 0.0:
@@ -186,7 +188,7 @@ func _fire() -> void:
 	shot.damage = 14 if role == "heavy" else 12
 	shot.speed = 435.0 if role == "heavy" else 385.0
 	get_parent().add_child(shot)
-	_lunge = 0.17
+	_shot_flash = 0.095
 
 func _launch_drone() -> void:
 	_drones = _drones.filter(func(reference: WeakRef) -> bool: return is_instance_valid(reference.get_ref()) and not reference.get_ref().is_queued_for_deletion())
@@ -253,12 +255,15 @@ func _draw() -> void:
 		tint = Color(1.32, 1.12, 0.85)
 	var pose := int(_walk_clock * WALK_RATE) % Art.WALK_FRAMES.size() if _walking else 1
 	var lunge := -roundf(_lunge / 0.17 * 4.0)
+	if _shot_flash > 0.06:
+		lunge += 2.0
 	Art.draw_soldier(self, role, pose, tint, lunge)
-	if _lunge > 0.08 and role in ["rifle", "heavy"]:
-		var muzzle := Vector2(-21.0, -24.0) if role == "heavy" else Vector2(-16.0, -22.0)
-		muzzle.x += lunge
-		draw_line(muzzle, muzzle - Vector2(5.0, 0), Color("#ff9b50"), 3.0)
-		draw_line(muzzle, muzzle - Vector2(7.0, 0), Color("#fff0b5"), 1.0)
+	if _shot_flash > 0.0:
+		var muzzle := Art.muzzle_position(role, pose, lunge)
+		var length := 8.0 if role == "heavy" else 6.0
+		draw_colored_polygon(PackedVector2Array([muzzle, muzzle + Vector2(-3, -3),
+			muzzle + Vector2(-length, 0), muzzle + Vector2(-3, 3)]), Color("#ff9b50"))
+		draw_line(muzzle, muzzle - Vector2(length, 0), Color("#fff0b5"), 1.0)
 	var bar_y := -45 if role == "heavy" else -40
 	draw_rect(Rect2(-7, bar_y, 14, 2), Color("#392e37"))
 	draw_rect(Rect2(-7, bar_y, 14.0 * _hp / float(_max_hp), 2), Color("#f28a57"))

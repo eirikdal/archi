@@ -21,9 +21,9 @@ var _player: PlayerBase
 var _camera: Camera2D
 var _sova: AnimatedSprite2D
 var _rys: AnimatedSprite2D
-var _wave := Node2D.new()
 var _speech := AudioStreamPlayer.new()
 var _engine := AudioStreamPlayer.new()
+var _tractor := Node2D.new()
 
 
 func begin(player: PlayerBase, camera: Camera2D, bridge_x: float, cat: bool) -> void:
@@ -39,11 +39,12 @@ func begin(player: PlayerBase, camera: Camera2D, bridge_x: float, cat: bool) -> 
 	player.gfx.hide()
 	_sova = _hero(player._sova_frames, Vector2(-67, -16))
 	_rys = _hero(player._rys_frames, Vector2(-31, -16))
-	_wave.z_index = 2
-	_wave.draw.connect(_draw_wave)
-	add_child(_wave)
 	_speech.bus = &"Effects"
 	add_child(_speech)
+	_tractor.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_tractor.draw.connect(_draw_tractor)
+	_tractor.hide()
+	add_child(_tractor)
 	_engine.bus = &"Effects"
 	_engine.stream = _engine_loop()
 	_engine.volume_db = -22
@@ -81,9 +82,14 @@ func _physics_process(delta: float) -> void:
 	_sova.modulate = Color.WHITE.lerp(Color(1.35, 1.17, 0.88), light)
 	_rys.modulate = _sova.modulate
 	var engine_near := 1.0 - clampf(absf(bus_x) / 370.0, 0.0, 1.0)
-	_engine.volume_db = lerpf(-29, -14, engine_near) if elapsed < 9.7 else -19
-	_engine.pitch_scale = 0.87 + 0.25 * engine_near if elapsed < 9.7 else 0.68
-	_wave.queue_redraw()
+	if elapsed >= 9.0:
+		var remaining := maxf(11.85 - elapsed, 0.0)
+		_tractor.position.x = 145.0 - 58.0 * remaining * remaining
+		_tractor.show()
+		_tractor.queue_redraw()
+	var tow := smoothstep(9.0, 10.1, elapsed)
+	_engine.volume_db = lerpf(lerpf(-29, -14, engine_near), -19, tow) - 22 * smoothstep(11.5, DURATION, elapsed)
+	_engine.pitch_scale = lerpf(0.87 + 0.25 * engine_near, 0.72 - 0.14 * smoothstep(10.5, 11.85, elapsed), tow)
 	queue_redraw()
 
 
@@ -108,117 +114,131 @@ func finish() -> void:
 	queue_free()
 
 
+# Match velocity where the coach rolls to a crawl and pulls away.
 func _bus_x() -> float:
-	# Slow beside the Guardians, then make room for Mykola.
-	if elapsed < 3.2:
-		return lerpf(-436, -146, smoothstep(0.25, 3.2, elapsed))
-	if elapsed < 8.7:
-		return -146.0 + (elapsed - 3.2) * 14.0
-	return lerpf(-69, 310, smoothstep(8.7, 11.2, elapsed))
+	var t := elapsed - 3.2
+	return -146.0 + 12.0 * t - 26.0 * pow(minf(t, 0.0), 2) + 42.0 * pow(maxf(t - 4.6, 0.0), 2)
 
 
 func _draw() -> void:
 	if not active:
 		return
-	var x := roundf(_bus_x())
-	var bounce := roundf(sin(elapsed * 22.0)) if elapsed < 3.2 or elapsed >= 8.7 else 0.0
-	# The last exhaust and engine smoke drift away from the wreck.
+	var x := _bus_x()
 	for i in 8:
 		var rise := elapsed * 12.0 + i * 7.0
 		var haze := maxf(0.0, 1.0 - elapsed / 2.2) * (1.0 - i / 9.0)
 		draw_circle(Vector2(32 + rise * 0.5, -rise - 10), 5.0 + i * 0.7, Color(0.29, 0.3, 0.39, haze * 0.19))
-	# A moving double headlight reaches the heroes before the coach passes.
-	var nose := Vector2(x + 162, -20 + bounce)
-	for width in [13, 22, 35]:
-		draw_colored_polygon(PackedVector2Array([nose, nose + Vector2(126, -width), nose + Vector2(145, 33), nose + Vector2(10, 5)]), Color(1, 0.79, 0.43, 0.055))
-	draw_set_transform(Vector2(x, bounce))
-	draw_ellipse_shadow(85, 170)
-	draw_texture_rect_region(VILLAGE.ART, Rect2(0, -82, 170, 82), VILLAGE.BUS, Color("#c2bdce"))
-	# Six warm panes with passenger silhouettes. Retain the teal coach and its luggage.
-	for i in 6:
-		var px: int = [16, 32, 55, 70, 91, 107][i]
-		draw_rect(Rect2(px, -53, 11, 17), Color("#815747aa"))
-		draw_rect(Rect2(px + 1, -52, 9, 14), Color("#ffce86cf"))
-		draw_rect(Rect2(px + 3, -47, 4, 5), Color("#805973"))
-		draw_rect(Rect2(px + 2, -42, 7, 4), Color("#514760"))
-	if elapsed > 4.6 and elapsed < 6.7:
-		var wave := 2.0 * sin(elapsed * 14.0)
-		draw_line(Vector2(116, -40), Vector2(119 + wave, -48), Color("#fff0c5"), 2.0)
-		draw_rect(Rect2(116 + wave, -51, 3, 4), Color("#fff0c5"))
-	if cat_rides:
-		draw_texture_rect_region(VILLAGE.ART, Rect2(140, -53, 11, 15), VILLAGE.CAT)
-	# Headlamps and turning spokes on the original wheels.
-	draw_rect(Rect2(160, -22, 3, 4), Color("#fff6c9"))
-	draw_rect(Rect2(159, -21, 7, 2), Color("#ffcb81"))
-	for center: Vector2 in [Vector2(43, -10), Vector2(142, -10)]:
-		for i in 4:
-			var angle := elapsed * 4.0 + i * PI * 0.5
-			draw_line(center, center + Vector2.from_angle(angle) * 4.5, Color("#a4a3a0"), 1)
-	draw_set_transform(Vector2.ZERO)
-	if elapsed >= 9.6:
-		_draw_tractor(roundf(lerpf(-322, 70, (elapsed - 9.6) / 2.4)))
+	if x < 270:
+		_draw_coach(x)
 	_draw_dialogue()
 
 
-func _draw_wave() -> void:
-	if elapsed <= 4.6 or elapsed >= 6.7:
-		return
-	# Rys raises an open hand to the passenger.
-	var shoulder := _rys.position + Vector2(1, -1)
-	var elbow := shoulder + Vector2(10, -5)
-	var palm := elbow + Vector2(3.0 * sin(elapsed * 10), -12)
-	_wave.draw_line(shoulder, elbow, Color("#202b38"), 5)
-	_wave.draw_line(shoulder, elbow, Color("#5b8b85"), 3)
-	_wave.draw_line(elbow, palm, Color("#202b38"), 4)
-	_wave.draw_line(elbow, palm, Color("#7fa5a6"), 2)
-	_wave.draw_rect(Rect2(palm - Vector2(2, 3), Vector2(5, 5)), Color("#283143"))
-	_wave.draw_rect(Rect2(palm - Vector2(1, 3), Vector2(3, 4)), Color("#ce9b69"))
+func _draw_coach(x: float) -> void:
+	draw_set_transform(Vector2(x, 0))
+	for width in [9, 16, 24]:
+		draw_colored_polygon(PackedVector2Array([Vector2(163,-21), Vector2(304,-21-width), Vector2(304,0), Vector2(163,-17)]), Color(1,0.79,0.43,0.06))
+	draw_ellipse_shadow(85, 161)
+	# The scenery atlas includes roadside grass under the parked bus.
+	var body := VILLAGE.BUS
+	body.size.y *= 72.0 / 82.0
+	draw_texture_rect_region(VILLAGE.ART, Rect2(0,-82,170,72), body, Color("#c2bdce"))
+	draw_rect(Rect2(11,-10,147,3), Color("#141a29"))
+	for center in [43, 142]:
+		_wheel(Vector2(center,-10), 10, x, Color("#80818b"))
+	# Keep the original window frames and glass reflections.
+	for i in 6:
+		var px: int = [17,33,56,71,92,108][i]
+		draw_rect(Rect2(px,-52,10,15), Color("#ffc46a45"))
+		draw_rect(Rect2(px+1,-52,8,1), Color("#ffe8a786"))
+		if cat_rides and i == 1:
+			draw_texture_rect_region(VILLAGE.ART, Rect2(px-1,-49,12,14), VILLAGE.CAT)
+			continue
+		var head := Vector2(px+5,-45 + [0,2,-1,0,-1,3][i])
+		var coat := Color("#473548") if i % 2 else Color("#343348")
+		draw_circle(head,2.5,coat)
+		draw_rect(Rect2(head.x-2,head.y+1,4,3),coat)
+		draw_rect(Rect2(px+1,head.y+3,8,-39-head.y),coat)
+		draw_rect(Rect2(px+1,head.y+3,4,1),Color("#926153"))
+		draw_rect(Rect2(px,-38,10,1),Color("#29324382"))
+		draw_rect(Rect2(head.x,head.y-2,2,1),Color("#ffc578"))
+		if i == 5 and elapsed > 4.4 and elapsed < 6.4:
+			var wrist := head + Vector2(3 + 1.4 * sin(elapsed * 10),-3)
+			draw_line(head+Vector2(2,4),wrist,coat,1.5)
+			draw_circle(wrist,1.25,Color("#fff1bb"))
+	# Petro at the wheel, with a peaked cap and a warm dashboard.
+	draw_rect(Rect2(136,-52,10,14), Color("#ffbe6220"))
+	draw_rect(Rect2(138,-48,5,6), Color("#d59c71"))
+	draw_rect(Rect2(137,-49,6,3), Color("#26324a"))
+	draw_rect(Rect2(142,-47,3,1), Color("#172136"))
+	draw_rect(Rect2(141,-45,1,1), Color("#172136"))
+	draw_rect(Rect2(138,-44,3,2), Color("#6a4943"))
+	draw_rect(Rect2(136,-43,7,6), Color("#27334a"))
+	draw_line(Vector2(141,-42),Vector2(147,-39),Color("#ae8467"),2)
+	draw_rect(Rect2(160,-22,3,3),Color("#fff6c9"))
+	draw_set_transform(Vector2.ZERO)
+	# Rys answers the child's wave with a heart, echoing the rooftop encounter.
+	if elapsed > 5.0 and elapsed < 6.7:
+		var t := (elapsed - 5.0) / 1.7
+		var pos := _rys.position + Vector2(4, -22 - 8 * t)
+		var tint := Color("#ff826c")
+		tint.a = smoothstep(0.0,0.12,t) * (1.0 - smoothstep(0.72,1.0,t))
+		for row in 5:
+			var width: int = [7,7,5,3,1][row]
+			draw_rect(Rect2(pos.x-width*0.5,pos.y+row,width,1),tint)
+		for side in [-1,1]:
+			draw_rect(Rect2(pos.x+side*2-1,pos.y-1,2,1),tint)
 
+
+func _wheel(center: Vector2, radius: float, distance: float, metal: Color) -> void:
+	draw_circle(center,radius,Color("#0c0e19"))
+	draw_arc(center,radius*0.82,0,TAU,32,Color("#262735"),1.5)
+	draw_circle(center,radius*0.56,metal.darkened(0.45))
+	draw_arc(center,radius*0.52,0,TAU,24,metal,1.0)
+	for i in 6:
+		var direction := Vector2.from_angle(distance / radius + i * TAU / 6)
+		draw_circle(center + direction * radius * 0.35,radius*0.09,Color("#151626"))
+		draw_line(center+direction*radius*0.78,center+direction*radius*0.94,Color("#44404a"),1.0)
+	draw_circle(center,radius*0.21,metal)
+	draw_arc(center,radius*0.56,PI*1.1,PI*1.8,12,Color("#ccc4ae"),0.8)
 
 func draw_ellipse_shadow(center: float, width: float) -> void:
 	draw_rect(Rect2(center - width * 0.5, -3, width, 3), Color("#151b2b80"))
 
 
-func _draw_tractor(x: float) -> void:
-	draw_set_transform(Vector2(x, 0))
-	draw_ellipse_shadow(-30, 116)
-	# Mykola's miniature empty trailer, towbar and slow turning tractor wheels.
-	draw_rect(Rect2(-93, -24, 37, 17), Color("#202b35"))
-	draw_rect(Rect2(-92, -23, 35, 13), Color("#99674e"))
-	draw_rect(Rect2(-92, -23, 35, 3), Color("#d3a46c"))
-	for dx in [-88, -72, -62]:
-		draw_rect(Rect2(dx, -23, 2, 13), Color("#5c483d"))
-	draw_line(Vector2(-56, -9), Vector2(-40, -12), Color("#c4ac82"), 3)
-	draw_rect(Rect2(-39, -26, 45, 17), Color("#293739"))
-	draw_rect(Rect2(-37, -25, 42, 12), Color("#659170"))
-	draw_rect(Rect2(-34, -49, 24, 26), Color("#293739"))
-	draw_rect(Rect2(-32, -46, 20, 18), Color("#bbb598"))
-	draw_rect(Rect2(-30, -44, 16, 13), Color("#657a83"))
-	draw_rect(Rect2(-24, -42, 5, 5), Color("#ce9b69"))
-	draw_rect(Rect2(-25, -43, 6, 2), Color("#44463f"))
-	draw_rect(Rect2(-26, -37, 8, 6), Color("#b07851"))
-	draw_rect(Rect2(-32, -46, 20, 2), Color("#dad5ac"))
-	draw_rect(Rect2(-37, -50, 31, 4), Color("#a1a177"))
-	draw_rect(Rect2(-37, -50, 31, 1), Color("#dad5ac"))
-	draw_rect(Rect2(-11, -25, 15, 3), Color("#aac786"))
-	draw_rect(Rect2(-15, -15, 20, 3), Color("#435a49"))
-	for slot in 5:
-		draw_rect(Rect2(-9 + slot * 2, -21, 1, 4), Color("#30494b"))
-	draw_rect(Rect2(-4, -35, 3, 10), Color("#292e36"))
-	draw_rect(Rect2(3, -24, 4, 4), Color("#ffe1a2"))
-	for wheel in [Vector3(-75, -7, 8), Vector3(-29, -11, 12), Vector3(1, -6, 7)]:
-		var center := Vector2(wheel.x, wheel.y)
-		draw_circle(center, wheel.z, Color("#20222d"))
-		draw_circle(center, wheel.z * 0.60, Color("#857f6b"))
-		draw_circle(center, wheel.z * 0.28, Color("#c19e69"))
-		for i in 6:
-			draw_line(center, center + Vector2.from_angle(elapsed * 4.5 + i * TAU / 6) * wheel.z * 0.8, Color("#3c4149"), 1)
-	draw_set_transform(Vector2.ZERO)
+const TRACTOR_REGION := Rect2(211, 3, 1034, 449)
+const TRACTOR_SCALE := 0.137
+const WHEELS := [Vector3(369, 387, 59), Vector3(743, 329, 114), Vector3(1151, 376, 69)]
 
+
+func _draw_tractor() -> void:
+	var origin := Vector2(-1240, -449)
+	_tractor.draw_rect(Rect2(-138, -3, 136, 3), Color("#14162499"))
+	_tractor.draw_set_transform(origin * TRACTOR_SCALE, 0, Vector2.ONE * TRACTOR_SCALE)
+	for i in 5:
+		var age := fmod(elapsed * 1.6 + i * 0.2, 1.0)
+		_tractor.draw_circle(Vector2(1040 - age * 145, 64 - age * 154), 10 + age * 23, Color(0.55, 0.61, 0.68, 0.25 * (1.0 - age)))
+	_tractor.draw_colored_polygon(PackedVector2Array([Vector2(1222, 267), Vector2(1800, 200), Vector2(1800, 448), Vector2(1222, 278)]), Color("#ffd69718"))
+	_tractor.draw_texture_rect_region(Weapon.GEAR, TRACTOR_REGION, TRACTOR_REGION)
+	# Painted blue and yellow patch on the driver's door.
+	_tractor.draw_rect(Rect2(877, 209, 65, 54), Color("#19202a"))
+	_tractor.draw_rect(Rect2(880, 212, 59, 24), Color("#3879ab"))
+	_tractor.draw_rect(Rect2(880, 236, 59, 24), Color("#deb54f"))
+	_tractor.draw_circle(Vector2(803, 28), 49, Color(1, 0.62, 0.1, 0.15 + 0.14 * sin(elapsed * 12)))
+	# Rotate only the circular tire interiors, keeping the mudguards fixed.
+	for wheel: Vector3 in WHEELS:
+		var center := Vector2(wheel.x, wheel.y)
+		var angle := _tractor.position.x / (wheel.z * TRACTOR_SCALE)
+		var vertices := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for index in 32:
+			var spoke := Vector2.from_angle(TAU * index / 32.0) * wheel.z
+			vertices.append(center + spoke)
+			uvs.append((center + spoke.rotated(-angle)) / Weapon.GEAR.get_size())
+		_tractor.draw_polygon(vertices, PackedColorArray([Color.WHITE]), uvs, Weapon.GEAR)
 
 func _draw_dialogue() -> void:
 	# Opening radio typography at a fixed HUD scale, away from the moving bus.
-	draw_set_transform(Vector2(0, -104), 0, Vector2.ONE / 2.25)
+	draw_set_transform(Vector2(0, -114), 0, Vector2.ONE / 2.25)
 	if _line >= 0 and elapsed < 9.8:
 		var speaker: String = LINES[_line][0]
 		var accent := RADIO.TEAL if speaker == "RYS" else RADIO.GOLD
@@ -228,7 +248,7 @@ func _draw_dialogue() -> void:
 		draw_rect(Rect2(-340, -16, 5, 32), accent)
 		draw_string(RADIO.LETTERS, Vector2(-326, 9), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, accent)
 		draw_string(RADIO.LETTERS, Vector2(-324, 49), LINES[_line][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 35, RADIO.INK)
-	draw_string(RADIO.LETTERS, Vector2(167, 268), "ENTER  SKIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#fff1cc"))
+	draw_string(RADIO.LETTERS, Vector2(167, 292), "ENTER  SKIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#fff1cc"))
 	draw_set_transform(Vector2.ZERO)
 
 

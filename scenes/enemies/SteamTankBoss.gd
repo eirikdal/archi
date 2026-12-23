@@ -408,8 +408,13 @@ func _draw() -> void:
 				color, (2.0 if _urgent else 1.0) / unit)
 		draw_arc(target, 7.0 / unit, 0, TAU, 16, color, 1.0 / unit)
 		if _recoil > 0.10:
-			draw_circle(barrel, 5.0 / unit, Color("#ffe3a0"))
-			draw_line(barrel, barrel + _shot_dir * (12.0 / unit), Color("#ffe3a0"), 3.0 / unit)
+			var perpendicular := _shot_dir.orthogonal()
+			var reach := 17.0 * (_recoil / 0.2)
+			draw_colored_polygon(PackedVector2Array([barrel,
+				barrel + (_shot_dir * 5.0 + perpendicular * 5.0) / unit,
+				barrel + _shot_dir * reach / unit,
+				barrel + (_shot_dir * 5.0 - perpendicular * 5.0) / unit]), Color("#ff9e5e"))
+			draw_line(barrel, barrel + _shot_dir * (reach * 0.65 / unit), Color("#fff2bc"), 3.0 / unit)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
 		_draw_cue(font, "SPACE / SHIFT / Q!" if _urgent else "SHOT LOCKED", color)
 		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
