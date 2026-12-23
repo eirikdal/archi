@@ -7,6 +7,7 @@ const Infantry := preload("res://scenes/enemies/ForestScout.gd")
 const Tracer := preload("res://scenes/enemies/ForestShot.gd")
 const Drone := preload("res://scenes/enemies/ForestDrone.gd")
 const ForestRadio := preload("res://scenes/ForestRadio.gd")
+const BridgeEpilogue := preload("res://scenes/BridgeEpilogue.gd")
 
 
 func _initialize() -> void:
@@ -703,15 +704,32 @@ func _audit_signatures() -> void:
 	var p := game.player as PlayerBase
 	_check(InputMap.has_action("signature") and p.signature_ready(), "New mission starts with a ready signature")
 	await _send_key(KEY_Q)
-	var burst := game.get_children().filter(func(n): return n is Bullet and n.power == "WingBurst")
-	_check(burst.size() == 5 and _has_feedback("wing"), "Q fires Sova's five-shot Wing Burst")
-	if burst.size() == 5:
-		_check(burst.all(func(n): return is_same(n._volley_hits, burst[0]._volley_hits)),
-			"Wing Burst pellets share a single hit record per target")
+	await _frames(2)
+	_check(p.mirror_active() and game._signature_hint.text.contains("GUARDING"), "Q raises Mirror Wing and shows the guard")
+	var behind := p.body_shape.global_position - Vector2(32, 0)
+	_check(p.mirror_intercept(behind, behind + Vector2(28, 0)) == 0, "Mirror Wing leaves the rear open")
+	var source := Infantry.new()
+	source.player = p
+	source.role = "heavy"
+	source.position = p.position + Vector2(100, 0)
+	game.crossing.add_child(source)
+	source.set_physics_process(false)
+	source.collision_layer = 2
+	var incoming := Tracer.new()
+	incoming.player = p
+	incoming.shooter = source
+	incoming.position = p.body_shape.global_position + Vector2(32, 0)
+	game.crossing.add_child(incoming)
+	await _frames(5)
+	_check(p.tag_time > 0.0 and p.health.current == p.health.max_health, "Perfect catch prevents damage and offers Crossfire")
 	await _send_key(KEY_2)
 	await _send_key(KEY_Q)
-	_check(not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
+	_check(not p.mirror_active() and not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
 		"Switching to Rys cannot bypass the shared six-second cooldown")
+	await _frames(22)
+	_check(not is_instance_valid(source) or source._hp < 24, "Rys's Crossfire preserves the reflected shot against armor")
+	if is_instance_valid(source):
+		source.queue_free()
 	await _frames(365)
 	_check(p.signature_ready() and get_nodes_in_group("combat_feedback").is_empty(),
 		"Cooldown expires and transient effects clean up")
@@ -724,10 +742,20 @@ func _audit_signatures() -> void:
 	await _send_key(KEY_SPACE)
 	await _frames(5)
 	var launch_x := p.position.x
+	var squad: Array[Node2D] = []
+	for i in 2:
+		var target: Node2D = Infantry.new() if i == 0 else Drone.new()
+		target.player = p
+		target.position = p.position + Vector2(36 + i * 38, -14 * i)
+		game.crossing.add_child(target)
+		target.set_physics_process(false)
+		target.collision_layer = 2
+		squad.append(target)
 	await _send_key(KEY_Q)
 	_check(p._dash_remaining > 0.0 and _has_feedback("claw") and not p.health.apply_damage(10),
 		"Air dash has a claw trail and protects Rys while active")
 	await _frames(14)
+	_check(not is_instance_valid(squad[0]) and not is_instance_valid(squad[1]), "One Lynx Strike clears infantry and a drone in its path")
 	_check(p.position.x > launch_x + 20.0 and p.air_jump_available(), "Dash travels forward and keeps the second jump")
 	await _send_key(KEY_SPACE)
 	await _frames(2)
@@ -755,6 +783,31 @@ func _audit_signatures() -> void:
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 	_check(get_nodes_in_group("combat_feedback").is_empty(), "Leaving the mission clears combat effects")
+	for perfect in [false, true]:
+		await _start_round()
+		var duel := current_scene
+		var boss := duel.tank as SteamTankBoss
+		var guardian := duel.player as PlayerBase
+		for tick in 200:
+			if boss._state == "windup" and boss._remaining < (0.06 if perfect else 0.38):
+				break
+			await physics_frame
+		await _send_key(KEY_Q)
+		await _frames(49)
+		_check(guardian.health.current == guardian.health.max_health, "Mirror Wing protects against a frontal shell")
+		_check((boss.health.current < boss.max_hp and boss._state == "counter") if perfect else
+			(boss.health.current == boss.max_hp and boss._state != "counter"),
+			"Only a perfect shell return damages and exposes the tank (perfect=%s)" % perfect)
+		guardian.tag_time = 0.0
+		guardian.switch_hero("Rys")
+		guardian.signature_cooldown = 0.0
+		var before_strike := boss.health.current
+		await _send_key(KEY_Q)
+		await _frames(14)
+		_check((boss.health.current < before_strike) if perfect else (boss.health.current == before_strike),
+			"Lynx Strike needs exposed armor (exposed=%s)" % perfect)
+		await _send_key(KEY_ESCAPE)
+		await _frames(5)
 
 
 func _audit_crossfire() -> void:
@@ -945,8 +998,38 @@ func _audit_high_routes() -> void:
 		await physics_frame
 	_check(game.duel_started and not player.health.shielded and player.health.current == player.health.max_health
 		and game.tank._state != "counter", "Shield carries onto the bridge and a blocked shell is still a missed dodge")
-	player.health.apply_damage(10000)
-	await _frames(30)
+	# The rooftop flag survives the duel and skips only on a fresh Enter press.
+	var held_enter := InputEventKey.new()
+	held_enter.keycode = KEY_ENTER
+	held_enter.physical_keycode = KEY_ENTER
+	held_enter.pressed = true
+	Input.parse_input_event(held_enter)
+	game.tank.health.apply_damage(game.tank.health.current)
+	for tick in 420:
+		if is_instance_valid(game._epilogue):
+			break
+		await physics_frame
+	var epilogue := game._epilogue as BridgeEpilogue
+	_check(is_instance_valid(epilogue) and epilogue.cat_rides and not game.result.visible,
+		"Winning after the rooftop visit brings the cat on Petro's bus")
+	if is_instance_valid(epilogue):
+		Input.action_press("shoot")
+		await _frames(140)
+		_check(epilogue.active and epilogue.elapsed > 2.0 and not player.is_physics_processing(),
+			"Held Enter and fire leave the bridge epilogue running with combat stopped")
+		Input.action_release("shoot")
+		held_enter = held_enter.duplicate()
+		held_enter.pressed = false
+		Input.parse_input_event(held_enter)
+		await _frames(3)
+		await _send_key(KEY_ENTER)
+		await _frames(5)
+		_check(game.result.visible and game.title.text == "Victory" and game._result_input_ready
+			and game.detail.text.contains("DYAKUYU") and game.detail.text.contains("TRAILERS"),
+			"Fresh Enter skips to the normal victory rewards and enables the results buttons")
+	else:
+		held_enter.pressed = false
+		Input.parse_input_event(held_enter)
 	await _send_key(KEY_R)
 	await _frames(10)
 	_check(not current_scene.player.health.shielded and current_scene.crossing.shield_pickups.all(func(pickup): return pickup.visible),
@@ -1157,8 +1240,12 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	var entry_hp := hp.current
 	var boss_height := 0.0
 	var patterns := {}
-	for tick in 2400:
+	var epilogue_elapsed := 0.0
+	var is_rematch: bool = current_scene._is_rematch
+	for tick in 3300:
 		await physics_frame
+		if is_instance_valid(current_scene._epilogue):
+			epilogue_elapsed = current_scene._epilogue.elapsed
 		if tick > 20 and is_instance_valid(boss) and boss._state != "dead":
 			boss_height = maxf(boss_height, 11.0 - boss.position.y)
 		if win and is_instance_valid(boss):
@@ -1191,8 +1278,12 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	if win:
 		_check(clean_dodges > 0 and hp.current == entry_hp, "Reading each pattern opens counterattacks without further damage")
 		_check(patterns.size() == 4, "Victory encounters cannon, sweep, drone and explosive attacks")
-	elif shooting:
-		_check(boss_hp.current > 0 and boss_hp.current < armored_hp, "Holding fire from spawn loses against the armor")
+		_check(epilogue_elapsed == 0.0 if is_rematch else epilogue_elapsed >= 11.8,
+			"Bridge rematch goes straight to results" if is_rematch else "Full mission victory plays the complete 12-second bus epilogue")
+	else:
+		_check(epilogue_elapsed == 0.0, "Defeat goes straight to results")
+		if shooting:
+			_check(boss_hp.current > 0 and boss_hp.current < armored_hp, "Holding fire from spawn loses against the armor")
 	var result := _result_title()
 	print("ROUND outcome | player HP %d | deaths %s" % [hp.current, deaths])
 	var expected := "Victory" if win else "Defeat"

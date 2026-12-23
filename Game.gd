@@ -1,10 +1,11 @@
 extends Node2D
 
-enum RoundState { ACTIVE, TANK_FALLING, PLAYER_FALLING, RESULTS, LEAVING }
+enum RoundState { ACTIVE, TANK_FALLING, PLAYER_FALLING, RESULTS, LEAVING, EPILOGUE }
 
 const MENU_SCENE := "res://ui/MainMenu.tscn"
 const ForestCrossing := preload("res://scenes/ForestCrossing.gd")
 const ForestRadio := preload("res://scenes/ForestRadio.gd")
+const BridgeEpilogue := preload("res://scenes/BridgeEpilogue.gd")
 const BRIDGE_SCORE := preload("res://art/music/IronRiver.wav")
 const WIN_SCORE := preload("res://art/music/Dawn.wav")
 const LOSS_SCORE := preload("res://art/music/Ashes.wav")
@@ -32,6 +33,8 @@ static var _pending_rematch_power := ""
 static var _pending_rematch_hero := "Sova"
 static var _retrying := false
 var _radio: ForestRadio
+var _epilogue: BridgeEpilogue
+var _is_rematch := false
 var _mission_label: Label
 var _mission_progress: ProgressBar
 var _weapon_label: Label
@@ -40,6 +43,8 @@ var _sova_hint: Label
 var _rys_hint: Label
 var _shield_hint: Label
 var _signature_hint: Label
+var _charge: ColorRect
+var _was_ready := true
 var _tag_hint: Label
 
 
@@ -69,6 +74,7 @@ func _ready() -> void:
 	player._weapon.power_changed.connect(_on_power_changed)
 	_on_power_changed(player._weapon.power)
 	if not _pending_rematch_power.is_empty():
+		_is_rematch = true
 		player.position.x = ForestCrossing.BRIDGE_X
 		player._weapon.set_power(_pending_rematch_power)
 		player.switch_hero(_pending_rematch_hero)
@@ -151,10 +157,21 @@ func _create_mission_hud() -> CanvasLayer:
 	_hero_panel.position = Vector2(18, 96)
 	_hero_panel.size = Vector2(270, 66)
 	_sova_hint = Label.new()
-	_sova_hint.text = "1 Sova  ·  Rapid fire"
-	_sova_hint.position = Vector2(8, 3)
+	_sova_hint.text = "1 Sova  ·  Reflect incoming fire"
+	_sova_hint.position = Vector2(30, 3)
 	_rys_hint = Label.new()
-	_rys_hint.position = Vector2(8, 22)
+	_rys_hint.position = Vector2(30, 22)
+	for row in 2:
+		for feather in 3:
+			var mark := Polygon2D.new()
+			mark.color = Color("#ffd27b") if row == 0 else Color("#72e1de")
+			if row == 0:
+				mark.position = Vector2(8 + feather * 3, 8 + feather * 4)
+				mark.polygon = PackedVector2Array([Vector2.ZERO, Vector2(15 - feather * 3, 0), Vector2(15 - feather * 3, 3), Vector2(4, 3)])
+			else:
+				mark.position = Vector2(8 + feather * 5, 37)
+				mark.polygon = PackedVector2Array([Vector2.ZERO, Vector2(4, -11), Vector2(6, -12), Vector2(3, -2)])
+			_hero_panel.add_child(mark)
 	for hint in [_sova_hint, _rys_hint]:
 		hint.add_theme_font_size_override("font_size", 14)
 		_hero_panel.add_child(hint)
@@ -162,11 +179,15 @@ func _create_mission_hud() -> CanvasLayer:
 	_signature_hint.position = Vector2(8, 42)
 	_signature_hint.add_theme_font_size_override("font_size", 14)
 	_hero_panel.add_child(_signature_hint)
+	_charge = ColorRect.new()
+	_charge.position = Vector2(0, 63)
+	_charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hero_panel.add_child(_charge)
 	player.hero_changed.connect(func(_hero: String): _update_hero_hud())
 	player.air_jump_changed.connect(_update_hero_hud)
 	_update_hero_hud()
 	_shield_hint = Label.new()
-	_shield_hint.text = "SHIELD  •  Absorbs one hit"
+	_shield_hint.text = "ARMOR  •  Absorbs one hit"
 	_shield_hint.add_theme_font_size_override("font_size", 15)
 	_shield_hint.add_theme_color_override("font_color", Color("#72e1de"))
 	_shield_hint.position = Vector2(24, 166)
@@ -185,16 +206,26 @@ func _create_mission_hud() -> CanvasLayer:
 func _update_hero_hud() -> void:
 	var active_rys := player.hero_id == "Rys"
 	var status := "ready" if player.air_jump_available() else "used"
-	_rys_hint.text = "2 Rys  ·  Air jump %s  ·  Slower fire" % status
+	_rys_hint.text = "2 Rys  ·  Air jump %s" % status
 	_sova_hint.add_theme_color_override("font_color", Color("#ffd27b") if not active_rys else Color("#bfcbdd"))
 	_rys_hint.add_theme_color_override("font_color", Color("#72e1de") if active_rys else Color("#bfcbdd"))
 
 func _update_signature_hud() -> void:
-	var move := "Wing Burst" if player.hero_id == "Sova" else "Lynx Dash"
+	var sova := player.hero_id == "Sova"
+	var move := "Mirror Wing" if sova else "Lynx Strike"
+	var accent := Color("#ffd27b") if sova else Color("#72e1de")
 	var ready := player.signature_ready()
 	var status := "READY" if ready else ("%.1fs" % player.signature_cooldown)
+	if player.mirror_active():
+		status = "GUARDING"
+	_charge.size = Vector2(_hero_panel.size.x * (1.0 - player.signature_cooldown / player.SIGNATURE_COOLDOWN), 3)
+	_charge.color = accent
+	if ready and not _was_ready:
+		_signature_hint.modulate = Color(2, 2, 2)
+		_signature_hint.create_tween().tween_property(_signature_hint, "modulate", Color.WHITE, 0.4)
+	_was_ready = ready
 	_signature_hint.text = "Q  %s  •  %s" % [move, status]
-	_signature_hint.add_theme_color_override("font_color", Color("#ffd275") if ready else Color("#aebcd0"))
+	_signature_hint.add_theme_color_override("font_color", accent if ready or player.mirror_active() else Color("#aebcd0"))
 
 func _on_power_changed(power: String) -> void:
 	var descriptions := {
@@ -257,6 +288,21 @@ func _on_tank_died() -> void:
 
 func _on_tank_defeated() -> void:
 	if _round_state == RoundState.TANK_FALLING:
+		if _is_rematch:
+			_show_result(true)
+		else:
+			_round_state = RoundState.EPILOGUE
+			Engine.time_scale = 1.0
+			$PlayerHealthBar.hide()
+			_epilogue = BridgeEpilogue.new()
+			_epilogue.name = "BridgeEpilogue"
+			add_child(_epilogue)
+			_epilogue.finished.connect(_on_epilogue_finished)
+			_epilogue.begin(player, player.get_node("Camera2D"), ForestCrossing.BRIDGE_X, crossing.cat_approved)
+
+
+func _on_epilogue_finished() -> void:
+	if _round_state == RoundState.EPILOGUE:
 		_show_result(true)
 
 
@@ -312,7 +358,7 @@ func _crossfire() -> void:
 		if unit.is_queued_for_deletion() or origin.distance_to(unit.global_position) > 225.0:
 			continue
 		if unit is ForestCrossing.ShotScript:
-			if ice:
+			if ice and not unit.reflected:
 				unit.set_physics_process(false)
 				unit.queue_free()
 		elif unit.collision_layer != 0:
@@ -411,6 +457,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_return_to_menu()
+	elif _round_state == RoundState.EPILOGUE and _epilogue.try_skip(event):
+		get_viewport().set_input_as_handled()
 	elif _round_state == RoundState.RESULTS and _result_input_ready and event is InputEventKey:
 		if event.pressed and not event.echo and (event.physical_keycode == KEY_R or event.keycode == KEY_R):
 			get_viewport().set_input_as_handled()

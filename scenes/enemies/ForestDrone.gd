@@ -18,6 +18,7 @@ var _age := 0.0
 var _rotor: AudioStreamPlayer2D
 
 func _ready() -> void:
+	add_to_group("lynx_target")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	collision_layer = 2
 	collision_mask = 0
@@ -41,6 +42,18 @@ func _ready() -> void:
 
 func freeze() -> void:
 	frost_remaining = 0.9
+
+func lynx_target_center() -> Vector2:
+	return global_position
+
+func lynx_target_radius() -> float:
+	return 31.0
+
+func reflected_hit(amount: int) -> bool:
+	return apply_damage(amount)
+
+func lynx_strike() -> bool:
+	return apply_damage(8)
 
 func apply_damage(amount: int) -> bool:
 	if _hp <= 0:
@@ -79,6 +92,7 @@ func _physics_process(delta: float) -> void:
 			position.y = move_toward(position.y, FIRE_Y, 90.0 * delta)
 			if _timer <= 0.0:
 				var shot := Shot.new()
+				shot.shooter = self
 				shot.player = player
 				shot.position = position + Vector2(_facing * 9.0, 0.0)
 				shot.direction = Vector2(_facing, 0.0)

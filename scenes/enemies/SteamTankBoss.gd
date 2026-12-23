@@ -16,6 +16,8 @@ class_name SteamTankBoss
 @export var sweep_damage := 13
 @export var blast_damage := 20
 @export var relay_damage := 12
+@export var mirror_return_damage := 18
+@export var lynx_damage := 18
 @export var projectile_scene: PackedScene
 const DRONE := preload("res://scenes/enemies/ForestDrone.gd")
 const BLAST_RADIUS := 43.0
@@ -96,6 +98,7 @@ var _owns_timescale: bool = false
 
 
 func _ready() -> void:
+	add_to_group("lynx_target")
 	_hit_stop_timer = Timer.new()
 	_hit_stop_timer.one_shot = true
 	_hit_stop_timer.ignore_time_scale = true
@@ -168,7 +171,7 @@ func _physics_process(delta: float) -> void:
 			_check_urgent(_shot_origin, _remaining, TankShell.DEFAULT_SPEED)
 		elif _remaining <= 0.28 and not _urgent:
 			_urgent = true
-			_warning_sound.pitch_scale = 1.5
+			_warning_sound.pitch_scale = 0.65 if _attack == "explosive" else 1.5
 			_warning_sound.play()
 		if _remaining <= 0.0:
 			_release_attack()
@@ -225,7 +228,8 @@ func _begin_windup() -> void:
 		_remaining = 1.0 if _phase < 3 else 0.85
 		if _attack == "explosive":
 			_shot_target.y = global_position.y + 18.0
-	_warning_sound.pitch_scale = 1.0
+	_warning_sound.stream = preload("res://art/effects/ng_hostile.wav") if _attack == "sweep" else (preload("res://art/effects/ng_tank_hit.wav") if _attack == "explosive" else preload("res://art/effects/ng_lock.wav"))
+	_warning_sound.pitch_scale = 0.78 if _attack == "explosive" else 1.0
 	_warning_sound.play()
 
 
@@ -313,10 +317,40 @@ func _cancel_attack() -> void:
 func relay_strike() -> void:
 	if not health.damage_enabled or _state in ["dead", "stopped"]:
 		return
+	if is_instance_valid(_active_shell) and _active_shell.reflected:
+		mirror_return()
+		if not health.damage_enabled:
+			return
 	_cancel_attack()
 	if _state != "counter":
 		_open_counter(false)
 	_damage_tank(relay_damage, true)
+
+func mirror_blocked() -> void:
+	if _state == "flight":
+		_active_shell = null
+		_state = "idle"
+		_remaining = hit_reload_time
+		queue_redraw()
+
+func mirror_return() -> void:
+	if _state != "flight" or not health.damage_enabled:
+		return
+	_cancel_attack()
+	_open_counter(false)
+	_damage_tank(mirror_return_damage, true)
+
+func lynx_target_center() -> Vector2:
+	return global_position
+
+func lynx_target_radius() -> float:
+	var shape := $CollisionShape2D.shape as RectangleShape2D
+	return maxf(35.0, shape.size.x * 0.5 * global_scale.abs().x + 16.0)
+
+func lynx_strike() -> bool:
+	if not health.damage_enabled or impact_armored():
+		return false
+	return _damage_tank(lynx_damage, true)
 
 
 func _update_visual() -> void:
@@ -377,7 +411,7 @@ func _draw() -> void:
 			draw_circle(barrel, 5.0 / unit, Color("#ffe3a0"))
 			draw_line(barrel, barrel + _shot_dir * (12.0 / unit), Color("#ffe3a0"), 3.0 / unit)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
-		_draw_cue(font, "SPACE / SHIFT!" if _urgent else "SHOT LOCKED", color)
+		_draw_cue(font, "SPACE / SHIFT / Q!" if _urgent else "SHOT LOCKED", color)
 		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
 		draw_rect(Rect2(-24, -40, 48.0 * clampf(1.0 - _remaining / windup_time, 0.0, 1.0), 3), color)
 	elif _state == "counter":
@@ -430,6 +464,7 @@ func _spawn_shell() -> void:
 	_recoil = 0.2
 	var shell := projectile_scene.instantiate() as TankShell
 	_active_shell = shell
+	shell.shooter = self
 	shell.global_position = _shot_origin
 	shell.rotation = _shot_dir.angle()
 	shell.resolved.connect(_on_shell_resolved)

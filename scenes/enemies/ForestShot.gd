@@ -2,6 +2,13 @@ extends Node2D
 ## A visible, finite hostile tracer. It outlives the soldier that fired it.
 
 var player: PlayerBase
+var _shooter: WeakRef
+var shooter: Node2D:
+	set(value):
+		_shooter = weakref(value) if is_instance_valid(value) else null
+	get:
+		return _shooter.get_ref() as Node2D if _shooter else null
+var reflected := false
 var attack_feedback := {}
 var overhead := false
 var direction := Vector2.LEFT
@@ -29,6 +36,27 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var motion := direction * speed * delta
+	if reflected:
+		var source := shooter
+		if is_instance_valid(source) and not source.is_queued_for_deletion():
+			var target: Vector2 = source.lynx_target_center()
+			direction = global_position.direction_to(target)
+			motion = direction * speed * delta
+			if global_position.distance_to(target) <= motion.length() + 6.0:
+				source.reflected_hit(damage)
+				queue_free()
+				return
+		global_position += motion
+		queue_redraw()
+		return
+	if player.mirror_intercept(global_position, global_position + motion) > 0:
+		reflected = true
+		direction = -direction
+		speed *= 1.45
+		remaining = 1.55
+		visual_offset_y = 0.0
+		queue_redraw()
+		return
 	var center := player.body_shape.global_position
 	var closest := Geometry2D.get_closest_point_to_segment(center, global_position, global_position + motion)
 	if closest.distance_to(center) <= 9.0:
@@ -49,5 +77,5 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0.0, visual_offset_y))
-	draw_line(-direction * 11.0, Vector2.ZERO, Color("#e45643"), 3.0)
-	draw_line(-direction * 7.0, Vector2.ZERO, Color("#fff1af"), 1.0)
+	draw_line(-direction * 11.0, Vector2.ZERO, Color("#f6c34e") if reflected else Color("#e45643"), 3.0)
+	draw_line(-direction * 7.0, Vector2.ZERO, Color("#fff8df") if reflected else Color("#fff1af"), 1.0)

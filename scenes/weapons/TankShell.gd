@@ -18,6 +18,8 @@ var _resolved: bool = false
 var _player: Node2D
 var _dir: Vector2
 var _alive: bool = true
+var shooter: SteamTankBoss
+var reflected := false
 
 @onready var col: CollisionShape2D = $CollisionShape2D
 @onready var lifetime_timer: Timer = $Lifetime
@@ -72,11 +74,48 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _alive:
-		global_position += _dir * speed * delta
+		var motion := _dir * speed * delta
+		if reflected:
+			if not is_instance_valid(shooter) or shooter.is_queued_for_deletion() or not shooter.health.damage_enabled:
+				queue_free()
+				return
+			var target := shooter.global_position
+			_dir = global_position.direction_to(target)
+			rotation = _dir.angle()
+			if global_position.distance_to(target) <= speed * delta + 10.0:
+				_alive = false
+				shooter.mirror_return()
+				queue_free()
+				return
+			global_position += _dir * speed * delta
+			return
+		if not _resolved and is_instance_valid(_player) and _player is PlayerBase:
+			var caught := (_player as PlayerBase).mirror_intercept(global_position, global_position + motion)
+			if caught > 0:
+				_catch(caught)
+				return
+		global_position += motion
 		if not _resolved and is_instance_valid(_player):
 			if (global_position.x - _player.global_position.x) * signf(_dir.x) > 17.0:
 				_resolve(false)
 				set_deferred("monitoring", false)
+
+func _catch(caught: int) -> void:
+	_resolved = true
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	if caught == 2 and is_instance_valid(shooter):
+		reflected = true
+		_dir = -_dir
+		rotation = _dir.angle()
+		speed *= 1.5
+		trail.modulate = Color("#ffd275")
+		lifetime_timer.start(lifetime)
+	else:
+		_alive = false
+		if is_instance_valid(shooter):
+			shooter.mirror_blocked()
+		queue_free()
 
 func _on_body_hit(body: Node) -> void:
 	# Defer to exit the in/out signal lock
@@ -89,6 +128,11 @@ func _on_area_hit(a: Area2D) -> void:
 
 func _hit(target: Node) -> void:
 	if not _alive or _resolved or is_queued_for_deletion(): return
+	if target is PlayerBase:
+		var caught := (target as PlayerBase).mirror_catch(global_position, _dir)
+		if caught > 0:
+			_catch(caught)
+			return
 	_alive = false
 
 	# Damage/knockback
@@ -123,6 +167,8 @@ func _on_boom_finished() -> void:
 	queue_free()
 
 func _on_Lifetime_timeout() -> void:
+	if reflected and is_instance_valid(shooter):
+		shooter.mirror_blocked()
 	_resolve(false)
 	queue_free()
 

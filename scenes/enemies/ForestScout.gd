@@ -35,6 +35,7 @@ var _lunge := 0.0
 var _lock_sound: AudioStreamPlayer2D
 
 func _ready() -> void:
+	add_to_group("lynx_target")
 	_home_x = position.x
 	match role:
 		"assault": _max_hp = 12
@@ -172,6 +173,7 @@ func _ground_process(delta: float) -> void:
 
 func _fire() -> void:
 	var shot := Shot.new()
+	shot.shooter = self
 	shot.player = player
 	shot.attack_feedback = _attack_feedback
 	shot.position = position + Vector2(_facing * (22.0 if role == "heavy" else 15.0), -13.0)
@@ -204,6 +206,26 @@ func freeze() -> void:
 		return
 	frost_remaining = 0.9
 	queue_redraw()
+
+func lynx_target_center() -> Vector2:
+	return global_position + Vector2(0, -14)
+
+func lynx_target_radius() -> float:
+	return 24.0
+
+func reflected_hit(amount: int) -> bool:
+	return apply_damage(amount, true)
+
+func lynx_strike() -> bool:
+	if role == "heavy":
+		if not apply_damage(16, true):
+			return false
+		if _hp > 0:
+			state = "recover"
+			_timer = 1.2
+			frost_remaining = 0.8
+		return true
+	return apply_damage(_max_hp, true)
 
 func apply_damage(amount: int, pierce := false) -> bool:
 	if _hp <= 0:

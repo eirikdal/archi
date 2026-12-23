@@ -18,11 +18,23 @@ var hero_id: String = "Sova"
 const SIGNATURE_COOLDOWN := 6.0
 const DASH_DURATION := 0.21
 const DASH_SPEED := 490.0
+const MIRROR_DURATION := 1.2
+const PERFECT_WINDOW := 0.25
+const MIRROR_REACH := 27.0
+const MIRROR_SPEED_FACTOR := 0.38
 const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const DODGE_SOUND := preload("res://art/effects/ng_dodge.wav")
 var signature_cooldown := 0.0
 var _dash_remaining := 0.0
 var _dash_direction := 1.0
+var _dash_hits: Dictionary = {}
+var _dash_struck := false
+var _dash_landing := Vector2.ZERO
+var _mirror_remaining := 0.0
+var _mirror_catches := 0
+var _mirror_tagged := false
+var _impact_pause: Timer
+var _owns_impact_pause := false
 var _claw_clock := 0.0
 var _camera_kick: Tween
 
@@ -73,6 +85,11 @@ func _ready() -> void:
 	_rys_frames = _make_rys_frames()
 	health.damaged.connect(_on_hurt)
 	health.shield_changed.connect(_on_shield_changed)
+	_impact_pause = Timer.new()
+	_impact_pause.one_shot = true
+	_impact_pause.ignore_time_scale = true
+	add_child(_impact_pause)
+	_impact_pause.timeout.connect(_restore_impact_pause)
 
 func _make_rys_frames() -> SpriteFrames:
 	var sheet := preload("res://art/night/rys.png")
@@ -88,6 +105,7 @@ func _make_rys_frames() -> SpriteFrames:
 func switch_hero(hero: String) -> void:
 	if not _combat_enabled or hero == hero_id or hero not in ["Sova", "Rys"]:
 		return
+	_mirror_remaining = 0.0
 	var clip := anim.animation
 	var frame := anim.frame
 	var progress := anim.frame_progress
@@ -152,18 +170,100 @@ func try_signature() -> bool:
 		return false
 	signature_cooldown = SIGNATURE_COOLDOWN
 	if hero_id == "Sova":
-		_weapon.fire_wing_burst()
+		_mirror_remaining = MIRROR_DURATION
+		_mirror_catches = 0
+		_mirror_tagged = false
+		_weapon.set_trigger(false)
+		_weapon.stop_sound()
+		_play_feedback(SHIELD_BREAK_SOUND)
 		Feedback.burst(self, global_position + Vector2(gfx.scale.x * 14.0, -16.0), Vector2(gfx.scale.x, 0), "wing")
 	else:
 		var input_direction := Input.get_axis("move_left", "move_right")
 		_dash_direction = signf(input_direction) if input_direction != 0.0 else signf(gfx.scale.x)
 		gfx.scale.x = _dash_direction
 		_dash_remaining = DASH_DURATION
+		_dash_hits.clear()
+		_dash_struck = false
+		_dash_landing = global_position + Vector2(_dash_direction * DASH_SPEED * DASH_DURATION, 0)
+		var probe := KinematicCollision2D.new()
+		if test_move(global_transform, _dash_landing - global_position, probe):
+			_dash_landing = global_position + probe.get_travel()
 		_claw_clock = 0.0
 		health.set_invulnerable(DASH_DURATION)
 		_play_movement(SLIDE_SOUND)
 		velocity.x = _dash_direction * DASH_SPEED
 	return true
+
+func mirror_active() -> bool:
+	return _combat_enabled and hero_id == "Sova" and _mirror_remaining > 0.0
+
+# Sweep the projectile through the full height of the open wing, including high tracers.
+func mirror_intercept(start: Vector2, end: Vector2) -> int:
+	if not mirror_active():
+		return 0
+	var facing := signf(gfx.scale.x)
+	var center := body_shape.global_position
+	var from_front := (start.x - center.x) * facing
+	var to_front := (end.x - center.x) * facing
+	if from_front < 0.0 or to_front > MIRROR_REACH or to_front >= from_front:
+		return 0
+	var fraction := clampf((from_front - MIRROR_REACH) / (from_front - to_front), 0.0, 1.0)
+	return mirror_catch(start.lerp(end, fraction), end - start)
+
+func mirror_catch(at: Vector2, incoming: Vector2) -> int:
+	if not mirror_active():
+		return 0
+	var facing := signf(gfx.scale.x)
+	var offset := at - body_shape.global_position
+	if offset.x * facing < 0.0 or offset.x * facing > MIRROR_REACH + 0.01 or incoming.x * facing >= 0.0:
+		return 0
+	if offset.y < -60.0 or offset.y > 17.0:
+		return 0
+	_mirror_catches += 1
+	Feedback.burst(self, at, Vector2(facing, 0), "feather")
+	var sound := $CombatFeedback as AudioStreamPlayer2D
+	sound.stream = FUSION_SOUND
+	sound.pitch_scale = 0.85 + minf(1.0, float(_mirror_catches) * 0.15)
+	sound.play()
+	if _mirror_catches == 1:
+		_kick_camera()
+		if Engine.time_scale == 1.0:
+			_owns_impact_pause = true
+			Engine.time_scale = 0.5
+			_impact_pause.start(0.055)
+	var perfect := MIRROR_DURATION - _mirror_remaining <= PERFECT_WINDOW
+	if perfect and not _mirror_tagged:
+		_mirror_tagged = true
+		celebrate_dodge()
+	return 2 if perfect else 1
+
+func _restore_impact_pause() -> void:
+	if _owns_impact_pause:
+		if is_equal_approx(Engine.time_scale, 0.5):
+			Engine.time_scale = 1.0
+		_owns_impact_pause = false
+
+func _exit_tree() -> void:
+	_restore_impact_pause()
+
+func _strike_along(start: Vector2, end: Vector2) -> void:
+	for unit in get_tree().get_nodes_in_group("lynx_target"):
+		if not is_instance_valid(unit) or unit.is_queued_for_deletion() or _dash_hits.has(unit.get_instance_id()):
+			continue
+		var enemy := unit as Node2D
+		var point: Vector2 = enemy.lynx_target_center()
+		var closest := Geometry2D.get_closest_point_to_segment(point, start, end)
+		if closest.distance_to(point) > enemy.lynx_target_radius():
+			continue
+		var ray := PhysicsRayQueryParameters2D.create(closest, point, 1, [get_rid()])
+		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		_dash_hits[unit.get_instance_id()] = true
+		if enemy.lynx_strike():
+			_dash_struck = true
+			Feedback.burst(self, point, Vector2(_dash_direction, 0), "claw_snap")
+		if not _combat_enabled:
+			return
 
 func forest_dodge(attack_feedback: Dictionary) -> void:
 	if not _combat_enabled or attack_feedback.has("celebrated") or attack_feedback.has("hit"):
@@ -194,6 +294,26 @@ func _on_shot() -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if mirror_active():
+		var bright := Color("#fff4b3") if MIRROR_DURATION - _mirror_remaining <= PERFECT_WINDOW else Color("#dfb566")
+		var side := signf(gfx.scale.x)
+		var wing := PackedVector2Array()
+		wing.append(Vector2(side * 8, 10))
+		wing.append(Vector2(side * 25, -3))
+		wing.append(Vector2(side * 28, -38))
+		wing.append(Vector2(side * 17, -65))
+		wing.append(Vector2(side * 8, -32))
+		draw_colored_polygon(wing, Color(1.0, 0.75, 0.25, 0.22))
+		wing.append(wing[0])
+		draw_polyline(wing, bright, 1.5)
+		for index in 5:
+			var y := -7.0 - index * 9.0
+			draw_line(Vector2(side * 12, y + 11), Vector2(side * 24, y), bright, 2.0)
+	if _dash_remaining > 0.0:
+		var landing := to_local(_dash_landing)
+		draw_line(landing + Vector2(-8, 2), landing + Vector2(8, 2), Color("#72e1de"), 1.5)
+		draw_line(landing + Vector2(-8, -3), landing + Vector2(-8, 2), Color("#72e1de"), 1.0)
+		draw_line(landing + Vector2(8, -3), landing + Vector2(8, 2), Color("#72e1de"), 1.0)
 	if _is_sliding:
 		var texture := anim.sprite_frames.get_frame_texture(anim.animation, anim.frame)
 		for index in range(2, 0, -1):
@@ -241,6 +361,7 @@ func _physics_process(delta: float) -> void:
 	anim.modulate = Color("#ff796b") if _hurt_time > 0.0 else Color.WHITE
 	queue_redraw()
 	signature_cooldown = maxf(0.0, signature_cooldown - delta)
+	_mirror_remaining = maxf(0.0, _mirror_remaining - delta)
 	tag_time = maxf(0.0, tag_time - delta)
 	apply_gravity(delta)
 	handle_input(delta)
@@ -250,7 +371,15 @@ func _physics_process(delta: float) -> void:
 		if _claw_clock <= 0.0:
 			_claw_clock = 0.035
 			Feedback.burst(self, global_position + Vector2(0, -14), Vector2(_dash_direction, 0), "claw")
+	var dash_start := body_shape.global_position
 	move_and_slide()
+	if _dash_remaining > 0.0:
+		_strike_along(dash_start, body_shape.global_position)
+		if _dash_remaining <= delta and _dash_struck:
+			var sound := $CombatFeedback as AudioStreamPlayer2D
+			sound.stream = HURT_SOUND
+			sound.pitch_scale = 0.7
+			sound.play()
 	_dash_remaining = maxf(0.0, _dash_remaining - delta)
 	if is_on_floor() and _air_jump_used:
 		_air_jump_used = false
@@ -275,6 +404,7 @@ func _play_movement(sound: AudioStream) -> void:
 
 func _play_feedback(sound: AudioStream) -> void:
 	$CombatFeedback.stream = sound
+	$CombatFeedback.pitch_scale = 1.0
 	$CombatFeedback.play()
 
 func play_pickup(fused := false) -> void:
@@ -290,7 +420,7 @@ func handle_input(delta: float) -> void:
 	var dir := Input.get_axis("move_left", "move_right")
 
 	if not _is_sliding and _dash_remaining <= 0.0:
-		velocity.x = dir * move_speed
+		velocity.x = dir * move_speed * (MIRROR_SPEED_FACTOR if mirror_active() else 1.0)
 		if dir != 0:
 			gfx.scale.x = -1.0 if dir < 0 else 1.0
 
@@ -309,7 +439,7 @@ func handle_input(delta: float) -> void:
 		_jump_buffer = 0.0
 		_play_movement(AIR_JUMP_SOUND)
 	_coyote = maxf(0.0, _coyote - delta)
-	if _slide_buffer > 0.0 and is_on_floor() and velocity.y >= 0.0 and not is_evading():
+	if _slide_buffer > 0.0 and is_on_floor() and velocity.y >= 0.0 and not is_evading() and not mirror_active():
 		_slide_buffer = 0.0
 		start_slide()
 
@@ -324,6 +454,7 @@ func handle_input(delta: float) -> void:
 		_weapon.visual_offset = barrel - _weapon.position
 		if Input.is_action_just_pressed("signature"):
 			try_signature()
+		shooting = shooting and not mirror_active()
 		_weapon.set_trigger(shooting)
 		if shooting:
 			_weapon.try_fire()
@@ -380,6 +511,8 @@ func set_combat_enabled(enabled: bool) -> void:
 		velocity = Vector2.ZERO
 		_is_sliding = false
 		_dash_remaining = 0.0
+		_mirror_remaining = 0.0
+		_restore_impact_pause()
 		tag_time = 0.0
 		dust.emitting = false
 		_flash_time = 0.0

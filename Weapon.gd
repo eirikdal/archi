@@ -79,10 +79,6 @@ func try_fire() -> void:
 
 	_fire_volley(power, [0.0, -12.0, 12.0] if power in ["Spread", "PermaFrostFan"] else [0.0])
 
-func fire_wing_burst() -> void:
-	if bullet_scene != null:
-		_fire_volley("WingBurst", [0.0, -10.0, 10.0, -20.0, 20.0])
-
 func _fire_volley(kind: String, angles: Array) -> void:
 	var basis_x := (_muzzle.global_transform.x if _muzzle else global_transform.x).normalized()
 	var spawn_pos := (_muzzle.global_position if _muzzle else global_position) + basis_x * spawn_forward_px
@@ -96,7 +92,7 @@ func _fire_volley(kind: String, angles: Array) -> void:
 		bullet.configure_power(kind, volley_hits)
 		bullet.setup(basis_x.rotated(deg_to_rad(angle)), _shooter)
 		bullet.align_launch(to_global(visual_offset) - global_position)
-	var report: AudioStream = SHOT_SOUNDS.get("Spread" if kind == "WingBurst" else kind, SHOT_SOUNDS["Rifle"])
+	var report: AudioStream = SHOT_SOUNDS.get(kind, SHOT_SOUNDS["Rifle"])
 	if _sfx.stream != report:
 		_sfx.stream = report
 	_sfx.pitch_scale = _sound_rng.randf_range(0.94, 1.06)
@@ -114,7 +110,6 @@ func set_power(new_power: String) -> void:
 static func power_color(kind: String) -> Color:
 	match kind:
 		"Spread": return Color("#ffbe65")
-		"WingBurst": return Color("#ffd275")
 		"Freeze": return Color("#8ae9ff")
 		"PermaFrostFan": return Color("#b8fff1")
 		_: return Color("#ffac38")

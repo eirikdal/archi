@@ -25,11 +25,11 @@ Follow the arrows to the right and jump over logs. The green first-aid kit resto
 
 ### Choose when to use Q
 
-Sova's **Wing Burst** fires five shots in a fan. Try catching a drone and its operator in one shot. The pellets share a hit record, so even at point-blank range each target takes one hit.
+Sova's **Mirror Wing** reflects incoming bullets back at their shooters for 1.2 seconds. Face the attack and tap **Q**. Catch a shot in the first quarter second to trigger Crossfire. Switching ends the guard, but bullets already on their way back keep flying.
 
-Rys's **Lynx Dash** gives a short protected burst of movement on the ground or in the air. Jump, dash, then jump again to extend your reach. Solid terrain still blocks the dash.
+Rys's **Lynx Strike** cuts through infantry and drones in one protected dash. Jump, strike, then jump again to extend your reach. Solid terrain still blocks the dash.
 
-Both moves share one six-second cooldown. If you just used Wing Burst, switching to Rys keeps the time remaining.
+Both moves share one six-second cooldown. Watch the bar under the hero names. You can still switch for Crossfire while Q recharges.
 
 ### Listen to the new score
 
@@ -82,11 +82,17 @@ Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press *
 
 ### Fight the tank
 
+Time Mirror Wing just before a shell reaches you to send it back and expose the tank. Raising the wing too early only blocks the shell if the guard is still up. Save Lynx Strike for the drones or dash through the tank while it's exposed.
+
 Stay grounded and release fire during the high sweep. Watch for drones and ground blasts in phase two, then expect faster combinations below 35% health. Save your bursts for exposed armor. Armored hits alone cannot finish a phase.
 
 The dashed line shows where the tank will fire. When it brightens and the pitch rises, press **Space** to jump or **Shift** to slide. The cue follows the shell's expected arrival, so use the same cue up close and at a distance. If you slide through the tank, release the movement keys to turn back toward it automatically. You can press jump or slide up to 0.12 seconds before landing.
 
 A teal ring and chime mark a clean dodge. Fire at the gold tank while **EXPOSED** is visible. The first volley deals 10 damage and the rest deal 7 for the remainder of the 1.55-second opening. Armor reduces each volley to 1 damage outside that window. The tank resists freezing. A hit from a shell costs Sova 25 HP and causes a red flash.
+
+### See the last bus home
+
+Win the full mission to see Petro cross the bridge. Press Enter to skip to the results. Bridge Rematch takes you straight to results after the fight.
 
 ## Check a change
 

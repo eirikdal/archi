@@ -1,8 +1,10 @@
 # Night Guardians · Reboot review
 
+**Milestones 12 and 13** · [The last bus and the two new Q powers](partners.md). Win the full mission to see Petro again. Next, compare reflecting a volley with cutting through the same patrol as Rys. Can you tell when to switch for Crossfire? Use that feedback to tune the powers before building the optional workshop relay in milestone 14.
+
 **The last bus · Opening call.** At the [forest radio](../scenes/ForestRadio.gd), Rys recognizes the driver who evacuated his family. Petro treats seven rescue runs as an ordinary shift. The Guardians promised to answer every call. Now they have to clear the bridge for six families, and Mykola would quite like to tow the tank home.
 
-**Next playtest · Crossfire and 8B.** Try a slide and partner switch against split volleys, then fight through all three tank phases. Is the swap window clear enough to use deliberately under pressure?
+**Crossfire and 8B.** Try a slide and partner switch against split volleys, then fight through all three tank phases.
 
 **Milestone 11 · The last bus.** [The village](../scenes/Village.gd) extends the crossing from 6,100 to 7,450 world pixels. It adds a street encounter, two climbable rooftops and an optional shield guarded by a cat. Built-in ImageGen created the [village atlas](../art/night/hamlet.png) from a gameplay reference with a prompt for six transparent side-view props, including two flat roofs, a cottage, a stranded bus, a shelter and an orange tabby. No external pack was used.
 

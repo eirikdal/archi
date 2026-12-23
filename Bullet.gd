@@ -51,8 +51,6 @@ func _set_visual_offset(offset: Vector2) -> void:
 func configure_power(kind: String, volley_hits: Dictionary) -> void:
 	power = kind
 	_volley_hits = volley_hits
-	if power == "WingBurst":
-		damage = 12
 	if power != "Rifle":
 		$CollisionShape2D/Sprite2D.hide()
 		queue_redraw()
