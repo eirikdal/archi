@@ -3,6 +3,9 @@ class_name PlayerBase
 
 signal hero_changed(hero: String)
 signal air_jump_changed
+signal crossfire
+const TAG_WINDOW := 1.35
+var tag_time := 0.0
 
 ## -- Tweakables -------------------------------------------------------------
 @export var move_speed: float = 140.0
@@ -88,12 +91,30 @@ func switch_hero(hero: String) -> void:
 	var clip := anim.animation
 	var frame := anim.frame
 	var progress := anim.frame_progress
+	var tagging := tag_time > 0.0
+	if tagging:
+		tag_time = 0.0
+		# Leave the outgoing partner in place for the follow-up.
+		var echo := Sprite2D.new()
+		echo.texture = anim.sprite_frames.get_frame_texture(clip, frame)
+		echo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		echo.modulate = Color(0.75, 0.96, 1.0, 0.85)
+		get_tree().current_scene.add_child(echo)
+		echo.global_transform = anim.global_transform
+		echo.z_index = 2
+		var fade := echo.create_tween().set_parallel()
+		fade.tween_property(echo, "position:x", echo.position.x - gfx.scale.x * 32.0, 0.4)
+		fade.tween_property(echo, "modulate:a", 0.0, 0.48)
+		fade.chain().tween_callback(echo.queue_free)
 	hero_id = hero
 	anim.sprite_frames = _rys_frames if hero == "Rys" else _sova_frames
 	_play(clip)
 	anim.set_frame_and_progress(frame, progress)
 	_weapon.fire_rate = rys_fire_rate if hero == "Rys" else _sova_fire_rate
 	hero_changed.emit(hero_id)
+	if tagging:
+		_play_feedback(FUSION_SOUND)
+		crossfire.emit()
 
 func air_jump_available() -> bool:
 	return not _air_jump_used
@@ -105,6 +126,7 @@ func _input(event: InputEvent) -> void:
 		switch_hero("Rys")
 
 func _on_hurt(_amount: int) -> void:
+	tag_time = 0.0
 	_hurt_time = 0.24
 	if _amount >= 19:
 		_kick_camera()
@@ -162,6 +184,8 @@ func _kick_camera() -> void:
 	_camera_kick.tween_property(camera, "offset", Vector2.ZERO, 0.16)
 
 func celebrate_dodge() -> void:
+	if _combat_enabled:
+		tag_time = TAG_WINDOW
 	_dodge_time = 0.34
 	queue_redraw()
 
@@ -217,6 +241,7 @@ func _physics_process(delta: float) -> void:
 	anim.modulate = Color("#ff796b") if _hurt_time > 0.0 else Color.WHITE
 	queue_redraw()
 	signature_cooldown = maxf(0.0, signature_cooldown - delta)
+	tag_time = maxf(0.0, tag_time - delta)
 	apply_gravity(delta)
 	handle_input(delta)
 	if _dash_remaining > 0.0:
@@ -355,6 +380,7 @@ func set_combat_enabled(enabled: bool) -> void:
 		velocity = Vector2.ZERO
 		_is_sliding = false
 		_dash_remaining = 0.0
+		tag_time = 0.0
 		dust.emitting = false
 		_flash_time = 0.0
 		_dodge_time = 0.0

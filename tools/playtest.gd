@@ -139,6 +139,7 @@ func _run() -> void:
 		await _audit_modules()
 		await _audit_heroes()
 		await _audit_signatures()
+		await _audit_crossfire()
 		await _audit_high_routes()
 		await _audit_fight()
 	unload_current_scene()
@@ -357,13 +358,19 @@ func _audit_crossing() -> void:
 		# Hold our ground at a gunner. Jump incoming shots and fire through recovery.
 		var hold := false
 		var evade := false
+		var split := false
 		for child in game.crossing.get_children():
 			if child is Infantry and child.role == "heavy":
 				var distance: float = child.position.x - player.position.x
 				hold = hold or (distance > 0.0 and distance < 155.0)
+				split = split or (child.split_burst and distance > 0.0 and distance < 210.0)
 			if child is Tracer:
 				var gap: float = (player.position.x - child.position.x) * child.direction.x
-				evade = evade or (gap > 0.0 and gap < 55.0)
+				evade = evade or (not child.overhead and gap > 0.0 and gap < 55.0)
+		if split and player.tag_time > 0 and player.hero_id == "Sova":
+			await _send_key(KEY_2)
+		elif player.hero_id == "Rys" and not split:
+			await _send_key(KEY_1)
 		if hold:
 			Input.action_release("move_right")
 		else:
@@ -374,7 +381,9 @@ func _audit_crossing() -> void:
 				func(node): return node is Bullet and node.power == "Spread")
 			spread_volley_seen = spread_volley_seen or spread_pellets.size() >= 3
 		var log_ahead: bool = next_log < game.crossing.LOGS.size() and player.position.x >= game.crossing.LOGS[next_log] - 48.0
-		if player.is_on_floor() and (log_ahead or evade):
+		if player.is_on_floor() and not player._is_sliding and split and evade and not log_ahead:
+			await _send_key(KEY_SHIFT)
+		elif player.is_on_floor() and (log_ahead or evade):
 			Input.action_press("jump")
 			await physics_frame
 			elapsed += 1
@@ -602,8 +611,8 @@ func _audit_heroes() -> void:
 	_check(game.duel_started and game.player.hero_id == "Rys" and game.player.air_jump_available()
 		and game.player._weapon.power == "PermaFrostFan", "Bridge rematch keeps Rys and fusion with a fresh jump")
 	_check_fresh_round("Rys rematch")
-	await _finish_round(true, true)
-	_check(game.player.hero_id == "Rys" and game.title.text == "Victory", "Rys can win a natural duel with timed jump and held fire")
+	await _finish_round(true, true, false)
+	_check(game.player.hero_id == "Rys" and game.title.text == "Victory", "Rys can win solo by reading each pattern")
 	await _send_key(KEY_1)
 	_check(game.player.hero_id == "Rys", "The victorious round locks further hero swapping")
 	await _send_key(KEY_R)
@@ -678,6 +687,45 @@ func _audit_signatures() -> void:
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 	_check(get_nodes_in_group("combat_feedback").is_empty(), "Leaving the mission clears combat effects")
+
+
+func _audit_crossfire() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	var gunner: Infantry
+	for child in game.crossing.get_children():
+		if child is Infantry and child.split_burst:
+			gunner = child
+			break
+	_check(gunner != null, "Late squads cover both jump and ground lanes")
+	if gunner == null:
+		return
+	p.position.x = gunner.position.x - 143.0
+	for child in game.crossing.get_children():
+		if child is Infantry and child != gunner:
+			child.queue_free()
+	await _frames(34)
+	await _send_key(KEY_SHIFT)
+	await _frames(9)
+	_check(p.tag_time > 0.0 and game._tag_hint.visible, "Sliding through a burst offers a timed partner attack")
+	await _send_key(KEY_2)
+	_check(gunner.frost_remaining > 1.0 and p.tag_time == 0.0 and game.crossing.get_children().all(func(n): return not n is Tracer),
+		"Tagging Rys freezes armored infantry and clears tracers")
+	var prior := gunner._hp
+	await _send_key(KEY_1)
+	_check(gunner._hp == prior, "Repeated switching cannot reuse a dodge")
+	await _send_key(KEY_2)
+	p.celebrate_dodge()
+	await _send_key(KEY_1)
+	_check(gunner._hp == prior - 18, "Tagging Sova pierces frontal armor")
+	p.celebrate_dodge()
+	await _frames(85)
+	_check(p.tag_time == 0.0 and not game._tag_hint.visible, "An unused tag expires")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
 
 
 func _audit_high_routes() -> void:
@@ -1021,7 +1069,7 @@ func _audit_fight() -> void:
 				"Result Menu button returns to menu")
 
 
-func _finish_round(win: bool, shooting: bool) -> bool:
+func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	var player := current_scene.get_node("Player") as CharacterBody2D
 	var hp := player.get_node("Health") as Health
 	var boss := current_scene.get_node("SteamTankBoss") as SteamTankBoss
@@ -1039,17 +1087,30 @@ func _finish_round(win: bool, shooting: bool) -> bool:
 	var armored_hp := boss_hp.current
 	var entry_hp := hp.current
 	var boss_height := 0.0
+	var patterns := {}
 	for tick in 2400:
 		await physics_frame
 		if tick > 20 and is_instance_valid(boss) and boss._state != "dead":
 			boss_height = maxf(boss_height, 11.0 - boss.position.y)
 		if win and is_instance_valid(boss):
-			if boss._state in ["windup", "flight"] and boss._urgent and not jumped:
+			patterns[boss._attack] = true
+			if boss._state == "drone":
+				if player.tag_time > 0.0 and allow_tag:
+					await _send_key(KEY_2 if player.hero_id == "Sova" else KEY_1)
+				elif is_instance_valid(boss._drone) and boss._drone.state == "windup" and boss._drone._timer < 0.12 and player.is_on_floor():
+					await _send_key(KEY_SPACE)
+			if boss._attack == "sweep" and boss._state in ["windup", "sweep"]:
+				Input.action_release("shoot")
+			elif shooting and not Input.is_action_pressed("shoot"):
+				Input.action_press("shoot")
+			if boss._attack in ["cannon", "explosive"] and boss._state in ["windup", "flight"] and boss._urgent and not jumped:
 				jumped = true
-				await _frames(9)
+				await _frames(9 if boss._attack == "cannon" else 1)
 				await _send_key(KEY_SPACE)
 			if boss._state == "counter" and previous_state != "counter":
 				clean_dodges += 1
+				jumped = false
+			if boss._state == "idle":
 				jumped = false
 			previous_state = boss._state
 		var title := _result_title()
@@ -1059,7 +1120,8 @@ func _finish_round(win: bool, shooting: bool) -> bool:
 	if shooting:
 		_check(boss_height < 0.75, "Tank stays on the bridge during volleys (rise %.2f px)" % boss_height)
 	if win:
-		_check(clean_dodges > 0 and hp.current == entry_hp, "Timed jump opens counterattack without further damage")
+		_check(clean_dodges > 0 and hp.current == entry_hp, "Reading each pattern opens counterattacks without further damage")
+		_check(patterns.size() == 4, "Victory encounters cannon, sweep, drone and explosive attacks")
 	elif shooting:
 		_check(boss_hp.current > 0 and boss_hp.current < armored_hp, "Holding fire from spawn loses against the armor")
 	var result := _result_title()

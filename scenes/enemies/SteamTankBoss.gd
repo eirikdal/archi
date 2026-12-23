@@ -11,7 +11,14 @@ class_name SteamTankBoss
 @export var hit_reload_time: float = 1.0
 @export var armored_damage: int = 1
 @export var counter_damage: int = 7
+@export var counter_damage_limit := 24
+@export var armor_chip_limit := 3
+@export var sweep_damage := 13
+@export var blast_damage := 20
+@export var relay_damage := 12
 @export var projectile_scene: PackedScene
+const DRONE := preload("res://scenes/enemies/ForestDrone.gd")
+const BLAST_RADIUS := 43.0
 const VISUAL_MUZZLE := Vector2(680, -2)
 const VISUAL_HULL_OFFSET := Vector2(98, 22)
 const VISUAL_RECOIL := 26.0
@@ -34,9 +41,23 @@ var _first_counter_hit := false
 var _active_shell: TankShell
 var _dodge_sound: AudioStreamPlayer
 var _warning_sound: AudioStreamPlayer
+var _sweep_sound: AudioStreamPlayer
 var _player: PlayerBase
 var _visual_clock := 0.0
 var _recoil := 0.0
+var _phase := 1
+var _pattern_index := 0
+var _attack := "cannon"
+var _counter_spent := 0
+var _armor_spent := 0
+var _attack_hit := false
+var _active_evasion := false
+var _sweep_tick := 0.0
+var _support: Node2D
+var _drone: StaticBody2D
+var _support_health := 0
+var _support_shield := false
+var _support_evaded := false
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var muzzle: Marker2D = $Muzzle
@@ -107,6 +128,12 @@ func _ready() -> void:
 	_warning_sound.volume_db = 0.0
 	add_child(_warning_sound)
 	_warning_sound.stream = preload("res://art/effects/ng_lock.wav")
+	_sweep_sound = AudioStreamPlayer.new()
+	_sweep_sound.stream = preload("res://art/effects/ng_hostile.wav")
+	_sweep_sound.bus = &"Effects"
+	_sweep_sound.volume_db = -3.0
+	_sweep_sound.pitch_scale = 0.8
+	add_child(_sweep_sound)
 	_dodge_sound = AudioStreamPlayer.new()
 	_dodge_sound.bus = &"Effects"
 	_dodge_sound.volume_db = -2.0
@@ -135,13 +162,24 @@ func _physics_process(delta: float) -> void:
 				sprite.modulate = Color.WHITE
 				_remaining = reload_time
 			else:
-				_begin_windup()
+				_begin_attack()
 	elif _state == "windup":
-		_check_urgent(_shot_origin, _remaining, TankShell.DEFAULT_SPEED)
+		if _attack == "cannon":
+			_check_urgent(_shot_origin, _remaining, TankShell.DEFAULT_SPEED)
+		elif _remaining <= 0.28 and not _urgent:
+			_urgent = true
+			_warning_sound.pitch_scale = 1.5
+			_warning_sound.play()
 		if _remaining <= 0.0:
-			_spawn_shell()
+			_release_attack()
 	elif _state == "flight" and is_instance_valid(_active_shell):
 		_check_urgent(_active_shell.global_position, 0.0, _active_shell.speed)
+	elif _state == "sweep":
+		_update_sweep()
+	elif _state == "drone":
+		_update_drone()
+	elif _state == "blast" and _remaining <= 0.0:
+		_resolve_attack(_attack_hit, not _attack_hit)
 	_update_visual()
 	queue_redraw()
 
@@ -154,6 +192,19 @@ func _check_urgent(origin: Vector2, delay: float, speed: float) -> void:
 		_urgent = true
 		_warning_sound.pitch_scale = 1.5
 		_warning_sound.play()
+
+func _begin_attack() -> void:
+	var next_phase := 3 if health.current <= max_hp * 0.35 else (2 if health.current <= max_hp * 0.70 else 1)
+	if next_phase != _phase:
+		_phase = next_phase
+		_pattern_index = 0
+	var pattern := ["cannon", "sweep"] if _phase == 1 else (["drone", "explosive"] if _phase == 2 else ["sweep", "explosive", "drone"])
+	_attack = pattern[_pattern_index % pattern.size()]
+	if _pattern_index > 0 or next_phase != 1:
+		_armor_spent = 0
+	_pattern_index += 1
+	_begin_windup()
+
 
 func _begin_windup() -> void:
 	if not is_instance_valid(_player):
@@ -170,8 +221,102 @@ func _begin_windup() -> void:
 	_shot_dir = (target - _shot_origin).normalized()
 	if _shot_dir.is_zero_approx() or signf(_shot_dir.x) != side:
 		_shot_dir = Vector2(side, 0.0)
+	if _attack != "cannon":
+		_remaining = 1.0 if _phase < 3 else 0.85
+		if _attack == "explosive":
+			_shot_target.y = global_position.y + 18.0
 	_warning_sound.pitch_scale = 1.0
 	_warning_sound.play()
+
+
+func _release_attack() -> void:
+	_attack_hit = false
+	_active_evasion = false
+	match _attack:
+		"cannon":
+			_spawn_shell()
+		"sweep":
+			_state = "sweep"
+			_remaining = 0.64
+			_sweep_tick = 0.64
+		"explosive":
+			_state = "blast"
+			_remaining = 0.32
+			spawn_explosion_at(_shot_target)
+			if not _player.is_evading() and _player.global_position.distance_to(_shot_target) <= BLAST_RADIUS:
+				_attack_hit = _player.health.apply_damage(blast_damage)
+		"drone":
+			_start_drone()
+
+
+func _update_sweep() -> void:
+	if _remaining <= _sweep_tick:
+		_sweep_sound.play()
+		_sweep_tick -= 0.13
+	if _player.is_evading():
+		_active_evasion = true
+	elif not _attack_hit and absf(_player.global_position.x - global_position.x) < 350.0:
+		if not _player.is_on_floor() or Input.is_action_pressed("shoot"):
+			_attack_hit = true
+			_player.health.apply_damage(sweep_damage)
+	if _remaining <= 0.0:
+		_resolve_attack(_attack_hit, _active_evasion)
+
+
+func _start_drone() -> void:
+	_state = "drone"
+	_remaining = 3.4
+	_support_health = _player.health.current
+	_support_shield = _player.health.shielded
+	_support_evaded = false
+	_support = Node2D.new()
+	_support.name = "TankSupport"
+	get_tree().current_scene.add_child(_support)
+	var drone := DRONE.new()
+	_drone = drone
+	drone.player = _player
+	var side := signf(global_position.x - _player.global_position.x)
+	if side == 0.0:
+		side = 1.0
+	drone.position = Vector2(_player.global_position.x + side * 110.0, -5.0)
+	_support.add_child(drone)
+
+
+func _update_drone() -> void:
+	if _player.tag_time > 0.0:
+		_support_evaded = true
+	var destroyed := not is_instance_valid(_drone)
+	if destroyed or _remaining <= 0.0:
+		var hit := _player.health.current < _support_health or (_support_shield and not _player.health.shielded)
+		hit = hit or not (destroyed or _support_evaded)
+		_clear_support()
+		_resolve_attack(hit, false)
+
+
+func _clear_support() -> void:
+	if is_instance_valid(_support):
+		_support.process_mode = Node.PROCESS_MODE_DISABLED
+		_support.queue_free()
+	_support = null
+	_drone = null
+
+
+func _cancel_attack() -> void:
+	_clear_support()
+	_warning_sound.stop()
+	_sweep_sound.stop()
+	if is_instance_valid(_active_shell):
+		_active_shell.queue_free()
+	_active_shell = null
+
+
+func relay_strike() -> void:
+	if not health.damage_enabled or _state in ["dead", "stopped"]:
+		return
+	_cancel_attack()
+	if _state != "counter":
+		_open_counter(false)
+	_damage_tank(relay_damage, true)
 
 
 func _update_visual() -> void:
@@ -185,7 +330,7 @@ func _update_visual() -> void:
 			charge = 0.5 + 0.5 * sin(_visual_clock * (32.0 if _urgent else 12.0))
 		mat.set_shader_parameter("charge", charge)
 		mat.set_shader_parameter("recoil", recoil)
-		mat.set_shader_parameter("exposed", 1.0 if _state == "counter" else 0.0)
+		mat.set_shader_parameter("exposed", 1.0 if _state == "counter" and not impact_armored() else 0.0)
 
 
 func _draw_exhaust(unit: float) -> void:
@@ -202,7 +347,9 @@ func _draw() -> void:
 	var unit := global_scale.abs().x
 	var font := ThemeDB.fallback_font
 	_draw_exhaust(unit)
-	if _state == "windup" or _state == "flight":
+	if _attack != "cannon" and _state in ["windup", "sweep", "drone", "blast"]:
+		_draw_support_cue(font, unit)
+	elif _state == "windup" or _state == "flight":
 		var side := -1.0 if sprite.flip_h else 1.0
 		var barrel := Vector2(side * (VISUAL_MUZZLE.x - VISUAL_RECOIL * _recoil / 0.2), VISUAL_MUZZLE.y)
 		# End the warning at the locked point. Once fired, only mark the
@@ -235,12 +382,37 @@ func _draw() -> void:
 		draw_rect(Rect2(-24, -40, 48.0 * clampf(1.0 - _remaining / windup_time, 0.0, 1.0), 3), color)
 	elif _state == "counter":
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
-		_draw_cue(font, "EXPOSED  •  FIRE", Color("#ffdf82"))
+		var exhausted := _counter_spent >= counter_damage_limit or health.current <= _phase_floor()
+		_draw_cue(font, "ARMOR RESET" if exhausted else "EXPOSED  •  FIRE", Color("#a5b8d3") if exhausted else Color("#ffdf82"))
 		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
 		draw_rect(Rect2(-24, -40, 48.0 * _remaining / counter_time, 3), Color("#ffdf82"))
 	elif (_state == "idle" or _state == "flight") and _armor_notice > 0.0:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
 		_draw_cue(font, "ARMORED", Color("#a5b8d3"))
+
+
+func _draw_support_cue(font: Font, unit: float) -> void:
+	var color := Color("#ffe29b") if _urgent else Color("#f69e5f")
+	var cue := ""
+	match _attack:
+		"sweep":
+			cue = "HIGH BURST  •  STAY LOW / RELEASE X"
+			var y := to_local(Vector2(0, 12.0)).y
+			draw_rect(Rect2(-350.0 / unit, y - 65.0 / unit, 700.0 / unit, 65.0 / unit), Color(1, 0.34, 0.14, 0.12))
+			for x in range(-340, 340, 20):
+				draw_line(Vector2(x / unit, y), Vector2((x + 12) / unit, y), color, 2.0 / unit)
+			if _state == "sweep":
+				for index in 6:
+					var x := fposmod(_visual_clock * 450.0 + index * 122.0, 700.0) - 350.0
+					draw_line(Vector2(x / unit, y), Vector2((x + 25.0) / unit, y), Color("#fff1af"), 3.0 / unit)
+		"explosive":
+			cue = "BLAST  •  MOVE / JUMP"
+			draw_arc(to_local(_shot_target), BLAST_RADIUS / unit, 0, TAU, 40, color, 2.0 / unit)
+			draw_circle(to_local(_shot_target), BLAST_RADIUS / unit, Color(1, 0.29, 0.15, 0.15))
+		"drone":
+			cue = "DRONE  •  SHOOT OR EVADE"
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
+	_draw_cue(font, cue, color)
 
 
 func _draw_cue(font: Font, message: String, color: Color) -> void:
@@ -267,25 +439,59 @@ func _spawn_shell() -> void:
 
 
 func _on_shell_resolved(hit_player: bool) -> void:
-	if _state != "flight":
+	if _state == "flight":
+		_resolve_attack(hit_player, not hit_player)
+
+
+func _resolve_attack(hit_player: bool, active_dodge: bool) -> void:
+	if _state in ["dead", "stopped"]:
 		return
-	_state = "idle" if hit_player else "counter"
-	_remaining = hit_reload_time if hit_player else counter_time
-	if not hit_player:
-		_first_counter_hit = true
-		sprite.modulate = Color("#ffd275")
-		_dodge_sound.play()
-		_player.celebrate_dodge()
+	if hit_player:
+		_state = "idle"
+		_remaining = hit_reload_time
+	else:
+		_open_counter(active_dodge)
 	queue_redraw()
 
 
+func _open_counter(active_dodge: bool) -> void:
+	_state = "counter"
+	_remaining = counter_time
+	_counter_spent = 0
+	_first_counter_hit = true
+	sprite.modulate = Color("#ffd275")
+	_dodge_sound.play()
+	if active_dodge:
+		_player.celebrate_dodge()
+
+
 func impact_armored() -> bool:
-	return _state != "counter" and health.damage_enabled
+	return (_state != "counter" or _counter_spent >= counter_damage_limit or health.current <= _phase_floor()) and health.damage_enabled
 
 func apply_damage(amount: int) -> bool:
 	if not health or amount <= 0:
 		return false
-	return health.apply_damage((opening_damage if _first_counter_hit else counter_damage) if _state == "counter" else mini(amount, armored_damage))
+	return _damage_tank((opening_damage if _first_counter_hit else counter_damage) if _state == "counter" else mini(amount, armored_damage), _state == "counter")
+
+
+func _phase_floor() -> int:
+	return roundi(max_hp * (0.70 if _phase == 1 else (0.35 if _phase == 2 else 0.0)))
+
+
+func _damage_tank(amount: int, exposed: bool) -> bool:
+	var budget := counter_damage_limit - _counter_spent if exposed else armor_chip_limit - _armor_spent
+	var damage := mini(amount, mini(budget, health.current - _phase_floor() - (0 if exposed else 1)))
+	if damage <= 0:
+		return false
+	if exposed:
+		_counter_spent += damage
+	else:
+		_armor_spent += damage
+	var applied := health.apply_damage(damage)
+	if _state == "counter" and impact_armored():
+		sprite.modulate = Color.WHITE
+		_player.tag_time = 0.0
+	return applied
 
 # --- Effects driven by Health signals ---
 func _on_health_damaged(_amount: int) -> void:
@@ -345,7 +551,9 @@ func stop_combat() -> void:
 	if _state == "dead":
 		return
 	_state = "stopped"
+	_cancel_attack()
 	_warning_sound.stop()
+	_sweep_sound.stop()
 	_dodge_sound.stop()
 	sprite.modulate = Color.WHITE
 	queue_redraw()
@@ -363,7 +571,9 @@ func _die() -> void:
 		return
 	# stop combat/ai
 	_state = "dead"
+	_cancel_attack()
 	_warning_sound.stop()
+	_sweep_sound.stop()
 	_dodge_sound.stop()
 	sprite.modulate = Color.WHITE
 	queue_redraw()

@@ -13,6 +13,7 @@ const WALK_RATE := 8.0
 
 var player: PlayerBase
 var role := "rifle"
+var split_burst := false
 var state := "idle"
 var _timer := 0.0
 var _burst_left := 0
@@ -176,6 +177,10 @@ func _fire() -> void:
 	shot.position = position + Vector2(_facing * (22.0 if role == "heavy" else 15.0), -13.0)
 	shot.direction = Vector2(_facing, 0.0)
 	shot.visual_offset_y = -11.0 if role == "heavy" else -9.0
+	if split_burst and _burst_left in [4, 3]:
+		shot.position.y = position.y - 55.0
+		shot.visual_offset_y = 31.0
+		shot.overhead = true
 	shot.damage = 14 if role == "heavy" else 12
 	shot.speed = 435.0 if role == "heavy" else 385.0
 	get_parent().add_child(shot)
@@ -200,10 +205,10 @@ func freeze() -> void:
 	frost_remaining = 0.9
 	queue_redraw()
 
-func apply_damage(amount: int) -> bool:
+func apply_damage(amount: int, pierce := false) -> bool:
 	if _hp <= 0:
 		return false
-	if _armored():
+	if not pierce and _armored():
 		Feedback.burst(self, global_position + Vector2(_facing * 10, -18), Vector2(-_facing, 0), "armor")
 		_guard_flash = 0.14
 		queue_redraw()
@@ -249,6 +254,8 @@ func _draw() -> void:
 			if role != "operator":
 				for offset in range(16, 240, 12):
 					draw_line(Vector2(-offset, lane), Vector2(-offset - 6, lane), Color("#ffa05d"), 1.0)
+					if split_burst:
+						draw_line(Vector2(-offset, -55), Vector2(-offset - 6, -55), Color("#ff7752"), 1.5)
 			else:
 				draw_line(Vector2(-4,-43), Vector2(-16,-55), Color("#ffd36d"), 2.0)
 				draw_line(Vector2(-16,-55), Vector2(-11,-54), Color("#ffd36d"), 2.0)

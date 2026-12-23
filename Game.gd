@@ -37,6 +37,7 @@ var _sova_hint: Label
 var _rys_hint: Label
 var _shield_hint: Label
 var _signature_hint: Label
+var _tag_hint: Label
 
 
 func _ready() -> void:
@@ -61,6 +62,7 @@ func _ready() -> void:
 	crossing.player = player
 	add_child(crossing)
 	_create_mission_hud()
+	player.crossfire.connect(_crossfire)
 	player._weapon.power_changed.connect(_on_power_changed)
 	_on_power_changed(player._weapon.power)
 	if not _pending_rematch_power.is_empty():
@@ -158,6 +160,13 @@ func _create_mission_hud() -> void:
 	_shield_hint.position = Vector2(24, 166)
 	layer.add_child(_shield_hint)
 	_shield_hint.hide()
+	_tag_hint = Label.new()
+	_tag_hint.position = Vector2(20, 194)
+	_tag_hint.add_theme_font_size_override("font_size", 18)
+	_tag_hint.add_theme_color_override("font_shadow_color", Color("#091021"))
+	_tag_hint.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(_tag_hint)
+	_tag_hint.hide()
 	player_health.shield_changed.connect(func(): _shield_hint.visible = player_health.shielded)
 
 func _update_hero_hud() -> void:
@@ -188,6 +197,7 @@ func _begin_duel() -> void:
 	if duel_started or _round_state != RoundState.ACTIVE:
 		return
 	duel_started = true
+	player.tag_time = 0.0
 	_change_score(BRIDGE_SCORE, _bridge_phrase * 8.0 * 4.0 * 60.0 / 144.0)
 	_bridge_phrase = (_bridge_phrase + 1) % 3
 	crossing.finish()
@@ -200,6 +210,7 @@ func _begin_duel() -> void:
 	_mission_progress.hide()
 
 func _stop_combat() -> void:
+	_tag_hint.hide()
 	_change_score(WIN_SCORE if _round_state == RoundState.TANK_FALLING else LOSS_SCORE)
 	crossing.stop()
 	_mission_label.hide()
@@ -267,9 +278,63 @@ func _show_result(won: bool) -> void:
 	_enable_result_input_if_released()
 
 
+func _crossfire() -> void:
+	var ice := player.hero_id == "Rys"
+	var color := Color("#72f7ff") if ice else Color("#ffce64")
+	var origin := player.global_position + Vector2(0, -16)
+	var targets: Array[Node2D] = []
+	var arena: Node = get_node_or_null("TankSupport") if duel_started else crossing
+	for unit in (arena.get_children() if arena else []):
+		if not (unit is ForestCrossing.ScoutScript or unit is ForestCrossing.DroneScript or unit is ForestCrossing.ShotScript):
+			continue
+		if unit.is_queued_for_deletion() or origin.distance_to(unit.global_position) > 225.0:
+			continue
+		if unit is ForestCrossing.ShotScript:
+			if ice:
+				unit.set_physics_process(false)
+				unit.queue_free()
+		elif unit.collision_layer != 0:
+			targets.append(unit)
+	targets.sort_custom(func(a, b): return origin.distance_squared_to(a.position) < origin.distance_squared_to(b.position))
+	for index in mini(targets.size(), 6 if ice else 2):
+		var enemy := targets[index]
+		var infantry := enemy is ForestCrossing.ScoutScript
+		_tag_line(origin, enemy.global_position - Vector2(0, 15 if infantry else 0), color)
+		if ice:
+			enemy.frost_remaining = 1.6
+		elif infantry:
+			enemy.apply_damage(18, true)
+		else:
+			enemy.apply_damage(18)
+	if duel_started and is_instance_valid(tank):
+		_tag_line(origin, tank.global_position, color)
+		tank.relay_strike()
+	player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")
+
+func _tag_line(start: Vector2, end: Vector2, color: Color) -> void:
+	var streak := Line2D.new()
+	streak.points = PackedVector2Array([start, end])
+	streak.default_color = color
+	streak.width = 3
+	streak.z_index = 5
+	add_child(streak)
+	var fade := streak.create_tween()
+	fade.tween_property(streak, "width", 0.0, 0.22)
+	fade.tween_callback(streak.queue_free)
+
 func _process(_delta: float) -> void:
 	if _round_state == RoundState.ACTIVE:
 		_update_signature_hud()
+		if duel_started and is_instance_valid(tank):
+			_mission_label.text = "BATTLE TANK   •   Phase %d / 3" % tank._phase
+		_tag_hint.visible = player.tag_time > 0.0
+		if _tag_hint.visible:
+			var ice := player.hero_id == "Sova"
+			var action := "2  Freeze" if ice else "1  Pierce"
+			if duel_started:
+				action = "2  Strike" if ice else "1  Strike"
+			_tag_hint.text = "CROSSFIRE   %s   %.1fs" % [action, player.tag_time]
+			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
 	if _round_state == RoundState.ACTIVE and not duel_started:
 		var distance := player.global_position.x
 		if distance >= ForestCrossing.BRIDGE_X:

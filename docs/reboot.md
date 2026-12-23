@@ -1,8 +1,10 @@
 # Night Guardians · Reboot review
 
+**Next playtest · Crossfire and 8B.** Try a slide and partner switch against split volleys, then fight through all three tank phases. Is the swap window clear enough to use deliberately under pressure?
+
 **Milestone 11 · The last bus.** [The village](../scenes/Village.gd) extends the crossing from 6,100 to 7,450 world pixels. It adds a street encounter, two climbable rooftops and an optional shield guarded by a cat. Built-in ImageGen created the [village atlas](../art/night/hamlet.png) from a gameplay reference with a prompt for six transparent side-view props, including two flat roofs, a cottage, a stranded bus, a shelter and an orange tabby. No external pack was used.
 
-**Milestones 9 and 10 · Combat and signature playtest.** Compare blocked shots with direct hits, then try the [two signature moves](../README.md#choose-when-to-use-q). Both share one cooldown across hero switches. The proposed 8B boss redesign remains deferred.
+**Milestones 9 and 10 · Combat and signature playtest.** Compare blocked shots with direct hits, then try the [two signature moves](../README.md#choose-when-to-use-q). Both share one cooldown across hero switches.
 
 **Audio playtest before 8B.** Keep Oak Forest in the menu. Compare the rifle and the fused weapon, then listen for the two tank signals under fire. Can you time the dodge by ear? The four new stereo WAVs in `art/music` are original synthesized compositions for this project. The 21 `ng_*.wav` effects in `art/effects` were synthesized from layered noise, percussion, pitched transients and oscillators. No third-party samples were used for these additions.
 
@@ -78,7 +80,7 @@ Each row is a playable review point. Finish one and let the result guide the nex
 | **6 · Switch heroes** | Trade Sova's firing speed for Rys's second jump during a run. Carry the same weapon through the switch. | Players can name a moment where they wanted to switch and see when the air jump is ready again. |
 | **7 · Choose a route** | Use Rys to reach two elevated forest paths, clear the upper scouts and collect a shield. Keep the ground trail playable all the way to the bridge. | Players spot the climb in time and can decide whether the reward is worth leaving the trail. |
 | **8A · Infantry and drones** | Mix bursts, charges, low drone passes and armored gunners. Keep the high routes and the bridge fight intact. | Holding fire and jumping only logs loses. Reacting to fire and attacking during recovery can win the whole mission. |
-| **8B · Tank overhaul · Proposed** | Use the infantry playtest to decide how much pressure to add to the bridge. Try distinct boss phases and drone support. | The fight stays readable even when the player arrives with low health. |
+| **8B · Tank overhaul · Implemented** | The tank adds drone support and ground blasts, then accelerates its attack rotation. | The fight stays readable even when the player arrives with low health. |
 | **9 · Combat feedback** | Distinguish blocked shots, hits, evasions and enemy defeats in motion. | Players can tell when firing pays off and when to avoid a burst. |
 | **10 · Hero signatures** | Spend the shared Q charge on Sova's Wing Burst or Rys's Lynx Dash. | Players find a use for each move without bypassing armor or terrain. |
 

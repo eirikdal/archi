@@ -74,7 +74,13 @@ Walk through a capsule to equip it or jump over it to skip it. The current weapo
 
 **Bridge Rematch** starts a fresh duel with full health, the selected hero and the equipped weapon. **Retry Mission** returns you to the forest as Sova with the rifle and restores both pickups.
 
+### Trigger Crossfire
+
+Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press **1** to bring in Sova for a piercing shot or **2** to bring in Rys to freeze nearby enemies and clear tracers. Taking damage closes the window. When heavy gunners split their fire across two heights, try sliding into a swap.
+
 ### Fight the tank
+
+Stay grounded and release fire during the high sweep. Watch for drones and ground blasts in phase two, then expect faster combinations below 35% health. Save your bursts for exposed armor. Armored hits alone cannot finish a phase.
 
 The dashed line shows where the tank will fire. When it brightens and the pitch rises, press **Space** to jump or **Shift** to slide. The cue follows the shell's expected arrival, so use the same cue up close and at a distance. If you slide through the tank, release the movement keys to turn back toward it automatically. You can press jump or slide up to 0.12 seconds before landing.
 

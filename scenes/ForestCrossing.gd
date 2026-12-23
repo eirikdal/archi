@@ -74,6 +74,7 @@ func _ready() -> void:
 		var scout := ScoutScript.new()
 		scout.position = Vector2(x, 35)
 		scout.role = SCOUTS[x]
+		scout.split_burst = scout.role == "heavy" and x > FREEZE_X
 		scout.player = player
 		scout.z_index = 2
 		scout.defeated.connect(_on_scout_defeated)
@@ -165,6 +166,8 @@ func combat_instruction() -> String:
 		match child.role:
 			"heavy":
 				hint = "Gunner open  •  Fire!" if child.state == "recover" else "Gunner  •  Fire on teal"
+				if child.split_burst and child.state != "recover":
+					hint = "Two lanes  •  Slide, then swap"
 			"assault": hint = "Rush  •  Jump or slide"
 			"operator": hint = "Stop the drone operator"
 			_: hint = "Rifle burst  •  Jump or slide"
