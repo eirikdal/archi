@@ -1,6 +1,7 @@
 extends Node2D
 ## Finite authored forest approach; the existing bridge continues past the trail.
 
+const Supplies := preload("res://scenes/FieldSupplies.gd")
 const TRAIL := preload("res://art/night/woodland.png")
 const VILLAGE_X := 6100.0
 const BRIDGE_X := 7450.0
@@ -51,8 +52,11 @@ var healed_amount := 0
 func _ready() -> void:
 	z_index = -1
 	_aid.position = Vector2(PICKUP_X, 19)
-	_aid.draw.connect(_draw_first_aid)
+	_aid.add_child(Supplies.new(Supplies.AID, Rect2(-9, -1, 18, 17)))
 	add_child(_aid)
+	for route in HIGH_ROUTES:
+		var entry: Vector2 = route[0]
+		add_child(Supplies.new(Supplies.SIGN, Rect2(entry.x - 87, -5, 24, 25)))
 	_add_module("Spread", SPREAD_X)
 	_add_module("Freeze", FREEZE_X)
 	# Keep the finite trail behind the start marker, with room to turn around.
@@ -112,7 +116,7 @@ func _add_shield(location: Vector2) -> void:
 	var pickup := Node2D.new()
 	pickup.position = location
 	pickup.z_index = 3
-	pickup.draw.connect(_draw_shield.bind(pickup))
+	pickup.add_child(Supplies.new(Supplies.SHIELD, Rect2(-7, -4, 14, 20)))
 	add_child(pickup)
 	shield_pickups.append(pickup)
 
@@ -128,15 +132,6 @@ func _add_platform(surface: Vector2) -> void:
 	collision.one_way_collision_margin = 2.0
 	body.add_child(collision)
 	add_child(body)
-
-func _draw_shield(pickup: Node2D) -> void:
-	var points := PackedVector2Array([Vector2(-11, -10), Vector2(11, -10),
-		Vector2(10, 3), Vector2(0, 11), Vector2(-10, 3)])
-	pickup.draw_colored_polygon(points, Color("#102235"))
-	points.append(points[0])
-	pickup.draw_polyline(points, Color("#72e1de"), 2.0)
-	pickup.draw_line(Vector2(0, -6), Vector2(0, 5), Color("#fcf9d2"), 2.0)
-	pickup.draw_line(Vector2(-5, -1), Vector2(5, -1), Color("#fcf9d2"), 2.0)
 
 func _add_module(kind: String, x: float) -> void:
 	var capsule := CapsuleScript.new()
@@ -188,8 +183,6 @@ func _physics_process(delta: float) -> void:
 				pickup.hide()
 				shield_notice = 2.5
 				break
-	if not pickup_collected:
-		_aid.position.y = 19.0 + roundf(2.0 * sin(Time.get_ticks_msec() * 0.003))
 	pickup_notice = maxf(0.0, pickup_notice - delta)
 	module_notice = maxf(0.0, module_notice - delta)
 	if active and not pickup_collected and player.health.current < player.health.max_health:
@@ -201,14 +194,6 @@ func _physics_process(delta: float) -> void:
 			pickup_collected = true
 			pickup_notice = 2.0
 			_aid.hide()
-
-func _draw_first_aid() -> void:
-	_aid.draw_rect(Rect2(-10, -10, 20, 20), Color("#6eedc9"))
-	_aid.draw_rect(Rect2(-9, -9, 18, 18), Color("#102235"))
-	_aid.draw_rect(Rect2(-7, -7, 14, 14), Color("#2f7b75"))
-	_aid.draw_rect(Rect2(-2, -5, 4, 10), Color("#fcf9d2"))
-	_aid.draw_rect(Rect2(-5, -2, 10, 4), Color("#fcf9d2"))
-
 
 func _draw() -> void:
 	# Align the last strip with the bridge seam and the grass with the floor.
@@ -224,11 +209,9 @@ func _draw() -> void:
 				Rect2(0, 0, PLATFORM_WIDTH, height))
 		var entry: Vector2 = route[0]
 		var x := entry.x - 75.0
-		draw_rect(Rect2(x - 1, 7, 3, 28), Color("#92724c"))
-		draw_rect(Rect2(x - 18, -14, 36, 22), Color("#102235"))
-		draw_rect(Rect2(x - 18, -14, 36, 22), Color("#72e1de"), false)
-		for y in [-3, 3]:
-			draw_polyline(PackedVector2Array([Vector2(x - 6, y), Vector2(x, y - 5), Vector2(x + 6, y)]), Color("#72e1de"), 2)
+		draw_rect(Rect2(x - 2, 13, 4, 22), Color("#513428"))
+		draw_rect(Rect2(x - 1, 13, 1, 21), Color("#a77f56"))
+
 	for x in LOGS:
 		draw_rect(Rect2(x - 12, 20, 24, 15), Color("#201c27"))
 		draw_rect(Rect2(x - 11, 21, 22, 13), Color("#794533"))
@@ -243,7 +226,13 @@ func _draw() -> void:
 	for x in [115, 740, 1550, 2150, 2970, 3750, 4330, 5050, 5500, 6000, 7150, 7380]:
 		draw_rect(Rect2(x, 7, 3, 27), Color("#92724c"))
 		draw_rect(Rect2(x - 9, 4, 24, 12), Color("#201c27"))
-		draw_rect(Rect2(x - 8, 5, 22, 10), Color("#55403a"))
+		draw_rect(Rect2(x - 8, 5, 22, 10), Color("#75452b"))
+		draw_rect(Rect2(x - 8, 10, 22, 4), Color("#533225"))
+		draw_rect(Rect2(x - 8, 9, 22, 1), Color("#392328"))
+		draw_rect(Rect2(x - 6, 6, 7, 1), Color("#945d3a"))
+		draw_rect(Rect2(x + 4, 13, 9, 1), Color("#925332"))
+		for pin in [-7, 12]:
+			draw_rect(Rect2(x + pin, 7, 1, 1), Color("#c9ad85"))
 		draw_rect(Rect2(x - 8, 5, 22, 1), Color("#b1875e"))
 		draw_colored_polygon(PackedVector2Array([Vector2(x + 3, 6), Vector2(x + 10, 10),
 				Vector2(x + 3, 14), Vector2(x + 3, 11), Vector2(x - 5, 11),

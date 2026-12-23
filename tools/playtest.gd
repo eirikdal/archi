@@ -1073,7 +1073,7 @@ func _audit_relay() -> void:
 		"Landing on the workshop leaves the crate secured")
 	await _send_key(KEY_Q)
 	await _frames(65)
-	_check(relay.released and not relay.collected, "Lynx Strike releases the crate to street level")
+	_check(relay.released and not relay.collected and relay._crate.visible, "Lynx Strike releases the crate to street level")
 	Input.action_press("move_left")
 	for tick in 60:
 		if player.position.x <= relay.CRATE_GROUND.x:
@@ -1081,7 +1081,7 @@ func _audit_relay() -> void:
 		await physics_frame
 	Input.action_release("move_left")
 	await _frames(5)
-	_check(relay.collected and player.health.current > 65 and player.health.shielded,
+	_check(relay.collected and not relay._crate.visible and player.health.current > 65 and player.health.shielded,
 		"Collecting workshop supplies restores health and armor")
 	_check(Gear.unlocked("brakes") and game._new_gear.has("Braking Claws"),
 		"The workshop banks Braking Claws before the mission ends")

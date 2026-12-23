@@ -1,6 +1,7 @@
 extends Node2D
 signal supplies_collected
 ## An optional, harmless practice relay which rewards the two signature powers.
+const Supplies := preload("res://scenes/FieldSupplies.gd")
 const REFLECT_X := 6374.0
 const RECEIVER := Vector2(6450, 20)
 const LADDER_SURFACE := Vector2(6408, -8)
@@ -28,11 +29,13 @@ var pulse_reflected := false
 var pulse_position := RECEIVER
 var _cycle_elapsed := 0.0
 var _ladder_progress := 0.0
-var _crate_y := CRATE_START.y
+var _crate := Supplies.new(Supplies.CRATE, Rect2(-10, -9, 20, 18))
 var _crate_velocity := 0.0
 var _ladder_step: CollisionShape2D
 
 func _ready() -> void:
+	_crate.position = CRATE_START
+	add_child(_crate)
 	var body := StaticBody2D.new()
 	body.position = LADDER_SURFACE + Vector2(0, 3)
 	_ladder_step = CollisionShape2D.new()
@@ -54,9 +57,11 @@ func _physics_process(delta: float) -> void:
 		if _ladder_progress == 1.0:
 			_ladder_step.set_deferred("disabled", false)
 	if released and not collected:
-		if _crate_y < CRATE_GROUND.y:
+		if _crate.position.y < CRATE_GROUND.y:
 			_crate_velocity += 240.0 * delta
-			_crate_y = minf(CRATE_GROUND.y, _crate_y + _crate_velocity * delta)
+			_crate.position.y = minf(CRATE_GROUND.y, _crate.position.y + _crate_velocity * delta)
+			if _crate.position.y == CRATE_GROUND.y:
+				_crate.set_collectible(true)
 		elif player.is_on_floor() and player.global_position.distance_to(CRATE_GROUND + Vector2(0, 9)) < 23.0:
 			var previous := player.health.current
 			player.health.heal(25)
@@ -66,6 +71,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				player.health.grant_shield()
 			collected = true
+			_crate.hide()
 			notice = 3.5
 			supplies_collected.emit()
 	if absf(player.position.x - RECEIVER.x) < 450.0:
@@ -133,8 +139,8 @@ func _draw() -> void:
 	_draw_ladder(signal_color)
 	_draw_sentry(signal_color)
 	_draw_winch(signal_color)
-	if not collected:
-		_draw_crate()
+	if not released:
+		draw_line(WINCH + Vector2(10, -5), CRATE_START + Vector2(0, -9), INK, 2.0)
 	if not powered:
 		_draw_reflect_mark()
 		if not pulse_active and _cycle_elapsed > CYCLE - WARNING:
@@ -193,25 +199,6 @@ func _draw_winch(signal_color: Color) -> void:
 		for offset in [0, 6]:
 			var p := WINCH + Vector2(-24 + offset, -4)
 			draw_polyline(PackedVector2Array([p + Vector2(-3, -4), p, p + Vector2(-3, 4)]), TEAL, 2.0)
-
-func _draw_crate() -> void:
-	var center := Vector2(CRATE_START.x, _crate_y)
-	if not released:
-		draw_line(WINCH + Vector2(10, -5), Vector2(center.x, center.y - 9), INK, 2.0)
-	var rect := Rect2(center - Vector2(10, 9), Vector2(20, 18))
-	draw_rect(rect, INK)
-	draw_rect(rect.grow(-1), Color("#79543a"))
-	draw_rect(rect.grow(-3), Color("#ba8f57"))
-	for row in [-4, 0, 4]:
-		draw_rect(Rect2(center + Vector2(-8, row), Vector2(16, 1)), Color("#674535"))
-	for dx in [-8, 6]:
-		draw_rect(Rect2(center + Vector2(dx, -8), Vector2(2, 16)), DARK_STEEL)
-		for dy in [-7, 5]:
-			draw_rect(Rect2(center + Vector2(dx, dy), Vector2(2, 1)), STEEL)
-	draw_rect(Rect2(center - Vector2(5, 6), Vector2(10, 12)), INK)
-	var light := TEAL if released else Color("#aba58a")
-	draw_line(center + Vector2(-3, 0), center + Vector2(3, 0), light, 2.0)
-	draw_line(center + Vector2(0, -3), center + Vector2(0, 3), light, 2.0)
 
 func _draw_reflect_mark() -> void:
 	for i in 3:

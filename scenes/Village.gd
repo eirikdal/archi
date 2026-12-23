@@ -29,9 +29,10 @@ func _draw() -> void:
 	for i in roofs.size():
 		var roof: Vector2 = roofs[i]
 		draw_texture_rect_region(ART, Rect2(roof, Vector2(160, 35 - roof.y)), FACADES[i], NIGHT)
-		draw_rect(Rect2(roof, Vector2(160, 2)), Color("#f2ba77"))
+		draw_rect(Rect2(roof, Vector2(160, 1)), Color("#be9569"))
 		for dx in [3, 143]:
-			draw_rect(Rect2(roof + Vector2(dx, 0), Vector2(14, 2)), Color("#72e1de"))
+			for offset in [0, 6]:
+				draw_rect(Rect2(roof + Vector2(dx + offset, 0), Vector2(5, 3)), Color("#80b9ae"))
 	var perch: Vector2 = roofs[1] + Vector2(84, 0)
 	draw_texture_rect_region(ART, Rect2(perch - Vector2(9, 21), Vector2(18, 21)), CAT)
 	if cat_approved:

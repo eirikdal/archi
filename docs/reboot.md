@@ -1,5 +1,7 @@
 # Owlboys: Night Shift · Reboot review
 
+**Field supplies** · ImageGen created the [six-prop sheet](../art/night/supplies.png) for the two weapon cases, first aid, armor, workshop crate and painted trail markers. FieldSupplies uses the original 1536 × 1024 coordinates and a cutout shader for clean edges at gameplay scale. A soft two-second pulse marks pickups. Signs stay unlit and the workshop crate lights up when it lands.
+
 **Title screen** · ImageGen created [the rooftop watch](../art/menu/rooftop.png) using the previous title art and Petro’s garage as references. Sova and Rys watch the bridge while the cat steals a bite of Rys’s sandwich. The river glints and radio light use coordinates in the artwork.
 
 **Feel and discovery pass** · The title screen starts a run directly. Victory and defeat lead to Petro’s garage. ImageGen created [the workshop](../art/night/garage.png) from a brief for a home mechanic’s bench, improvised gear and a bus in moonlight. The first playtest should compare tap and held jumps, then try reading the bridge attacks without the written walkthrough. Watch whether the sight on the gun makes the sweep understandable.

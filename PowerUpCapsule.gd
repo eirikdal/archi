@@ -1,6 +1,7 @@
 extends Area2D
 ## One optional weapon module on the trail.
 
+const Supplies := preload("res://scenes/FieldSupplies.gd")
 const FUSION_TABLE := {
 	"Spread:Freeze": "PermaFrostFan",
 	# Future prototype ideas: Laser + Explosive = TridentNova,
@@ -19,6 +20,8 @@ func _ready() -> void:
 	hitbox.shape = shape
 	add_child(hitbox)
 	body_entered.connect(_on_body_entered)
+	var case_art := Supplies.SPREAD if power_type == "Spread" else Supplies.FREEZE
+	add_child(Supplies.new(case_art, Rect2(-10, -2, 20, 18)))
 
 func _on_body_entered(body: Node2D) -> void:
 	if is_queued_for_deletion() or not body is PlayerBase or not body._combat_enabled:
@@ -31,20 +34,3 @@ func _on_body_entered(body: Node2D) -> void:
 	(body as PlayerBase).play_pickup(weapon.power == "PermaFrostFan")
 	collected.emit(power_type)
 	queue_free()
-
-func _draw() -> void:
-	var color := Weapon.power_color(power_type)
-	draw_rect(Rect2(-11, -11, 22, 22), Color("#101b32"))
-	draw_rect(Rect2(-10, -10, 20, 20), color, false, 2)
-	if power_type == "Spread":
-		for angle in [-0.6, 0.0, 0.6]:
-			draw_line(Vector2(-6, 0), Vector2(7, 0).rotated(angle), color, 2)
-	else:
-		for angle in [0.0, PI / 3.0, PI * 2.0 / 3.0]:
-			var axis := Vector2(7, 0).rotated(angle)
-			draw_line(-axis, axis, color, 2)
-	var font := ThemeDB.fallback_font
-	var text_size := font.get_string_size(power_type, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
-	var origin := Vector2(-text_size.x / 2, -16)
-	draw_rect(Rect2(origin + Vector2(-3, -12), Vector2(text_size.x + 6, 15)), Color("#101b32"))
-	draw_string(font, origin, power_type, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, color)
