@@ -11,13 +11,19 @@ var tag_time := 0.0
 @export var move_speed: float = 140.0
 @export var jump_impulse: float = -360.0
 @export var gravity: float = 1300.0
+@export_range(0.1, 1.0) var short_jump_factor: float = 0.72
 @export var slide_speed: float = 420.0
 @export var slide_time: float = 0.30
 @export var rys_fire_rate: float = 4.0
 var hero_id: String = "Sova"
+var sova_gear := "standard"
+var rys_gear := "standard"
 const SIGNATURE_COOLDOWN := 6.0
 const DASH_DURATION := 0.21
 const DASH_SPEED := 490.0
+const BRAKE_DASH_DURATION := 0.30
+const BRAKE_DASH_SPEED := 300.0
+const BRAKE_SHOCKWAVE_REACH := 28.0
 const MIRROR_DURATION := 1.2
 const PERFECT_WINDOW := 0.25
 const MIRROR_REACH := 15.5
@@ -214,15 +220,30 @@ func _on_shield_changed() -> void:
 func signature_ready() -> bool:
 	return _combat_enabled and signature_cooldown <= 0.0
 
+func mirror_duration() -> float:
+	match sova_gear:
+		"wide": return 0.9
+		"tuned": return 0.85
+	return MIRROR_DURATION
+
+func perfect_window() -> float:
+	return 0.4 if sova_gear == "tuned" else PERFECT_WINDOW
+
+func can_brake_dash() -> bool:
+	return _combat_enabled and hero_id == "Rys" and rys_gear == "brakes" and _dash_remaining > 0.0
+
 func is_evading() -> bool:
 	return _is_sliding or _dash_remaining > 0.0
 
 func try_signature() -> bool:
+	if can_brake_dash():
+		_brake_dash()
+		return true
 	if not signature_ready() or _is_sliding:
 		return false
 	signature_cooldown = SIGNATURE_COOLDOWN
 	if hero_id == "Sova":
-		_mirror_remaining = MIRROR_DURATION
+		_mirror_remaining = mirror_duration()
 		_mirror_catches = 0
 		_mirror_tagged = false
 		_weapon.set_trigger(false)
@@ -232,18 +253,28 @@ func try_signature() -> bool:
 		var input_direction := Input.get_axis("move_left", "move_right")
 		_dash_direction = signf(input_direction) if input_direction != 0.0 else signf(gfx.scale.x)
 		gfx.scale.x = _dash_direction
-		_dash_remaining = DASH_DURATION
+		_dash_remaining = BRAKE_DASH_DURATION if rys_gear == "brakes" else DASH_DURATION
+		var speed := BRAKE_DASH_SPEED if rys_gear == "brakes" else DASH_SPEED
 		_dash_hits.clear()
 		_dash_struck = false
-		_dash_landing = global_position + Vector2(_dash_direction * DASH_SPEED * DASH_DURATION, 0)
+		_dash_landing = global_position + Vector2(_dash_direction * speed * _dash_remaining, 0)
 		var probe := KinematicCollision2D.new()
 		if test_move(global_transform, _dash_landing - global_position, probe):
 			_dash_landing = global_position + probe.get_travel()
 		_claw_clock = 0.0
-		health.set_invulnerable(DASH_DURATION)
+		# Refresh braking protection per step, so stopping cannot leave the full dash's immunity.
+		health.set_invulnerable(2.0 / Engine.physics_ticks_per_second if rys_gear == "brakes" else DASH_DURATION)
 		_play_movement(SLIDE_SOUND)
-		velocity.x = _dash_direction * DASH_SPEED
+		velocity.x = _dash_direction * speed
 	return true
+
+func _brake_dash() -> void:
+	_dash_remaining = 0.0
+	velocity.x = 0.0
+	var center := body_shape.global_position
+	Feedback.burst(self, center, Vector2(_dash_direction, 0), "brake")
+	_play_feedback(HURT_SOUND)
+	_strike_along(center, center, BRAKE_SHOCKWAVE_REACH)
 
 func mirror_active() -> bool:
 	return _combat_enabled and hero_id == "Sova" and _mirror_remaining > 0.0
@@ -268,7 +299,9 @@ func mirror_catch(at: Vector2, incoming: Vector2) -> int:
 	var offset := at - body_shape.global_position
 	if offset.x * facing < 0.0 or offset.x * facing > MIRROR_REACH + 0.01 or incoming.x * facing >= 0.0:
 		return 0
-	if offset.y < -24.0 or offset.y > 5.0:
+	var upper := -36.0 if sova_gear == "wide" else -24.0
+	var lower := 14.0 if sova_gear == "wide" else 5.0
+	if offset.y < upper or offset.y > lower:
 		return 0
 	_mirror_catches += 1
 	_guard_flash = 0.12
@@ -283,7 +316,7 @@ func mirror_catch(at: Vector2, incoming: Vector2) -> int:
 			_owns_impact_pause = true
 			Engine.time_scale = 0.5
 			_impact_pause.start(0.055)
-	var perfect := MIRROR_DURATION - _mirror_remaining <= PERFECT_WINDOW
+	var perfect := mirror_duration() - _mirror_remaining <= perfect_window()
 	if perfect and not _mirror_tagged:
 		_mirror_tagged = true
 		celebrate_dodge()
@@ -298,14 +331,14 @@ func _restore_impact_pause() -> void:
 func _exit_tree() -> void:
 	_restore_impact_pause()
 
-func _strike_along(start: Vector2, end: Vector2) -> void:
+func _strike_along(start: Vector2, end: Vector2, extra_reach := 0.0) -> void:
 	for unit in get_tree().get_nodes_in_group("lynx_target"):
 		if not is_instance_valid(unit) or unit.is_queued_for_deletion() or _dash_hits.has(unit.get_instance_id()):
 			continue
 		var enemy := unit as Node2D
 		var point: Vector2 = enemy.lynx_target_center()
-		var closest := Geometry2D.get_closest_point_to_segment(point, start, end)
-		if closest.distance_to(point) > enemy.lynx_target_radius():
+		var closest := start if start.is_equal_approx(end) else Geometry2D.get_closest_point_to_segment(point, start, end)
+		if closest.distance_to(point) > enemy.lynx_target_radius() + extra_reach:
 			continue
 		var ray := PhysicsRayQueryParameters2D.create(closest, point, 1, [get_rid()])
 		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
@@ -347,15 +380,17 @@ func _on_shot() -> void:
 
 # Draw over the rifle in GFX coordinates so the grip follows Sova's facing.
 func _draw_guard() -> void:
-	var age := MIRROR_DURATION - _mirror_remaining
+	var age := mirror_duration() - _mirror_remaining
 	var lift := smoothstep(0.0, 0.11, minf(age, _mirror_remaining))
 	var flash := _guard_flash / 0.12
-	var perfect := 1.0 - smoothstep(PERFECT_WINDOW - 0.06, PERFECT_WINDOW, age)
+	var perfect := 1.0 - smoothstep(perfect_window() - 0.06, perfect_window(), age)
 	# Keep the back rim over the forearm as the elbow moves.
 	var hand := _weapon.position + _weapon.visual_offset + Vector2(_weapon.spawn_forward_px - 10, 3)
 	var grip := Vector2(clampf(hand.x, 6.0, 8.0), hand.y)
 	_guard.draw_set_transform(grip + Vector2(-flash, 2 * (1 - lift)), 0.18 * (1 - lift) - 0.07 * flash)
 	var plate := Rect2(-3, -9, 12, 22)
+	if sova_gear == "wide":
+		plate = Rect2(-4, -13, 15, 30)
 	var region := GUARD_REGION
 	var halo := 0.12 * perfect + 0.28 * flash
 	for size in [1.5, 0.75]:
@@ -413,7 +448,9 @@ func _physics_process(delta: float) -> void:
 	apply_gravity(delta)
 	handle_input(delta)
 	if _dash_remaining > 0.0:
-		velocity.x = _dash_direction * DASH_SPEED
+		velocity.x = _dash_direction * (BRAKE_DASH_SPEED if rys_gear == "brakes" else DASH_SPEED)
+		if rys_gear == "brakes":
+			health.set_invulnerable(delta * 2.0)
 		_claw_clock -= delta
 		if _claw_clock <= 0.0:
 			_claw_clock = 0.035
@@ -489,6 +526,10 @@ func handle_input(delta: float) -> void:
 		velocity.y = jump_impulse
 		_jump_buffer = 0.0
 		_play_movement(AIR_JUMP_SOUND)
+	# Release during ascent to shorten either jump. A buffered tap still
+	# launches, and Rys gets the full impulse again on his next press.
+	if velocity.y < 0.0 and not Input.is_action_pressed("jump"):
+		velocity.y = maxf(velocity.y, jump_impulse * short_jump_factor)
 	_coyote = maxf(0.0, _coyote - delta)
 	if _slide_buffer > 0.0 and is_on_floor() and velocity.y >= 0.0 and not is_evading() and not mirror_active():
 		_slide_buffer = 0.0

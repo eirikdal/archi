@@ -3,6 +3,7 @@ extends SceneTree
 ## Append -- --audit to exercise round endings, retries, and sprite checks.
 
 var failures := 0
+const Gear := preload("res://scripts/Gear.gd")
 const Infantry := preload("res://scenes/enemies/ForestScout.gd")
 const Tracer := preload("res://scenes/enemies/ForestShot.gd")
 const Drone := preload("res://scenes/enemies/ForestDrone.gd")
@@ -26,6 +27,9 @@ func _frames(count: int) -> void:
 
 
 func _run() -> void:
+	# Keep the simulated unlocks out of the player's real garage on every OS.
+	Gear._loaded = true
+	Gear._persistent = false
 	seed(1)
 	var main: String = ProjectSettings.get_setting("application/run/main_scene")
 	if change_scene_to_file(main) != OK:
@@ -33,6 +37,8 @@ func _run() -> void:
 		return
 	await scene_changed
 	var start := current_scene.find_child("StartButton") as Button
+	_check(current_scene.find_child("SovaTuned", true, false) == null and start.has_focus(),
+		"Start has focus and no equipment board is present on the title screen")
 	_check(start != null and start.is_visible_in_tree(), "Start is visible in the main scene tree")
 	if start == null:
 		quit(1)
@@ -132,6 +138,27 @@ func _run() -> void:
 			"Jump uses an airborne pose and keeps the horizon steady")
 	await _frames(45)
 	_check(player.is_on_floor(), "Land after jumping")
+	var ground_y := player.position.y
+	Input.action_press("jump")
+	await _frames(1)
+	Input.action_release("jump")
+	var tap_apex := ground_y
+	for tick in 42:
+		await physics_frame
+		tap_apex = minf(tap_apex, player.position.y)
+		if player.is_on_floor():
+			break
+	Input.action_press("jump")
+	await _frames(2)
+	var held_apex := ground_y
+	for tick in 42:
+		await physics_frame
+		held_apex = minf(held_apex, player.position.y)
+		if player.is_on_floor():
+			break
+	Input.action_release("jump")
+	_check(ground_y - tap_apex > 20.0 and tap_apex - held_apex > 12.0,
+		"A tap gives a useful short hop and holding jump rises higher (%.1f vs %.1f px)" % [ground_y - tap_apex, ground_y - held_apex])
 	await _send_key(KEY_SPACE)
 	await _frames(5)
 	await _send_key(KEY_SPACE)
@@ -141,9 +168,10 @@ func _run() -> void:
 		if player.velocity.y > 0.0 and player.position.y >= spawn.y - 22.0:
 			break
 		await physics_frame
-	await _send_key(KEY_SPACE)
-	await _frames(7)
-	_check(player.velocity.y < -200.0 and not player.is_on_floor(), "Jump pressed shortly before landing is buffered")
+	Input.action_press("jump")
+	await _frames(9)
+	Input.action_release("jump")
+	_check(player.velocity.y < -150.0 and not player.is_on_floor(), "Jump pressed shortly before landing is buffered")
 	for tick in 45:
 		if player.velocity.y > 0.0 and player.position.y >= spawn.y - 22.0:
 			break
@@ -179,16 +207,65 @@ func _run() -> void:
 		await _audit_modules()
 		await _audit_heroes()
 		await _audit_signatures()
+		await _audit_gear_powers()
 		await _audit_crossfire()
 		await _audit_relay()
 		await _audit_high_routes()
 		await _audit_fight()
+		await _audit_garage()
 	unload_current_scene()
 	# Give the dummy audio driver time to release streaming resources.
 	OS.delay_msec(100)
 	await _frames(3)
 	print("PLAYTEST COMPLETE, %d failed assertions (engine errors checked separately)" % failures)
 	quit(1 if failures else 0)
+
+
+func _audit_garage() -> void:
+	if not _at_menu():
+		return
+	_check(Gear.unlocked("wide") and Gear.unlocked("tuned") and Gear.unlocked("brakes")
+		and not Gear.unlock("wide"), "All three mission rewards are banked exactly once")
+	await _start_round(false)
+	current_scene.player_health.apply_damage(999)
+	await _frames(45)
+	var ended := current_scene
+	_check(ended.garage.is_visible_in_tree() and ended.retry_button.has_focus(),
+		"Forest defeat enters the garage automatically with Retry focused")
+	_check(ended.garage.get_global_rect().encloses(ended.menu_button.get_global_rect()),
+		"Garage actions fit inside the viewport")
+	await _send_key(KEY_B)
+	_check(current_scene == ended and not ended.duel_started, "Debug shortcut cannot skip the forest")
+	for choice in ["SovaWide", "SovaTuned", "RysBrakes"]:
+		ended.garage.find_child(choice, true, false).pressed.emit()
+	await _send_key(KEY_ESCAPE)
+	await _frames(3)
+	_check(_at_menu(), "Escape leaves the garage for the title screen")
+
+	await _frames(5)
+	await _start_round()
+	var game := current_scene
+	_check(game.player.sova_gear == "tuned" and game.player.rys_gear == "brakes",
+		"Garage changes apply to both heroes on Start")
+	game.player.switch_hero("Rys")
+	game.player._weapon.set_power("Freeze")
+	game.player_health.apply_damage(999)
+	await _frames(45)
+	_check(not game.get_node("RoundResult/Garage/%GearRewards").visible, "Already owned gear is not announced again")
+	await _send_key(KEY_B)
+	await _frames(12)
+	game = current_scene
+	_check(game.player.sova_gear == "tuned" and game.player.rys_gear == "brakes"
+		and game.player.hero_id == "Rys" and game.player._weapon.power == "Freeze",
+		"Bridge rematch keeps hero, field weapon and both garage choices")
+	game.player_health.apply_damage(999)
+	await _frames(45)
+	game.retry_button.pressed.emit()
+	await _frames(12)
+	game = current_scene
+	_check(game.player.sova_gear == "tuned" and game.player.rys_gear == "brakes"
+		and game.player.hero_id == "Sova" and game.player._weapon.power == "Rifle",
+		"Mission retry keeps garage choices and resets field gear")
 
 
 func _inspect_frames(sprite: AnimatedSprite2D) -> void:
@@ -314,12 +391,14 @@ func _audit_infantry() -> void:
 		await physics_frame
 		if game.duel_started or player.health.current == 0:
 			break
+		if player.velocity.y >= 0.0:
+			Input.action_release("jump")
 		if next_log < game.crossing.LOGS.size() and player.is_on_floor() \
 				and player.position.x >= game.crossing.LOGS[next_log] - 48.0:
 			Input.action_press("jump")
 			await physics_frame
-			Input.action_release("jump")
 			next_log += 1
+	Input.action_release("jump")
 	Input.action_release("move_right")
 	Input.action_release("shoot")
 	print("HELD FIRE | x %d | HP %d | kills %d" % [player.position.x, player.health.current, game.crossing.defeated_scouts])
@@ -413,6 +492,10 @@ func _audit_crossing() -> void:
 	Input.action_press("jump")
 	await _frames(1)
 	Input.action_release("jump")
+	await _frames(30)
+	elapsed += 30
+	_check(player.position.x > game.crossing.LOGS[0] + 16.0,
+		"A short hop clears the first log from its edge")
 	for tick in 360:
 		await physics_frame
 		elapsed += 1
@@ -430,6 +513,8 @@ func _audit_crossing() -> void:
 		elapsed += 1
 		if game.duel_started or player.health.current == 0:
 			break
+		if player.velocity.y >= 0.0:
+			Input.action_release("jump")
 		if player.position.x >= game.crossing.VILLAGE_X and not game.duel_started:
 			village_entered = true
 		# Hold our ground at a gunner. Jump incoming shots and fire through recovery.
@@ -464,9 +549,9 @@ func _audit_crossing() -> void:
 			Input.action_press("jump")
 			await physics_frame
 			elapsed += 1
-			Input.action_release("jump")
 			if log_ahead:
 				next_log += 1
+	Input.action_release("jump")
 	Input.action_release("move_right")
 	Input.action_release("shoot")
 	print("MISSION approach %.1fs | HP %d | scouts defeated %d" % [elapsed / 60.0, player.health.current, game.crossing.defeated_scouts])
@@ -492,7 +577,7 @@ func _audit_crossing() -> void:
 		await _finish_round(true, true)
 		print("MISSION complete in %.1fs simulated (including result checks)" % [(elapsed + Engine.get_physics_frames() - mission_finish) / 60.0])
 		var previous_game := game.get_instance_id()
-		game.find_child("RematchButton", true, false).pressed.emit()
+		await _send_key(KEY_B)
 		await _frames(10)
 		game = current_scene
 		_check(game.get_instance_id() != previous_game and game.duel_started
@@ -503,7 +588,7 @@ func _audit_crossing() -> void:
 		game.player.health.apply_damage(10000)
 		await _frames(30)
 		previous_game = game.get_instance_id()
-		game.find_child("RematchButton", true, false).pressed.emit()
+		await _send_key(KEY_B)
 		await _frames(10)
 		game = current_scene
 		_check(game.get_instance_id() != previous_game and game.duel_started
@@ -526,7 +611,7 @@ func _audit_crossing() -> void:
 	current_scene.player.health.apply_damage(10000)
 	await _frames(30)
 	var early_rematch := current_scene.find_child("RematchButton", true, false) as Button
-	_check(early_rematch != null and not early_rematch.is_visible_in_tree(),
+	_check(early_rematch == null and not current_scene._debug_rematch_allowed(),
 		"Defeat before reaching the bridge cannot skip the forest")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
@@ -654,10 +739,11 @@ func _audit_heroes() -> void:
 	await _frames(2)
 	_check(player.hero_id == "Rys" and actor.animation == &"jumping" and player.air_jump_available(),
 		"Key 2 switches to Rys in the air with an available air jump")
-	await _send_key(KEY_SPACE)
-	await _frames(3)
+	Input.action_press("jump")
+	await _frames(4)
 	_check(player.velocity.y < -280.0 and not player.air_jump_available() and player._air_jump_effect > 0.0
 		and game._rys_hint.text.contains("used"), "Rys executes a second jump and shows the spent charge")
+	Input.action_release("jump")
 	await _send_key(KEY_1)
 	await _send_key(KEY_2)
 	await _frames(5)
@@ -670,6 +756,14 @@ func _audit_heroes() -> void:
 	_check(player.is_on_floor() and player.air_jump_available(), "Landing recharges Rys's air jump")
 	var volleys := [0]
 	weapon.fired.connect(func(): volleys[0] += 1)
+	for tick in 12:
+		Input.action_press("shoot")
+		await _frames(1)
+		Input.action_release("shoot")
+		await _frames(1)
+	_check(volleys[0] == 2, "Rapid taps obey Rys's four-volley-per-second firing cooldown")
+	await _frames(20)
+	volleys[0] = 0
 	Input.action_press("shoot")
 	await _frames(72)
 	Input.action_release("shoot")
@@ -696,7 +790,7 @@ func _audit_heroes() -> void:
 	await _send_key(KEY_1)
 	await _frames(30)
 	_check(player.hero_id == "Rys", "The defeated round locks further hero swapping")
-	game.rematch_button.pressed.emit()
+	await _send_key(KEY_B)
 	await _frames(10)
 	game = current_scene
 	_check(game.duel_started and game.player.hero_id == "Rys" and game.player.air_jump_available()
@@ -837,6 +931,70 @@ func _audit_signatures() -> void:
 		await _frames(5)
 
 
+func _audit_gear_powers() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	p.sova_gear = "wide"
+	await _send_key(KEY_Q)
+	_check(p.mirror_active() and p._mirror_remaining <= 0.9 and p._mirror_remaining > 0.8,
+		"Wide wing starts with the shorter guard")
+	var center := p.body_shape.global_position
+	_check(p.mirror_intercept(center + Vector2(30, -30), center + Vector2(10, -30)) == 2
+		and p.mirror_intercept(center + Vector2(30, 10), center + Vector2(10, 10)) > 0
+		and p.mirror_intercept(center - Vector2(30, 0), center - Vector2(10, 0)) == 0,
+		"Wide wing catches higher and lower frontal shots while leaving the rear open")
+	p._restore_impact_pause()
+	await _frames(57)
+	_check(not p.mirror_active() and not p.signature_ready(), "Wide wing expires before standard duration")
+	p.sova_gear = "tuned"
+	p.signature_cooldown = 0.0
+	p.tag_time = 0.0
+	await _send_key(KEY_Q)
+	await _frames(18)
+	center = p.body_shape.global_position
+	_check(p._mirror_remaining < 0.6 and p._mirror_remaining > 0.4
+		and p.mirror_intercept(center + Vector2(30, 0), center + Vector2(10, 0)) == 2,
+		"Tuned mirror rewards a catch after the standard perfect timing")
+	p._restore_impact_pause()
+	await _frames(8)
+	center = p.body_shape.global_position
+	_check(p.mirror_intercept(center + Vector2(30, 0), center + Vector2(10, 0)) == 1,
+		"Tuned mirror still has a late catch window")
+	await _frames(30)
+	_check(not p.mirror_active(), "Tuned mirror loses guard before standard duration")
+	p.tag_time = 0.0
+	p.switch_hero("Rys")
+	p.rys_gear = "brakes"
+	p.signature_cooldown = 0.0
+	var heavy := Infantry.new()
+	heavy.player = p
+	heavy.role = "heavy"
+	heavy.position = p.position + Vector2(23, 0)
+	game.crossing.add_child(heavy)
+	heavy.set_physics_process(false)
+	var launch := p.position.x
+	await _send_key(KEY_Q)
+	await _frames(3)
+	_check(p.can_brake_dash() and not p.health.apply_damage(10) and heavy._hp == 8,
+		"Braking claws still protect Rys and strike during the dash")
+	var drone := Drone.new()
+	drone.player = p
+	drone.position = p.body_shape.global_position + Vector2(0, -46)
+	game.crossing.add_child(drone)
+	drone.set_physics_process(false)
+	await _send_key(KEY_Q)
+	await _frames(3)
+	_check(not p.is_evading() and p.position.x < launch + 65.0 and not p.signature_ready()
+		and not is_instance_valid(drone) and heavy._hp == 8 and _has_feedback("brake"),
+		"A second Q stops short, hits an off-path drone, and cannot strike the same heavy twice")
+	_check(p.health.apply_damage(10), "Braking ends dash protection")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
 func _audit_crossfire() -> void:
 	if not _at_menu():
 		return
@@ -898,8 +1056,7 @@ func _audit_relay() -> void:
 		"An ordinary Mirror Wing reflection powers the relay without spending Crossfire")
 	await _send_key(KEY_2)
 	Input.action_press("move_right")
-	await _send_key(KEY_SPACE)
-	await _frames(12)
+	await _hold_jump(14)
 	Input.action_release("move_right")
 	await _frames(24)
 	_check(player.is_on_floor() and absf(player.position.y - relay.LADDER_SURFACE.y) < 2,
@@ -907,10 +1064,9 @@ func _audit_relay() -> void:
 	await _frames(265)
 	_check(player.signature_ready() and relay.powered, "The winch stays powered through the cooldown")
 	Input.action_press("move_right")
-	await _send_key(KEY_SPACE)
-	await _frames(14)
-	await _send_key(KEY_SPACE)
-	await _frames(21)
+	await _hold_jump(16)
+	await _frames(1)
+	await _hold_jump(23)
 	Input.action_release("move_right")
 	await _frames(26)
 	_check(absf(player.position.y - game.crossing.VILLAGE_ROOFS[0].y) < 2 and not relay.released,
@@ -927,6 +1083,8 @@ func _audit_relay() -> void:
 	await _frames(5)
 	_check(relay.collected and player.health.current > 65 and player.health.shielded,
 		"Collecting workshop supplies restores health and armor")
+	_check(Gear.unlocked("brakes") and game._new_gear.has("Braking Claws"),
+		"The workshop banks Braking Claws before the mission ends")
 	player.health.apply_damage(10)
 	await _frames(10)
 	_check(not player.health.shielded, "The workshop crate cannot be collected twice")
@@ -968,8 +1126,7 @@ func _audit_high_routes() -> void:
 		if route_index == 0:
 			Input.action_press("shoot")
 			Input.action_press("move_right")
-			await _send_key(KEY_SPACE)
-			await _frames(36)
+			await _hold_jump(38)
 			Input.action_release("move_right")
 			Input.action_release("shoot")
 			_check(player.position.y > 30 and player.is_on_floor(), "Sova's single jump cannot reach the first elevated entry")
@@ -977,15 +1134,13 @@ func _audit_high_routes() -> void:
 			player.velocity = Vector2.ZERO
 			await _frames(4)
 		player.health.heal(100)
-		_check(crossing.high_route_instruction(player.position.x, player.position.y).contains("Rys"),
-			"Route %d is signposted before takeoff" % (route_index + 1))
+		_check(not game._mission_label.text.contains("Rys") and not game._mission_label.text.contains("Jump"), "Rooftop approach leaves the route to discover")
 		Input.action_press("move_right")
 		Input.action_press("shoot")
 		await _send_key(KEY_2)
-		await _send_key(KEY_SPACE)
-		await _frames(14)
-		await _send_key(KEY_SPACE)
-		await _frames(27)
+		await _hold_jump(16)
+		await _frames(1)
+		await _hold_jump(29)
 		for tick in 20:
 			if player.is_on_floor():
 				break
@@ -1000,8 +1155,7 @@ func _audit_high_routes() -> void:
 				if player.position.x >= current.x + crossing.PLATFORM_WIDTH - 9:
 					break
 				await physics_frame
-			await _send_key(KEY_SPACE)
-			await _frames(40)
+			await _hold_jump(42)
 			var next: Vector2 = route[index + 1]
 			_check(player.is_on_floor() and absf(player.position.y - next.y) < 2,
 				"Sova crosses gap %d on route %d" % [index + 1, route_index + 1])
@@ -1034,14 +1188,12 @@ func _audit_high_routes() -> void:
 	await _frames(4)
 	_check(not game.duel_started and not game.tank.is_physics_processing(),
 		"The bridge stays dormant beyond the original trail end")
-	_check(crossing.high_route_instruction(player.position.x, player.position.y).contains("Rys"),
-		"The village rooftop challenge has an approach hint")
+	_check(not game._mission_label.text.contains("Rys") and not game._mission_label.text.contains("Jump"), "Rooftop approach leaves the route to discover")
 	Input.action_press("move_right")
 	await _send_key(KEY_2)
-	await _send_key(KEY_SPACE)
-	await _frames(14)
-	await _send_key(KEY_SPACE)
-	await _frames(27)
+	await _hold_jump(16)
+	await _frames(1)
+	await _hold_jump(29)
 	for tick in 20:
 		if player.is_on_floor():
 			break
@@ -1053,8 +1205,7 @@ func _audit_high_routes() -> void:
 		if player.position.x >= roof.x + crossing.PLATFORM_WIDTH - 9:
 			break
 		await physics_frame
-	await _send_key(KEY_SPACE)
-	await _frames(40)
+	await _hold_jump(42)
 	_check(player.is_on_floor() and absf(player.position.y - second.y) < 2,
 		"Sova crosses the gap between village roofs with one jump")
 	for tick in 80:
@@ -1137,6 +1288,12 @@ func _send_key(key: Key) -> void:
 	await process_frame
 
 
+func _hold_jump(frames: int) -> void:
+	Input.action_press("jump")
+	await _frames(frames)
+	Input.action_release("jump")
+
+
 func _at_menu() -> bool:
 	return current_scene != null and current_scene.scene_file_path == "res://ui/MainMenu.tscn"
 
@@ -1155,6 +1312,11 @@ func _audit_fight() -> void:
 		return
 	await _start_round()
 	_check_fresh_round("Slide trial")
+	var sweep_boss := current_scene.tank as SteamTankBoss
+	Input.action_press("shoot")
+	_check(sweep_boss._sweep_tracks_player(), "Sweep sights a raised weapon on the ground")
+	Input.action_release("shoot")
+	_check(not sweep_boss._sweep_tracks_player(), "Lowering the weapon clears the sweep sight")
 	var player := current_scene.get_node("Player") as CharacterBody2D
 	var tank := current_scene.get_node("SteamTankBoss") as SteamTankBoss
 	var slide_hp := player.get_node("Health") as Health
@@ -1231,7 +1393,7 @@ func _audit_fight() -> void:
 	_check(distant_tank._state == "flight" and distant_tank._urgent,
 		"A distant shot gives its urgent cue during flight")
 	await _frames(9)
-	await _send_key(KEY_SPACE)
+	await _hold_jump(18)
 	for tick in 90:
 		if distant_tank._state == "counter":
 			break
@@ -1329,6 +1491,8 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	var is_rematch: bool = current_scene._is_rematch
 	for tick in 3300:
 		await physics_frame
+		if player.velocity.y >= 0.0:
+			Input.action_release("jump")
 		if is_instance_valid(current_scene._epilogue):
 			epilogue_elapsed = current_scene._epilogue.elapsed
 		if tick > 20 and is_instance_valid(boss) and boss._state != "dead":
@@ -1339,7 +1503,8 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 				if player.tag_time > 0.0 and allow_tag:
 					await _send_key(KEY_2 if player.hero_id == "Sova" else KEY_1)
 				elif is_instance_valid(boss._drone) and boss._drone.state == "windup" and boss._drone._timer < 0.12 and player.is_on_floor():
-					await _send_key(KEY_SPACE)
+					Input.action_press("jump")
+					await physics_frame
 			if boss._attack == "sweep" and boss._state in ["windup", "sweep"]:
 				Input.action_release("shoot")
 			elif shooting and not Input.is_action_pressed("shoot"):
@@ -1347,7 +1512,8 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 			if boss._attack in ["cannon", "explosive"] and boss._state in ["windup", "flight"] and boss._urgent and not jumped:
 				jumped = true
 				await _frames(9 if boss._attack == "cannon" else 1)
-				await _send_key(KEY_SPACE)
+				Input.action_press("jump")
+				await physics_frame
 			if boss._state == "counter" and previous_state != "counter":
 				clean_dodges += 1
 				jumped = false
@@ -1357,6 +1523,7 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 		var title := _result_title()
 		if title != null and title.is_visible_in_tree():
 			break
+	Input.action_release("jump")
 	Input.action_release("shoot")
 	if shooting:
 		_check(boss_height < 0.75, "Tank stays on the bridge during volleys (rise %.2f px)" % boss_height)
@@ -1375,6 +1542,10 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	if win:
 		_check(current_scene.detail.text.contains("PETRO") and current_scene.detail.text.contains("TRAILERS"),
 			"Petro confirms the safe crossing and reports back on the tank")
+		if current_scene._new_gear.has("Wide Wing"):
+			var rewards := current_scene.get_node("RoundResult/Garage/%GearRewards") as Label
+			_check(not is_rematch and rewards.is_visible_in_tree() and rewards.text.contains("Wide Wing"),
+				"First full rescue announces Wide Wing on the results screen")
 	var cue: AudioStreamWAV = current_scene.WIN_SCORE if win else current_scene.LOSS_SCORE
 	_check(current_scene.music.stream == cue and cue.loop_mode == AudioStreamWAV.LOOP_DISABLED,
 		"Result plays the matching one-shot music cue")
@@ -1416,6 +1587,6 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	_check(retry != null and retry.is_visible_in_tree() and not retry.disabled,
 			expected + ": Retry button available")
 	var rematch := current_scene.find_child("RematchButton", true, false) as Button
-	_check(rematch != null and rematch.is_visible_in_tree() and not rematch.disabled,
-			expected + ": Bridge Rematch button available")
+	_check(rematch == null and current_scene.find_child("GarageButton", true, false) == null and current_scene.garage.is_visible_in_tree(),
+			expected + ": Direct garage outcome with no entry buttons")
 	return retry != null

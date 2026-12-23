@@ -1,8 +1,14 @@
-# Night Guardians · Reboot review
+# Owlboys: Night Shift · Reboot review
+
+**Title screen** · ImageGen created [the rooftop watch](../art/menu/rooftop.png) using the previous title art and Petro’s garage as references. Sova and Rys watch the bridge while the cat steals a bite of Rys’s sandwich. The river glints and radio light use coordinates in the artwork.
+
+**Feel and discovery pass** · The title screen starts a run directly. Victory and defeat lead to Petro’s garage. ImageGen created [the workshop](../art/night/garage.png) from a brief for a home mechanic’s bench, improvised gear and a bus in moonlight. The first playtest should compare tap and held jumps, then try reading the bridge attacks without the written walkthrough. Watch whether the sight on the gun makes the sweep understandable.
 
 **Equipment art** · [The gear atlas](../art/night/gear.png) was generated with ImageGen using a gameplay capture as reference. The brief requested a weathered tractor with a wooden trailer, a brass-rimmed owl shield and three distinct barrel attachments on transparency. The shield follows Sova's animated grip. The tractor rotates the wheel interiors independently of the body. Keep mipmaps enabled for gameplay scale.
 
-**Milestone 14** · [The workshop relay](../README.md#power-the-workshop) rewards a reflected pulse and a rooftop Lynx Strike with health and armor. Next playtest the route without reading the solution. Does the cable lead you to the winch, and is the crate easy to find afterward? Persistent equipment belongs to [milestone 15](partners.md).
+**Milestone 15** · [The bus garage](../README.md#pack-at-the-garage) saves equipment from the rescue, workshop and first shell return. Try the same patrol with both dash variants. Does the shockwave justify giving up reach? Use the answer to tune the [return trip](partners.md) in milestone 16.
+
+**Milestone 14** · [The workshop relay](../README.md#power-the-workshop) rewards a reflected pulse and a rooftop Lynx Strike with health, armor and Braking Claws.
 
 **Milestones 12 and 13** · [The last bus and the two new Q powers](partners.md). Win the full mission to see Petro again. Compare reflecting a volley with cutting through the same patrol as Rys.
 
@@ -34,7 +40,7 @@
 
 ## What we set out to make
 
-The 2025 project discussions describe a 1990s-style side-scrolling PC shooter about a Ukrainian superhero team. Web builds were a convenient way to share prototypes. The project's working name is Owlboys. The later menu request and artwork use **Night Guardians**, so this review uses that title. The Godot project and folder still use `sova`.
+The 2025 project discussions describe a 1990s-style side-scrolling PC shooter about a Ukrainian superhero team. The game was previously called Night Guardians. The internal project name stays as `sova` to preserve saves.
 
 The early plan proposed Sova, Rys and Bilka swapping in combat, a Wing Slide, two pickups combining into a new weapon, an owl drone and staged boss encounters. The first roadmap tried to fit nearly all of this into a month. The actual work took a different path.
 

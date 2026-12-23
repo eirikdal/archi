@@ -30,6 +30,7 @@ const VISUAL_RECOIL := 26.0
 @export var max_fall_speed: float = 1200.0
 
 signal defeated
+signal shell_returned
 
 var _state: String = "idle"
 var _remaining: float = 0.9
@@ -253,6 +254,10 @@ func _release_attack() -> void:
 			_start_drone()
 
 
+func _sweep_tracks_player() -> bool:
+	return not _player.is_evading() and (not _player.is_on_floor() or (Input.is_action_pressed("shoot") and not _player.mirror_active()))
+
+
 func _update_sweep() -> void:
 	if _remaining <= _sweep_tick:
 		_sweep_sound.play()
@@ -260,7 +265,7 @@ func _update_sweep() -> void:
 	if _player.is_evading():
 		_active_evasion = true
 	elif not _attack_hit and absf(_player.global_position.x - global_position.x) < 350.0:
-		if not _player.is_on_floor() or Input.is_action_pressed("shoot"):
+		if _sweep_tracks_player():
 			_attack_hit = true
 			_player.health.apply_damage(sweep_damage)
 	if _remaining <= 0.0:
@@ -338,7 +343,8 @@ func mirror_return() -> void:
 		return
 	_cancel_attack()
 	_open_counter(false)
-	_damage_tank(mirror_return_damage, true)
+	if _damage_tank(mirror_return_damage, true):
+		shell_returned.emit()
 
 func lynx_target_center() -> Vector2:
 	return global_position
@@ -379,10 +385,10 @@ func _draw_exhaust(unit: float) -> void:
 
 func _draw() -> void:
 	var unit := global_scale.abs().x
-	var font := ThemeDB.fallback_font
+
 	_draw_exhaust(unit)
 	if _attack != "cannon" and _state in ["windup", "sweep", "drone", "blast"]:
-		_draw_support_cue(font, unit)
+		_draw_support_cue(unit)
 	elif _state == "windup" or _state == "flight":
 		var side := -1.0 if sprite.flip_h else 1.0
 		var barrel := Vector2(side * (VISUAL_MUZZLE.x - VISUAL_RECOIL * _recoil / 0.2), VISUAL_MUZZLE.y)
@@ -416,49 +422,67 @@ func _draw() -> void:
 				barrel + (_shot_dir * 5.0 - perpendicular * 5.0) / unit]), Color("#ff9e5e"))
 			draw_line(barrel, barrel + _shot_dir * (reach * 0.65 / unit), Color("#fff2bc"), 3.0 / unit)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
-		_draw_cue(font, "SPACE / SHIFT / Q!" if _urgent else "SHOT LOCKED", color)
+		if _urgent:
+			draw_arc(target * unit, 10, 0, TAU, 24, color, 1)
 		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
 		draw_rect(Rect2(-24, -40, 48.0 * clampf(1.0 - _remaining / windup_time, 0.0, 1.0), 3), color)
 	elif _state == "counter":
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
 		var exhausted := _counter_spent >= counter_damage_limit or health.current <= _phase_floor()
-		_draw_cue(font, "ARMOR RESET" if exhausted else "EXPOSED  •  FIRE", Color("#a5b8d3") if exhausted else Color("#ffdf82"))
-		draw_rect(Rect2(-24, -40, 48, 3), Color("#20152b"))
-		draw_rect(Rect2(-24, -40, 48.0 * _remaining / counter_time, 3), Color("#ffdf82"))
-	elif (_state == "idle" or _state == "flight") and _armor_notice > 0.0:
+		if exhausted:
+			_draw_armor()
+		else:
+			# Opening brackets pull apart as the armor heats up.
+			var fraction := clampf(_remaining / counter_time, 0.0, 1.0)
+			for side in [-1, 1]:
+				var edge := Vector2(side * (5 + 9 * fraction), -45)
+				draw_polyline(PackedVector2Array([edge + Vector2(-side * 3, -4), edge, edge + Vector2(-side * 3, 4)]), Color("#ffdf82"), 2)
+			draw_rect(Rect2(-24, -38, 48, 3), Color("#20152b"))
+			draw_rect(Rect2(-24 * fraction, -38, 48 * fraction, 3), Color("#ffdf82"))
+	elif _state == "idle" and _armor_notice > 0.0:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
-		_draw_cue(font, "ARMORED", Color("#a5b8d3"))
+		_draw_armor()
 
 
-func _draw_support_cue(font: Font, unit: float) -> void:
+func _draw_armor() -> void:
+	var plate := PackedVector2Array([Vector2(-6,-49), Vector2(6,-49), Vector2(5,-41), Vector2(0,-37), Vector2(-5,-41), Vector2(-6,-49)])
+	draw_colored_polygon(plate, Color("#223049"))
+	draw_polyline(plate, Color("#a5b8d3"), 1.5)
+
+
+func _draw_support_cue(unit: float) -> void:
 	var color := Color("#ffe29b") if _urgent else Color("#f69e5f")
-	var cue := ""
 	match _attack:
 		"sweep":
-			cue = "HIGH BURST  •  STAY LOW / RELEASE X"
 			var y := to_local(Vector2(0, 12.0)).y
 			draw_rect(Rect2(-350.0 / unit, y - 65.0 / unit, 700.0 / unit, 65.0 / unit), Color(1, 0.34, 0.14, 0.12))
 			for x in range(-340, 340, 20):
 				draw_line(Vector2(x / unit, y), Vector2((x + 12) / unit, y), color, 2.0 / unit)
+			# The sight catches a raised weapon or an airborne hero.
+			if _sweep_tracks_player():
+				var sight := to_local(_player.global_position + Vector2(_player.gfx.scale.x * 10, -23))
+				draw_arc(sight, (9 + 2 * sin(_visual_clock * 18)) / unit, 0, TAU, 20, Color("#ff634b"), 1.5 / unit)
+				for dx in [-1, 1]:
+					draw_line(sight + Vector2(5 * dx, 0) / unit, sight + Vector2(14 * dx, 0) / unit, Color("#ff634b"), 2 / unit)
 			if _state == "sweep":
 				for index in 6:
 					var x := fposmod(_visual_clock * 450.0 + index * 122.0, 700.0) - 350.0
 					draw_line(Vector2(x / unit, y), Vector2((x + 25.0) / unit, y), Color("#fff1af"), 3.0 / unit)
 		"explosive":
-			cue = "BLAST  •  MOVE / JUMP"
-			draw_arc(to_local(_shot_target), BLAST_RADIUS / unit, 0, TAU, 40, color, 2.0 / unit)
-			draw_circle(to_local(_shot_target), BLAST_RADIUS / unit, Color(1, 0.29, 0.15, 0.15))
+			var center := to_local(_shot_target)
+			draw_arc(center, BLAST_RADIUS / unit, 0, TAU, 40, color, 2.0 / unit)
+			draw_circle(center, BLAST_RADIUS / unit, Color(1, 0.29, 0.15, 0.15))
+			if _state == "windup":
+				draw_arc(center, maxf(1, BLAST_RADIUS * _remaining) / unit, 0, TAU, 32, color, 1 / unit)
 		"drone":
-			cue = "DRONE  •  SHOOT OR EVADE"
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / unit)
-	_draw_cue(font, cue, color)
-
-
-func _draw_cue(font: Font, message: String, color: Color) -> void:
-	var width := font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-	var pos := Vector2(-width * 0.5, -43)
-	draw_rect(Rect2(pos.x - 3, pos.y - 10, width + 6, 13), Color("#20152b"))
-	draw_string(font, pos, message, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, color)
+			if _state == "windup":
+				var point := Vector2(0, -46 + 2 * sin(_visual_clock * 8)) / unit
+				draw_rect(Rect2(point - Vector2(6, 3) / unit, Vector2(12, 6) / unit), Color("#182138"))
+				draw_circle(point, 2 / unit, color)
+				for side in [-1, 1]:
+					var rotor := point + Vector2(8 * side, -3) / unit
+					var span := Vector2(5, 0) * cos(_visual_clock * 22) / unit
+					draw_line(rotor - span, rotor + span, color, 2 / unit)
 
 func _spawn_shell() -> void:
 	if not projectile_scene:

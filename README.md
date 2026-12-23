@@ -1,4 +1,4 @@
-# Night Guardians
+# Owlboys: Night Shift
 
 A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead, Sova and Rys promised to answer every call for help. Tonight, the driver who got Rys’s family out needs them to clear a bridge for his passengers.
 
@@ -6,22 +6,34 @@ A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead,
 
 ## Try it
 
-Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Stay by the radio for the opening exchange, or run ahead or switch to Rys to cut it short. Retry Mission and Bridge Rematch skip the call.
+Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Stay by the radio for the opening exchange, or run ahead or switch to Rys to cut it short. Retry Mission skips the call.
 
-Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Retry restarts the whole mission.
+Open **Options** for controls. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Retry restarts the whole mission.
 
 | Action | Keyboard |
 | --- | --- |
 | Move | A / D or left / right arrows |
 | Select Sova or Rys | 1 or 2 |
-| Jump | Space, then tap Space again in the air as Rys |
+| Jump | Tap Space for a short hop or hold for height. Release and press again in the air as Rys |
 | Fire | Hold X or Z |
 | Slide on the ground | Shift |
 | Use the current hero's signature move | Q |
 | Replay the full mission after victory or defeat | R or select Retry Mission |
-| Fight the tank again after a bridge result | Select Bridge Rematch |
+| Leave the garage | Esc or Menu |
 | Choose a button | Arrow keys and Enter, or click |
 | Return to menu | Esc |
+
+### Pack at the garage
+
+Petro’s garage opens automatically after victory or defeat. Choose Retry Mission or Menu when you’re done. Hover or focus an attachment to preview it, even while locked. Click or press Enter on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
+
+| Attachment | Earn it by | Tradeoff |
+| --- | --- | --- |
+| Sova · Wide Wing | Rescue the families on a full mission | Catch higher and lower shots for 0.9 seconds. |
+| Sova · Tuned Mirror | Return a tank shell with a perfect catch | Get 0.4 seconds for a perfect catch, with 0.85 seconds of total guard. |
+| Rys · Braking Claws | Collect the workshop crate | Dash a shorter distance. Tap Q again mid-dash to stop and hit nearby enemies with a shockwave. Protection ends when you brake. |
+
+Unlocks are saved when earned, even if you later lose. The garage remembers both choices for the next mission. Desktop and browser saves are separate. The browser uses local site storage. If storage is unavailable, the garage indicates that changes last only for the current session.
 
 ### Choose when to use Q
 
@@ -56,7 +68,7 @@ The heroes share health, weapon modules and firing cooldown. Sova's rifle is set
 
 ### Reach the lookouts
 
-Look for the wooden platforms around **14%** and **61%** of the crossing. Run toward the first deck as Rys, jump and tap Space again near the top of the arc. You can jump up through the planks. Once you're on top, try switching to Sova for faster fire and jumping from the end of each deck. If you miss a landing, keep going on the ground or turn back for another attempt.
+Look for the wooden platforms around **14%** and **61%** of the crossing. Run toward the first deck as Rys, hold Space, release near the top of the arc and hold Space again. You can jump up through the planks. Once you're on top, try switching to Sova for faster fire and jumping from the end of each deck. If you miss a landing, keep going on the ground or turn back for another attempt.
 
 Each upper route offers a shield that absorbs one hit. You can carry one shield at a time, including onto the bridge. A blocked shell uses up the shield without exposing the tank. The ground route still leads to both weapon pickups, first aid and the bridge.
 
@@ -80,7 +92,7 @@ Walk through a capsule to equip it or jump over it to skip it. The current weapo
 | Freeze | About 43% | Fires a cyan shot that briefly stops a scout. |
 | Both, in either order | On the second pickup | The **Permafrost Fan** fires three ice shots that pierce scouts and can freeze more than one in a line. |
 
-**Bridge Rematch** starts a fresh duel with full health, the selected hero and the equipped weapon. **Retry Mission** returns you to the forest as Sova with the rifle and restores both pickups.
+**Retry Mission** returns you to the forest as Sova with the rifle and restores both pickups.
 
 ### Trigger Crossfire
 
@@ -94,13 +106,15 @@ Stay grounded and release fire during the high sweep. Watch for drones and groun
 
 The dashed line shows where the tank will fire. When it brightens and the pitch rises, press **Space** to jump or **Shift** to slide. The cue follows the shell's expected arrival, so use the same cue up close and at a distance. If you slide through the tank, release the movement keys to turn back toward it automatically. You can press jump or slide up to 0.12 seconds before landing.
 
-A teal ring and chime mark a clean dodge. Fire at the gold tank while **EXPOSED** is visible. The first volley deals 10 damage and the rest deal 7 for the remainder of the 1.55-second opening. Armor reduces each volley to 1 damage outside that window. The tank resists freezing. A hit from a shell costs Sova 25 HP and causes a red flash.
+A teal ring and chime mark a clean dodge. The hull turns gold and two brackets open above it. The shrinking gold bar shows how much time you have to fire. The first volley deals 10 damage and the rest deal 7 for the remainder of the 1.55-second opening. Armor reduces each volley to 1 damage outside that window. The tank resists freezing. A hit from a shell costs Sova 25 HP and causes a red flash.
 
 ### See the last bus home
 
-Win the full mission to see Petro cross the bridge. Press Enter to skip to the results. Bridge Rematch takes you straight to results after the fight.
+Win the full mission to see Petro cross the bridge. Press Enter to skip directly to Petro’s garage.
 
 ## Check a change
+
+In a local desktop debug run only, press **B** in the garage after a bridge fight to restart the duel with the current hero and weapon. Web and release builds disable this shortcut.
 
 Use PowerShell 7 from the repository root. The first run imports the project if needed.
 

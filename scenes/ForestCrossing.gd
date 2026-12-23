@@ -138,48 +138,6 @@ func _draw_shield(pickup: Node2D) -> void:
 	pickup.draw_line(Vector2(0, -6), Vector2(0, 5), Color("#fcf9d2"), 2.0)
 	pickup.draw_line(Vector2(-5, -1), Vector2(5, -1), Color("#fcf9d2"), 2.0)
 
-func high_route_instruction(x: float, y: float) -> String:
-	for route in HIGH_ROUTES:
-		var start: Vector2 = route[0]
-		var last: Vector2 = route[2]
-		if x >= start.x - 150.0 and x <= last.x + PLATFORM_WIDTH:
-			if y < -24.0:
-				return "1 Sova   •   X Fire"
-			if x <= start.x + 20.0:
-				return "2 Rys   •   Space twice  ↑ Shield"
-	var roof_entry: Vector2 = VILLAGE_ROOFS[0]
-	var roof_end: Vector2 = VILLAGE_ROOFS[1]
-	if x >= roof_entry.x - 150.0 and x <= roof_end.x + PLATFORM_WIDTH:
-		if y < -24.0:
-			return "Rooftops  •  ↑ Shield"
-		if x <= roof_entry.x + 20.0:
-			return "2 Rys   •   Space twice  ↑ Shield"
-	return ""
-
-func combat_instruction() -> String:
-	if player.position.y < -24.0:
-		return ""
-	var nearest := ScoutScript.WAKE_DISTANCE
-	var hint := ""
-	for child in get_children():
-		if child is DroneScript and child.state == "windup" and child.frost_remaining <= 0.0:
-			return "Drone low  •  X to shoot"
-		if not child is ScoutScript or child.elevated or child.frost_remaining > 0.0:
-			continue
-		var distance := absf(player.position.x - child.position.x)
-		if distance >= nearest or player.position.x - child.position.x > ScoutScript.REAR_DISTANCE:
-			continue
-		nearest = distance
-		match child.role:
-			"heavy":
-				hint = "Gunner open  •  Fire!" if child.state == "recover" else "Gunner  •  Fire on teal"
-				if child.split_burst and child.state != "recover":
-					hint = "Two lanes  •  Slide, then swap"
-			"assault": hint = "Rush  •  Jump or slide"
-			"operator": hint = "Stop the drone operator"
-			_: hint = "Rifle burst  •  Jump or slide"
-	return hint
-
 func _add_module(kind: String, x: float) -> void:
 	var capsule := CapsuleScript.new()
 	capsule.power_type = kind
@@ -269,7 +227,8 @@ func _draw() -> void:
 		draw_rect(Rect2(x - 1, 7, 3, 28), Color("#92724c"))
 		draw_rect(Rect2(x - 18, -14, 36, 22), Color("#102235"))
 		draw_rect(Rect2(x - 18, -14, 36, 22), Color("#72e1de"), false)
-		draw_string(ThemeDB.fallback_font, Vector2(x - 12, 2), "2 ↑↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f6dfad"))
+		for y in [-3, 3]:
+			draw_polyline(PackedVector2Array([Vector2(x - 6, y), Vector2(x, y - 5), Vector2(x + 6, y)]), Color("#72e1de"), 2)
 	for x in LOGS:
 		draw_rect(Rect2(x - 12, 20, 24, 15), Color("#201c27"))
 		draw_rect(Rect2(x - 11, 21, 22, 13), Color("#794533"))

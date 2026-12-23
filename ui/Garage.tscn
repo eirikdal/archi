@@ -1,0 +1,166 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://ui/Garage.gd" id="1_garage"]
+[ext_resource type="Texture2D" path="res://art/night/garage.png" id="2_workshop"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 13.0
+content_margin_top = 8.0
+content_margin_right = 13.0
+content_margin_bottom = 8.0
+bg_color = Color(0.075, 0.067, 0.062, 0.94)
+border_width_left = 2
+border_width_top = 3
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.58, 0.44, 0.29, 1)
+shadow_color = Color(0.02, 0.017, 0.015, 0.8)
+shadow_size = 6
+shadow_offset = Vector2(2, 3)
+
+[sub_resource type="StyleBoxFlat" id="Button"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+bg_color = Color(0.18, 0.15, 0.125, 1)
+border_width_bottom = 2
+border_color = Color(0.39, 0.32, 0.25, 1)
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+bg_color = Color(0.29, 0.23, 0.16, 1)
+border_width_bottom = 2
+border_color = Color(0.91, 0.74, 0.41, 1)
+
+[sub_resource type="StyleBoxFlat" id="Pressed"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+bg_color = Color(0.38, 0.27, 0.16, 1)
+border_width_bottom = 3
+border_color = Color(0.91, 0.74, 0.41, 1)
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.74, 0.41, 1)
+
+[sub_resource type="Theme" id="Theme"]
+default_font_size = 16
+Button/colors/font_color = Color(0.95, 0.9, 0.8, 1)
+Button/colors/font_focus_color = Color(1, 0.92, 0.7, 1)
+Button/styles/normal = SubResource("Button")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Pressed")
+Button/styles/focus = SubResource("Focus")
+PanelContainer/styles/panel = SubResource("Panel")
+
+[node name="Garage" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme")
+script = ExtResource("1_garage")
+
+[node name="Workshop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_workshop")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Header" type="PanelContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -270.0
+offset_top = 20.0
+offset_right = 270.0
+mouse_filter = 2
+
+[node name="HeaderText" type="VBoxContainer" parent="Header"]
+layout_mode = 2
+theme_override_constants/separation = 0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Header/HeaderText"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.84, 0.61, 1)
+theme_override_font_sizes/font_size = 28
+text = "Petro’s garage"
+horizontal_alignment = 1
+
+[node name="ResultTitle" type="Label" parent="Header/HeaderText"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="ResultDetail" type="Label" parent="Header/HeaderText"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.88, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+
+[node name="GearRewards" type="Label" parent="Header/HeaderText"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.89, 0.87, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="Bench" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 88.0
+offset_top = -275.0
+offset_right = -88.0
+offset_bottom = -16.0
+theme_override_constants/separation = 8
+
+[node name="Cards" type="HBoxContainer" parent="Bench"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Footer" type="PanelContainer" parent="Bench"]
+layout_mode = 2
+
+[node name="FooterRow" type="HBoxContainer" parent="Bench/Footer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StorageLabel" type="Label" parent="Bench/Footer/FooterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.9, 0.87, 0.83, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="RetryButton" type="Button" parent="Bench/Footer/FooterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(188, 34)
+text = "Retry Mission   [R]"
+
+[node name="MenuButton" type="Button" parent="Bench/Footer/FooterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(148, 34)
+text = "Menu   [Esc]"

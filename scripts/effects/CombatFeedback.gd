@@ -10,7 +10,7 @@ static func burst(source: Node2D, at: Vector2, incoming: Vector2, style: String)
 	var effect := new()
 	effect.kind = style
 	effect.direction = incoming.normalized()
-	effect.duration = 0.55 if style == "death" else (0.34 if style in ["dodge", "claw", "wing", "feather", "claw_snap"] else 0.23)
+	effect.duration = 0.55 if style == "death" else (0.34 if style in ["dodge", "claw", "wing", "feather", "claw_snap", "brake"] else 0.23)
 	effect.position = at
 	source.get_tree().current_scene.add_child(effect)
 
@@ -32,9 +32,14 @@ func _draw() -> void:
 		"armor": color = Color("#fff7bf")
 		"hit": color = Color("#ff8967")
 		"death": color = Color("#edac65")
-		"dodge", "claw", "claw_snap": color = Color("#72e1de")
+		"dodge", "claw", "claw_snap", "brake": color = Color("#72e1de")
 		"wing", "feather": color = Color("#ffd275")
 	color.a = fade
+	if kind == "brake":
+		var reach := 8.0 + (1.0 - fade) * 45.0
+		draw_arc(Vector2.ZERO, reach, 0.0, TAU, 32, color, 2.0)
+		draw_arc(Vector2.ZERO, reach * 0.8, 0.0, TAU, 32, color, 1.0)
+		return
 	if kind == "dodge":
 		draw_arc(Vector2.ZERO, 11.0 + age * 45.0, 0.0, TAU, 24, color, 1.5)
 		return

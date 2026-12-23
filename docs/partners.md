@@ -18,7 +18,7 @@ After the tank falls on a full mission win, hold on the quiet bridge for about 1
 
 A tractor putters into frame towing a very small trailer. Cut to the existing results screen. If the player reached the rooftop cat, let it ride beside Petro.
 
-Keep combat stopped throughout. Allow a fresh press of Enter to skip, so held fire never skips the scene. Bridge Rematch and defeat go straight to results. Verify skip and natural completion give identical rewards and leave retry, rematch and menu working.
+Keep combat stopped throughout. Allow a fresh press of Enter to skip, so held fire never skips the scene. Defeat and local debug rematches go straight to the garage. Verify skip and natural completion give identical rewards and leave retry, rematch and menu working.
 
 ## 13 · Make each Q worth saving
 
@@ -49,7 +49,7 @@ If that works, reverse the order in a second encounter. Rys reaches a high switc
 
 ## 15 · Pack for the next call
 
-Put a small equipment board in the bus garage before Start. Pick one attachment per hero, with a useful default and a one-button start. Preview each choice in a short looping demonstration. Let players change their minds freely.
+Open the equipment board automatically in the garage after the mission. Pick one attachment per hero, with a useful default and a one-button start. Preview each choice in a short looping demonstration. Let players change their minds freely.
 
 | Earned from | Choice | Tradeoff |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Put a small equipment board in the bus garage before Start. Pick one attachment 
 | Workshop crate | Rys's braking claws | Tap again to stop the dash with a shockwave, trading reach for control. |
 | First clean shell return | Sova's tuned mirror | Extend the perfect window in exchange for a shorter total guard. |
 
-Keep Spread, Freeze and fusion as discoveries during the run. Both base heroes can solve every required puzzle. Bank unique finds on collection and mission rewards on victory, once each. Show new gear at results. Retry keeps the selected kit and resets field pickups. Rematch preserves the current battle setup. Verify saves across desktop restart and browser reload, handle unavailable storage, and let old saves start with defaults.
+Keep Spread, Freeze and fusion as discoveries during the run. Both base heroes can solve every required puzzle. Bank unique finds on collection and mission rewards on victory, once each. Show new gear in the garage. Retry keeps the selected kit and resets field pickups. Local debug rematches preserve the current battle setup. Verify saves across desktop restart and browser reload, handle unavailable storage, and let old saves start with defaults.
 
 ## 16 · Give the gear a reason to exist
 

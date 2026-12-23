@@ -64,9 +64,6 @@ func set_trigger(held: bool) -> void:
 		return
 	_trigger_held = held
 	_burst_phase = 0.0
-	if not held:
-		# Clear cooldown so the next press feels snappy.
-		_cooldown = 0.0
 
 func _in_burst_window() -> bool:
 	if not _trigger_held:

@@ -3,6 +3,8 @@ extends Node2D
 enum RoundState { ACTIVE, TANK_FALLING, PLAYER_FALLING, RESULTS, LEAVING, EPILOGUE }
 
 const MENU_SCENE := "res://ui/MainMenu.tscn"
+const Gear := preload("res://scripts/Gear.gd")
+var _new_gear: Array[String] = []
 const ForestCrossing := preload("res://scenes/ForestCrossing.gd")
 const ForestRadio := preload("res://scenes/ForestRadio.gd")
 const BridgeEpilogue := preload("res://scenes/BridgeEpilogue.gd")
@@ -18,11 +20,11 @@ static var _bridge_phrase := 0
 @onready var player_health: Health = $Player/Health
 @onready var tank_health: Health = $SteamTankBoss/Health
 @onready var result: CanvasLayer = $RoundResult
-@onready var title: Label = $RoundResult/%ResultTitle
-@onready var detail: Label = $RoundResult/%ResultDetail
-@onready var retry_button: Button = $RoundResult/%RetryButton
-@onready var rematch_button: Button = $RoundResult/%RematchButton
-@onready var menu_button: Button = $RoundResult/%MenuButton
+@onready var title: Label = $RoundResult/Garage/%ResultTitle
+@onready var detail: Label = $RoundResult/Garage/%ResultDetail
+@onready var retry_button: Button = $RoundResult/Garage/%RetryButton
+@onready var garage = $RoundResult/Garage
+@onready var menu_button: Button = $RoundResult/Garage/%MenuButton
 
 var _round_state: RoundState = RoundState.ACTIVE
 var _result_input_ready: bool = false
@@ -49,12 +51,15 @@ var _tag_hint: Label
 
 
 func _ready() -> void:
+	Gear.load_profile()
+	player.sova_gear = Gear.equipped("Sova")
+	player.rys_gear = Gear.equipped("Rys")
+	tank.shell_returned.connect(_award_gear.bind("tuned"))
 	Engine.time_scale = 1.0
 	player_health.died.connect(_on_player_died)
 	tank_health.died.connect(_on_tank_died)
 	tank.defeated.connect(_on_tank_defeated)
 	retry_button.pressed.connect(_retry)
-	rematch_button.pressed.connect(_rematch)
 	menu_button.pressed.connect(_return_to_menu)
 	result.hide()
 	tank.position.x = ForestCrossing.BRIDGE_X + 105.0
@@ -69,11 +74,12 @@ func _ready() -> void:
 	crossing.name = "ForestCrossing"
 	crossing.player = player
 	add_child(crossing)
+	crossing.relay.supplies_collected.connect(_award_gear.bind("brakes"))
 	var hud := _create_mission_hud()
 	player.crossfire.connect(_crossfire)
 	player._weapon.power_changed.connect(_on_power_changed)
 	_on_power_changed(player._weapon.power)
-	if not _pending_rematch_power.is_empty():
+	if OS.is_debug_build() and not OS.has_feature("web") and not _pending_rematch_power.is_empty():
 		_is_rematch = true
 		player.position.x = ForestCrossing.BRIDGE_X
 		player._weapon.set_power(_pending_rematch_power)
@@ -157,7 +163,7 @@ func _create_mission_hud() -> CanvasLayer:
 	_hero_panel.position = Vector2(18, 96)
 	_hero_panel.size = Vector2(270, 66)
 	_sova_hint = Label.new()
-	_sova_hint.text = "1 Sova  ·  Reflect incoming fire"
+	_sova_hint.text = "1 Sova"
 	_sova_hint.position = Vector2(30, 3)
 	_rys_hint = Label.new()
 	_rys_hint.position = Vector2(30, 22)
@@ -187,7 +193,7 @@ func _create_mission_hud() -> CanvasLayer:
 	player.air_jump_changed.connect(_update_hero_hud)
 	_update_hero_hud()
 	_shield_hint = Label.new()
-	_shield_hint.text = "ARMOR  •  Absorbs one hit"
+	_shield_hint.text = "ARMOR"
 	_shield_hint.add_theme_font_size_override("font_size", 15)
 	_shield_hint.add_theme_color_override("font_color", Color("#72e1de"))
 	_shield_hint.position = Vector2(24, 166)
@@ -213,11 +219,16 @@ func _update_hero_hud() -> void:
 func _update_signature_hud() -> void:
 	var sova := player.hero_id == "Sova"
 	var move := "Mirror Wing" if sova else "Lynx Strike"
+	var attachment := player.sova_gear if sova else player.rys_gear
+	if attachment != "standard":
+		move = Gear.NAMES[attachment]
 	var accent := Color("#ffd27b") if sova else Color("#72e1de")
 	var ready := player.signature_ready()
 	var status := "READY" if ready else ("%.1fs" % player.signature_cooldown)
 	if player.mirror_active():
 		status = "GUARDING"
+	elif player.can_brake_dash():
+		status = "BRAKES"
 	_charge.size = Vector2(_hero_panel.size.x * (1.0 - player.signature_cooldown / player.SIGNATURE_COOLDOWN), 3)
 	_charge.color = accent
 	if ready and not _was_ready:
@@ -230,9 +241,9 @@ func _update_signature_hud() -> void:
 func _on_power_changed(power: String) -> void:
 	var descriptions := {
 		"Rifle": "Rifle",
-		"Spread": "Spread   •   3-way fire",
-		"Freeze": "Freeze   •   Stops scouts",
-		"PermaFrostFan": "Permafrost Fan   •   Piercing ice",
+		"Spread": "Spread",
+		"Freeze": "Freeze",
+		"PermaFrostFan": "Permafrost Fan",
 	}
 	_weapon_label.text = descriptions[power]
 	_weapon_label.add_theme_color_override("font_color", Weapon.power_color(power))
@@ -252,7 +263,7 @@ func _begin_duel() -> void:
 	tank.set_physics_process(true)
 	var camera := player.get_node("Camera2D") as Camera2D
 	camera.opponent = tank
-	_mission_label.text = "BATTLE TANK  •  Dodge, then fire"
+	_mission_label.text = "BATTLE TANK"
 	_mission_progress.hide()
 
 func _stop_combat() -> void:
@@ -291,6 +302,7 @@ func _on_tank_defeated() -> void:
 		if _is_rematch:
 			_show_result(true)
 		else:
+			_award_gear("wide")
 			_round_state = RoundState.EPILOGUE
 			Engine.time_scale = 1.0
 			$PlayerHealthBar.hide()
@@ -325,6 +337,11 @@ func _on_player_fall_finished() -> void:
 		_show_result(false)
 
 
+func _award_gear(id: String) -> void:
+	if Gear.unlock(id):
+		_new_gear.append(Gear.NAMES[id])
+
+
 func _show_result(won: bool) -> void:
 	_round_state = RoundState.RESULTS
 	Engine.time_scale = 1.0
@@ -332,15 +349,17 @@ func _show_result(won: bool) -> void:
 	title.modulate = Color("#e7bd68") if won else Color("#fa8e7d")
 	if won:
 		detail.add_theme_font_override("font", ForestRadio.LETTERS)
-		detail.add_theme_font_size_override("font_size", 28)
+		detail.add_theme_font_size_override("font_size", 23)
 		detail.text = "PETRO  •  ALL ACROSS, ALL SAFE. DYAKUYU!\nTANK NEED TWO TRAILERS."
 	else:
-		detail.text = "Dodge the locked shot, then fire" if duel_started else "Cross the forest and reach the bridge"
+		detail.text = "The bridge is still blocked." if duel_started else "Petro is still waiting."
+	var rewards := $RoundResult/Garage/%GearRewards as Label
+	rewards.visible = not _new_gear.is_empty()
+	if rewards.visible:
+		rewards.text = "NEW GEAR   •   " + "   /   ".join(_new_gear)
+
 	result.show()
-	rematch_button.visible = duel_started
-	rematch_button.disabled = true
-	retry_button.focus_neighbor_bottom = NodePath("../RematchButton") if duel_started else NodePath("../MenuButton")
-	menu_button.focus_neighbor_top = NodePath("../RematchButton") if duel_started else NodePath("../RetryButton")
+	garage.open()
 	retry_button.disabled = true
 	menu_button.disabled = true
 	_enable_result_input_if_released()
@@ -398,9 +417,7 @@ func _process(_delta: float) -> void:
 		_tag_hint.visible = player.tag_time > 0.0
 		if _tag_hint.visible:
 			var ice := player.hero_id == "Sova"
-			var action := "2  Freeze" if ice else "1  Pierce"
-			if duel_started:
-				action = "2  Strike" if ice else "1  Strike"
+			var action := "2  Rys" if ice else "1  Sova"
 			_tag_hint.text = "CROSSFIRE   %s   %.1fs" % [action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
 	if _round_state == RoundState.ACTIVE and not duel_started:
@@ -409,39 +426,26 @@ func _process(_delta: float) -> void:
 			_begin_duel()
 		else:
 			_mission_progress.value = distance
-			var instruction := "Clear the bridge  →   Space: jump" if distance < 280.0 else "X: fire   → Forest"
-			if distance > 3600.0:
-				instruction = "Deep woods  •  → Bridge"
-			if distance >= ForestCrossing.VILLAGE_X - 300.0:
-				instruction = "Village ahead  →"
+			var place := "OAK FOREST"
 			if distance >= ForestCrossing.VILLAGE_X:
-				instruction = "Petro’s bus  •  → Bridge" if distance < 6400.0 else "Village  •  → Bridge"
-			if distance > ForestCrossing.BRIDGE_X - 300.0:
-				instruction = "Bridge ahead  →"
-			if absf(distance - ForestCrossing.PICKUP_X) < 200.0 and not crossing.pickup_collected:
-				instruction = "First aid  •  +25 HP"
-			if absf(distance - ForestCrossing.SPREAD_X) < 145.0 and "Spread" not in crossing.collected_modules:
-				instruction = "Spread module  •  3-way fire"
-			if absf(distance - ForestCrossing.FREEZE_X) < 145.0 and "Freeze" not in crossing.collected_modules:
-				instruction = "Freeze module  •  Fuses with Spread"
-			var high_instruction := crossing.high_route_instruction(distance, player.position.y)
-			if not high_instruction.is_empty():
-				instruction = high_instruction
-			var relay_hint := crossing.relay.instruction(distance, player.position.y)
-			if not relay_hint.is_empty():
-				instruction = relay_hint
-			if crossing.shield_notice > 0.0 and player_health.shielded:
-				instruction = "SHIELD ACQUIRED  •  One hit"
-			if crossing.module_notice > 0.0:
-				instruction = "FUSION  •  Permafrost Fan" if player._weapon.power == "PermaFrostFan" else "%s acquired" % player._weapon.power
-			if crossing.pickup_notice > 0.0:
-				instruction = "+%d HP  •  First aid" % crossing.healed_amount
-			var threat := crossing.combat_instruction()
-			if not threat.is_empty() and high_instruction.is_empty():
-				instruction = threat
-			if crossing.cat_notice > 0.0 and (threat.is_empty() or not high_instruction.is_empty()):
-				instruction = "CAT INSPECTION  •  Passed."
-			_mission_label.text = "%d%%  •  %s" % [clampi(roundi(distance * 100.0 / ForestCrossing.BRIDGE_X), 0, 99), instruction]
+				place = "VILLAGE"
+			elif distance > 3600.0:
+				place = "DEEP WOODS"
+			if crossing.cat_notice > 0.0:
+				place = "CAT INSPECTION  •  Passed."
+			elif crossing.relay.notice > 0.0:
+				place = "SUPPLIES  •  Armor"
+				if crossing.relay.healed_amount > 0:
+					place += "  +%d HP" % crossing.relay.healed_amount
+			elif crossing.pickup_notice > 0.0:
+				place = "+%d HP" % crossing.healed_amount
+			elif crossing.shield_notice > 0.0 and player_health.shielded:
+				place = "ARMOR"
+			elif crossing.module_notice > 0.0:
+				place = _weapon_label.text
+			_mission_label.text = "%d%%  •  %s" % [clampi(roundi(distance * 100.0 / ForestCrossing.BRIDGE_X), 0, 99), place]
+
+
 	if _round_state == RoundState.RESULTS and not _result_input_ready:
 		_enable_result_input_if_released()
 
@@ -451,7 +455,6 @@ func _enable_result_input_if_released() -> void:
 		return
 	_result_input_ready = true
 	retry_button.disabled = false
-	rematch_button.disabled = false
 	menu_button.disabled = false
 	retry_button.grab_focus()
 
@@ -466,6 +469,9 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and not event.echo and (event.physical_keycode == KEY_R or event.keycode == KEY_R):
 			get_viewport().set_input_as_handled()
 			_retry()
+		elif event.pressed and not event.echo and event.physical_keycode == KEY_B and _debug_rematch_allowed():
+			get_viewport().set_input_as_handled()
+			_rematch()
 
 
 func _retry() -> void:
@@ -476,8 +482,12 @@ func _retry() -> void:
 	Engine.time_scale = 1.0
 	get_tree().reload_current_scene.call_deferred()
 
+func _debug_rematch_allowed() -> bool:
+	return OS.is_debug_build() and not OS.has_feature("web") and duel_started
+
+
 func _rematch() -> void:
-	if _round_state != RoundState.RESULTS or not _result_input_ready or not duel_started:
+	if _round_state != RoundState.RESULTS or not _result_input_ready or not _debug_rematch_allowed():
 		return
 	_round_state = RoundState.LEAVING
 	Engine.time_scale = 1.0

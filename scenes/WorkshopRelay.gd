@@ -1,4 +1,5 @@
 extends Node2D
+signal supplies_collected
 ## An optional, harmless practice relay which rewards the two signature powers.
 const REFLECT_X := 6374.0
 const RECEIVER := Vector2(6450, 20)
@@ -66,6 +67,7 @@ func _physics_process(delta: float) -> void:
 				player.health.grant_shield()
 			collected = true
 			notice = 3.5
+			supplies_collected.emit()
 	if absf(player.position.x - RECEIVER.x) < 450.0:
 		queue_redraw()
 
@@ -116,37 +118,6 @@ func stop() -> void:
 		remove_from_group("lynx_target")
 	set_physics_process(false)
 	queue_redraw()
-
-func instruction(x: float, y: float) -> String:
-	if notice > 0.0:
-		return "CRATE  •  Armor +%d HP" % healed_amount if healed_amount else "CRATE  •  Armor ready"
-	if collected or x < REFLECT_X - 80.0 or x > CRATE_GROUND.x + 60.0:
-		return ""
-	if not powered:
-		if y < -24.0 or x > RECEIVER.x - 15.0:
-			return ""
-		if x < REFLECT_X - 32:
-			return "Optional relay  •  Gold arrows →"
-		if player.hero_id != "Sova":
-			return "1 Sova  •  Face the relay →"
-		if player.mirror_active():
-			return "Mirror Wing  •  Hold position"
-		if not player.signature_ready():
-			return "Relay  •  Wait for Q"
-		if _cycle_elapsed >= CYCLE - WARNING or (pulse_active and pulse_position.x > x):
-			return "Q  •  Reflect now →"
-		return "Relay  •  Q on gold →"
-	if released:
-		if y < 20:
-			return "Supply crate  ↓ Street"
-		return "← Supply crate" if x > CRATE_GROUND.x else "Supply crate →"
-	if absf(y - LADDER_SURFACE.y) < 2 and player.is_on_floor():
-		return "2 Rys  •  Jump to roof →"
-	if y > -28.0:
-		return "← Ladder  •  2 Rys" if x > LADDER_SURFACE.x + 16 else "2 Rys  •  Jump to ladder ↑"
-	if player.signature_ready():
-		return "2 Rys  •  Q Dash → Winch" if x < WINCH.x else "2 Rys  •  Q Dash ← Winch"
-	return "Winch powered  •  Wait for Q"
 
 func _draw() -> void:
 	var signal_color := TEAL if powered else DARK_STEEL
