@@ -1,5 +1,7 @@
 # Night Guardians · Reboot review
 
+**The last bus · Opening call.** At the [forest radio](../scenes/ForestRadio.gd), Rys recognizes the driver who evacuated his family. Petro treats seven rescue runs as an ordinary shift. The Guardians promised to answer every call. Now they have to clear the bridge for six families, and Mykola would quite like to tow the tank home.
+
 **Next playtest · Crossfire and 8B.** Try a slide and partner switch against split volleys, then fight through all three tank phases. Is the swap window clear enough to use deliberately under pressure?
 
 **Milestone 11 · The last bus.** [The village](../scenes/Village.gd) extends the crossing from 6,100 to 7,450 world pixels. It adds a street encounter, two climbable rooftops and an optional shield guarded by a cat. Built-in ImageGen created the [village atlas](../art/night/hamlet.png) from a gameplay reference with a prompt for six transparent side-view props, including two flat roofs, a cottage, a stranded bus, a shelter and an orange tabby. No external pack was used.
@@ -104,7 +106,11 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 
 ### Next playtest
 
-Try both routes through the village. Does the roof edge read as a landing spot when you first pass the bus? Use this playtest to guide the next level and boss.
+Stay by the radio for about 22 seconds, then take the trail. Can you read the Ukrainian words at playback speed? Watch for the tractor request and read Petro’s reply after the fight.
+
+The opening uses the existing hero sprites and trestle. The field radio is drawn in GDScript. The two new effects, `ng_radio.wav` and `ng_page.wav`, were synthesized for this project from tones and filtered noise.
+
+The dialogue uses [Trail Radio](../art/fonts/TrailRadio-Regular.ttf), adapted with FontTools from [Jersey 10 by the Soft Type Project Authors](https://github.com/google/fonts/tree/main/ofl/jersey10) under the [SIL Open Font License](../art/fonts/OFL.txt). It adds Л and Й and maps the matching А, К, М, О and Т shapes for the Ukrainian words АЛЛО (hello), МАМА (mum), ТАК (yes) and ОЙ (oh). Petro’s thanks, дякую, appears as DYAKUYU for English readers.
 
 The new `art/night/woodland.png` strip uses original scripted pixel art drawn for this project in the same palette as the bridge. The scout, logs, signs and first aid are drawn in GDScript.
 

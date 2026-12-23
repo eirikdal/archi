@@ -6,6 +6,7 @@ var failures := 0
 const Infantry := preload("res://scenes/enemies/ForestScout.gd")
 const Tracer := preload("res://scenes/enemies/ForestShot.gd")
 const Drone := preload("res://scenes/enemies/ForestDrone.gd")
+const ForestRadio := preload("res://scenes/ForestRadio.gd")
 
 
 func _initialize() -> void:
@@ -46,6 +47,9 @@ func _run() -> void:
 	var view := player.get_node("Camera2D") as Camera2D
 	var horizon := view.global_position.y
 	var actor := player.get_node("GFX/AnimatedSprite2D") as AnimatedSprite2D
+	var radio := current_scene._radio as ForestRadio
+	_check(radio.active and radio.sound.stream == radio.RADIO and radio.sound.bus == &"Effects"
+		and not hud.is_visible_in_tree(), "Petro calls in the live forest before the HUD appears")
 	if "--audit" in OS.get_cmdline_user_args():
 		_inspect_frames(player.get_node("GFX/AnimatedSprite2D"))
 		var tank_sprite := current_scene.get_node("SteamTankBoss/Sprite") as AnimatedSprite2D
@@ -82,6 +86,7 @@ func _run() -> void:
 	await _frames(5)
 	Input.action_release("move_left")
 	_check(player.position.x < spawn.x, "Move left")
+	_check(radio.active, "The player can move during the call")
 	_check(actor.animation == &"running", "Ground movement plays the run cycle")
 	Input.action_press("move_right")
 	Input.action_press("jump")
@@ -134,6 +139,7 @@ func _run() -> void:
 			"Cancel returns to the menu")
 
 	if "--audit" in OS.get_cmdline_user_args():
+		await _audit_radio()
 		await _audit_infantry()
 		await _audit_crossing()
 		await _audit_modules()
@@ -223,6 +229,40 @@ func _enter_duel_for_test() -> void:
 	var player := current_scene.get_node("Player") as PlayerBase
 	player.position.x = current_scene.crossing.BRIDGE_X
 	await _frames(10)
+
+func _audit_radio() -> void:
+	await _start_round(false)
+	var radio := current_scene._radio as ForestRadio
+	for beat in radio.LINES:
+		var words: String = beat[1]
+		var size := radio.LETTERS.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, radio.TEXT_SIZE)
+		var covered := true
+		for i in words.length():
+			if words[i] != "\n" and not radio.LETTERS.has_char(words.unicode_at(i)):
+				covered = false
+		_check(words == words.to_upper() and covered,
+			"%s’s uppercase dialogue uses only bundled glyphs" % beat[0])
+		_check(size.x <= 568 and size.y <= 106, "%s’s lines fit the speech bubble" % beat[0])
+	var hud := current_scene.get_node("PlayerHealthBar") as CanvasLayer
+	var camera := current_scene.get_node("Player/Camera2D") as Camera2D
+	await _frames(90)
+	_check(radio.partner.position.y == 19 and radio.partner.animation == &"breathe_idle",
+		"Rys lands beside Sova after jumping from the lookout")
+	for tick in 1300:
+		if not radio.active:
+			break
+		await physics_frame
+	_check(not radio.active and radio.line == radio.LINES.size() and hud.visible
+		and camera.zoom.is_equal_approx(Vector2(2.25, 2.25)), "The call hands control of the view back to the trail")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+	await _start_round(false)
+	await _send_key(KEY_2)
+	await _frames(3)
+	_check(current_scene.player.hero_id == "Rys" and not current_scene._radio.active
+		and not is_instance_valid(current_scene._radio.partner), "Switching during the call leaves one Rys")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
 
 
 func _audit_infantry() -> void:
@@ -332,6 +372,8 @@ func _audit_crossing() -> void:
 	Input.action_press("move_right")
 	await _frames(180)
 	_check(player.position.x < 210.0 and player.position.x > 170.0, "The first log blocks walking and teaches jumping")
+	_check(not game._radio.active and game._mission_label.is_visible_in_tree(),
+		"Running ahead ends the radio exchange before the first log")
 	var elapsed := 180
 	Input.action_press("jump")
 	await _frames(1)
@@ -884,6 +926,7 @@ func _audit_high_routes() -> void:
 	_check(not current_scene.player.health.shielded and current_scene.crossing.shield_pickups.all(func(pickup): return pickup.visible),
 		"Retry restores all three shield caches and starts without a shield")
 	_check(not current_scene.crossing.cat_approved and current_scene.crossing.cat_notice == 0.0, "Retry resets the completed rooftop cat event")
+	_check(current_scene._radio == null, "Retry starts directly on the trail without replaying the call")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
@@ -1127,6 +1170,9 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	var result := _result_title()
 	print("ROUND outcome | player HP %d | deaths %s" % [hp.current, deaths])
 	var expected := "Victory" if win else "Defeat"
+	if win:
+		_check(current_scene.detail.text.contains("PETRO") and current_scene.detail.text.contains("TRAILERS"),
+			"Petro confirms the safe crossing and reports back on the tank")
 	var cue: AudioStreamWAV = current_scene.WIN_SCORE if win else current_scene.LOSS_SCORE
 	_check(current_scene.music.stream == cue and cue.loop_mode == AudioStreamWAV.LOOP_DISABLED,
 		"Result plays the matching one-shot music cue")

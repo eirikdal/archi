@@ -1,12 +1,14 @@
 # Night Guardians
 
-A PC-first pixel-art run-and-gun set in Ukraine. **Milestone 11 adds the last village before the bridge.** Stay on the road past the abandoned bus or use Rys's double jump to cross the rooftops.
+A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead, Sova and Rys promised to answer every call for help. Tonight, the driver who got Rys’s family out needs them to clear a bridge for his passengers.
 
 **[Read the project review and reboot plan](docs/reboot.md)** · [Instructions for coding assistants](AGENTS.md)
 
 ## Try it
 
-Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Retry restarts the whole mission.
+Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Stay by the radio for the opening exchange, or run ahead or switch to Rys to cut it short. Retry Mission and Bridge Rematch skip the call.
+
+Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Retry restarts the whole mission.
 
 | Action | Keyboard |
 | --- | --- |

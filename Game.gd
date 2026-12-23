@@ -4,6 +4,7 @@ enum RoundState { ACTIVE, TANK_FALLING, PLAYER_FALLING, RESULTS, LEAVING }
 
 const MENU_SCENE := "res://ui/MainMenu.tscn"
 const ForestCrossing := preload("res://scenes/ForestCrossing.gd")
+const ForestRadio := preload("res://scenes/ForestRadio.gd")
 const BRIDGE_SCORE := preload("res://art/music/IronRiver.wav")
 const WIN_SCORE := preload("res://art/music/Dawn.wav")
 const LOSS_SCORE := preload("res://art/music/Ashes.wav")
@@ -29,6 +30,8 @@ var crossing: ForestCrossing
 var duel_started := false
 static var _pending_rematch_power := ""
 static var _pending_rematch_hero := "Sova"
+static var _retrying := false
+var _radio: ForestRadio
 var _mission_label: Label
 var _mission_progress: ProgressBar
 var _weapon_label: Label
@@ -61,7 +64,7 @@ func _ready() -> void:
 	crossing.name = "ForestCrossing"
 	crossing.player = player
 	add_child(crossing)
-	_create_mission_hud()
+	var hud := _create_mission_hud()
 	player.crossfire.connect(_crossfire)
 	player._weapon.power_changed.connect(_on_power_changed)
 	_on_power_changed(player._weapon.power)
@@ -77,6 +80,15 @@ func _ready() -> void:
 		# Six eight-bar phrases at 120 BPM. Vary the opening on every retry.
 		music.play(_forest_phrase * 16.0)
 		_forest_phrase = (_forest_phrase + 1) % 6
+		if not _retrying:
+			_radio = ForestRadio.new()
+			add_child(_radio)
+			hud.hide()
+			$PlayerHealthBar.hide()
+			_radio.finished.connect(hud.show)
+			_radio.finished.connect($PlayerHealthBar.show)
+			_radio.begin(player, camera)
+		_retrying = false
 
 
 func _change_score(track: AudioStream, offset := 0.0) -> void:
@@ -93,7 +105,7 @@ func _change_score(track: AudioStream, offset := 0.0) -> void:
 	fade.chain().tween_callback(outgoing.queue_free)
 
 
-func _create_mission_hud() -> void:
+func _create_mission_hud() -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
@@ -168,6 +180,7 @@ func _create_mission_hud() -> void:
 	layer.add_child(_tag_hint)
 	_tag_hint.hide()
 	player_health.shield_changed.connect(func(): _shield_hint.visible = player_health.shielded)
+	return layer
 
 func _update_hero_hud() -> void:
 	var active_rys := player.hero_id == "Rys"
@@ -197,6 +210,8 @@ func _begin_duel() -> void:
 	if duel_started or _round_state != RoundState.ACTIVE:
 		return
 	duel_started = true
+	if _radio:
+		_radio.finish()
 	player.tag_time = 0.0
 	_change_score(BRIDGE_SCORE, _bridge_phrase * 8.0 * 4.0 * 60.0 / 144.0)
 	_bridge_phrase = (_bridge_phrase + 1) % 3
@@ -210,6 +225,8 @@ func _begin_duel() -> void:
 	_mission_progress.hide()
 
 func _stop_combat() -> void:
+	if _radio:
+		_radio.finish()
 	_tag_hint.hide()
 	_change_score(WIN_SCORE if _round_state == RoundState.TANK_FALLING else LOSS_SCORE)
 	crossing.stop()
@@ -267,7 +284,12 @@ func _show_result(won: bool) -> void:
 	Engine.time_scale = 1.0
 	title.text = "Victory" if won else "Defeat"
 	title.modulate = Color("#e7bd68") if won else Color("#fa8e7d")
-	detail.text = "Battle tank destroyed" if won else ("Dodge the locked shot, then fire" if duel_started else "Cross the forest and reach the bridge")
+	if won:
+		detail.add_theme_font_override("font", ForestRadio.LETTERS)
+		detail.add_theme_font_size_override("font_size", 28)
+		detail.text = "PETRO  •  ALL ACROSS, ALL SAFE. DYAKUYU!\nTANK NEED TWO TRAILERS."
+	else:
+		detail.text = "Dodge the locked shot, then fire" if duel_started else "Cross the forest and reach the bridge"
 	result.show()
 	rematch_button.visible = duel_started
 	rematch_button.disabled = true
@@ -341,13 +363,13 @@ func _process(_delta: float) -> void:
 			_begin_duel()
 		else:
 			_mission_progress.value = distance
-			var instruction := "Move →   Space: jump" if distance < 280.0 else "X: fire   → Forest"
+			var instruction := "Clear the bridge  →   Space: jump" if distance < 280.0 else "X: fire   → Forest"
 			if distance > 3600.0:
 				instruction = "Deep woods  •  → Bridge"
 			if distance >= ForestCrossing.VILLAGE_X - 300.0:
 				instruction = "Village ahead  →"
 			if distance >= ForestCrossing.VILLAGE_X:
-				instruction = "Last bus  •  Yesterday" if distance < 6280.0 else "Village  •  → Bridge"
+				instruction = "Petro’s bus  •  → Bridge" if distance < 6400.0 else "Village  •  → Bridge"
 			if distance > ForestCrossing.BRIDGE_X - 300.0:
 				instruction = "Bridge ahead  →"
 			if absf(distance - ForestCrossing.PICKUP_X) < 200.0 and not crossing.pickup_collected:
@@ -399,6 +421,7 @@ func _retry() -> void:
 	if _round_state != RoundState.RESULTS or not _result_input_ready:
 		return
 	_round_state = RoundState.LEAVING
+	_retrying = true
 	Engine.time_scale = 1.0
 	get_tree().reload_current_scene.call_deferred()
 

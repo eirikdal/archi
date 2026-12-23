@@ -1,0 +1,155 @@
+extends Node2D
+## The first call plays at the trailhead while the player has control.
+signal finished
+
+const LETTERS := preload("res://art/fonts/TrailRadio-Regular.ttf")
+const TEXT_SIZE := 35
+const RADIO := preload("res://art/effects/ng_radio.wav")
+const CHIRP := preload("res://art/effects/ng_page.wav")
+const INK := Color("#0b0b24")
+const GOLD := Color("#ffd27b")
+const TEAL := Color("#72e1de")
+const RADIO_X := 46.0
+const LINES := [
+	["PETRO", "АЛЛО, NIGHT GUARDIANS. SMALL PROBLEM.\nMY BUS HAS SIX FAMILIES. BRIDGE HAS TANK.", 4.8],
+	["RYS", "PETRO! FIRST NIGHT YOU SAVE MY МАМА.\nSIX TIMES YOU GO BACK FOR NEIGHBOURS!", 4.5],
+	["PETRO", "SEVEN. BUS GOES BOTH WAYS, RYS.", 2.4],
+	["SOVA", "YOU CALL, WE COME. THIS WAS PROMISE.\nWE CLEAR BRIDGE, PETRO.", 3.6],
+	["PETRO", "GOOD. MYKOLA ALREADY HERE WITH TRACTOR.\nYOU LEAVE TANK IN ONE PIECE, ТАК?", 4.3],
+	["SOVA", "ОЙ... TELL MYKOLA BRING TRAILER.", 2.5],
+]
+
+var active := false
+var line := 0
+var partner := AnimatedSprite2D.new()
+var sound := AudioStreamPlayer.new()
+var _player: PlayerBase
+var _camera: Camera2D
+var _normal_zoom: Vector2
+var _elapsed := 0.0
+var _remaining := 0.0
+
+func begin(player: PlayerBase, camera: Camera2D) -> void:
+	_player = player
+	_camera = camera
+	_normal_zoom = camera.zoom
+	camera.zoom = Vector2(3, 3)
+	active = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	partner.sprite_frames = player._rys_frames
+	partner.scale = player.anim.scale
+	partner.position = Vector2(-107, -57)
+	add_child(partner)
+	partner.play("breathe_idle")
+	sound.bus = &"Effects"
+	add_child(sound)
+	_speak()
+
+func _speak() -> void:
+	_remaining = LINES[line][2]
+	var speaker: String = LINES[line][0]
+	sound.stream = RADIO if speaker == "PETRO" else CHIRP
+	sound.pitch_scale = 1.2 if speaker == "RYS" else 1.0
+	sound.play()
+
+func _physics_process(delta: float) -> void:
+	if absf(_player.position.x) > 95.0 or _player.hero_id != "Sova":
+		finish()
+		return
+	_elapsed += delta
+	_remaining -= delta
+	if _remaining <= 0.0:
+		line += 1
+		if line == LINES.size():
+			finish()
+			return
+		_speak()
+	_update_partner(delta)
+	var pull_back := absf(_player.position.x) / 95.0
+	if line == LINES.size() - 1:
+		pull_back = maxf(pull_back, 1.0 - _remaining)
+	_camera.zoom = Vector2(3, 3).lerp(_normal_zoom, smoothstep(0.0, 1.0, pull_back))
+	queue_redraw()
+
+func _update_partner(delta: float) -> void:
+	# Rys drops from the lookout when the receiver crackles.
+	if _elapsed > 0.55 and partner.position.y < 19.0:
+		var t := minf((_elapsed - 0.55) / 0.72, 1.0)
+		partner.position = Vector2(lerpf(-107, -52, t), -57 - 94 * t + 170 * t * t)
+		partner.play("jumping")
+		partner.frame = roundi(t * 7)
+		if t == 1.0:
+			partner.play("breathe_idle")
+	elif line == LINES.size() - 1 and _remaining < 1.4:
+		# Head down the actual trail as Sova gives the all-clear to move.
+		partner.play("running")
+		partner.position.x += delta * 165.0
+		partner.modulate.a = clampf(_remaining / 0.3, 0, 1)
+
+func finish() -> void:
+	if not active:
+		return
+	active = false
+	set_physics_process(false)
+	sound.stop()
+	_camera.zoom = _normal_zoom
+	partner.queue_free()
+	queue_redraw()
+	finished.emit()
+
+func _draw() -> void:
+	_draw_receiver()
+	if not active:
+		return
+	var speaker: String = LINES[line][0]
+	var anchor := Vector2(RADIO_X, -21)
+	if speaker == "RYS":
+		anchor = partner.position - Vector2(0, 24)
+	elif speaker == "SOVA":
+		anchor = _player.position - Vector2(0, 40)
+	anchor.y = minf(anchor.y, _player.position.y - 40)
+	_draw_bubble(anchor, speaker, LINES[line][1])
+
+func _draw_receiver() -> void:
+	# A battery set on a wooden crate with a striped aerial and a signal lamp.
+	draw_set_transform(Vector2(RADIO_X, 35))
+	draw_rect(Rect2(-13, -15, 26, 15), INK)
+	draw_rect(Rect2(-12, -14, 24, 13), Color("#694334"))
+	for y in [-14, -8, -3]:
+		draw_rect(Rect2(-12, y, 24, 2), Color("#ac7350"))
+	draw_line(Vector2(-10, -13), Vector2(10, -2), Color("#cb9361"), 2)
+	draw_rect(Rect2(-10, -26, 20, 11), INK)
+	draw_rect(Rect2(-9, -25, 18, 8), Color("#4e6162"))
+	draw_rect(Rect2(-7, -24, 8, 3), GOLD if active else Color("#283447"))
+	for x in [3, 5, 7]:
+		draw_rect(Rect2(x, -24, 1, 6), INK)
+	draw_rect(Rect2(7, -42, 1, 16), INK)
+	draw_rect(Rect2(7, -41, 9, 3), Color("#4185cb"))
+	draw_rect(Rect2(7, -38, 9, 3), GOLD)
+	if active and LINES[line][0] == "PETRO":
+		for i in 3:
+			var pulse := fposmod(_elapsed * 1.2 + i / 3.0, 1.0)
+			draw_arc(Vector2(8, -43), 3 + pulse * 12, -1.45, -0.1, 8, Color(GOLD, 1 - pulse), 1.2)
+	draw_set_transform(Vector2.ZERO)
+
+func _draw_bubble(anchor: Vector2, speaker: String, words: String) -> void:
+	var accent := TEAL if speaker == "RYS" else GOLD
+	var center := clampf(anchor.x, _camera.global_position.x - 82, _camera.global_position.x + 82)
+	var tail := (anchor.x - center) * 3
+	var top := maxf(anchor.y - 60, _camera.global_position.y - 94)
+	draw_set_transform(Vector2(center, top), 0, Vector2.ONE / 3)
+	var bubble := PackedVector2Array([
+		Vector2(-300, 34), Vector2(300, 34), Vector2(300, 44), Vector2(310, 44),
+		Vector2(310, 130), Vector2(300, 130), Vector2(300, 140),
+		Vector2(tail + 30, 140), Vector2(tail, 169), Vector2(tail - 6, 140),
+		Vector2(-300, 140), Vector2(-300, 130), Vector2(-310, 130),
+		Vector2(-310, 44), Vector2(-300, 44), Vector2(-300, 34),
+	])
+	draw_colored_polygon(bubble, Color("#fff1cc"))
+	draw_polyline(bubble, INK, 5)
+	draw_rect(Rect2(-284, 4, 114, 42), INK)
+	draw_rect(Rect2(-284, 4, 5, 42), accent)
+	draw_string(LETTERS, Vector2(-268, 36), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 31, accent)
+	var baseline := 86 if words.contains("\n") else 105
+	draw_multiline_string(LETTERS, Vector2(-284, baseline), words, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, -1, INK)
+	draw_set_transform(Vector2.ZERO)

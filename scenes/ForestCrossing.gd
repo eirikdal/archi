@@ -22,6 +22,7 @@ const ShotScript := preload("res://scenes/enemies/ForestShot.gd")
 const DroneScript := preload("res://scenes/enemies/ForestDrone.gd")
 const TRESTLE := preload("res://art/night/trestle.png")
 const PLATFORM_WIDTH := 160.0
+const RADIO_LOOKOUT := Vector2(-246, -41)
 const HIGH_ROUTES := [
 	[Vector2(1080, -43), Vector2(1280, -65), Vector2(1480, -43)],
 	[Vector2(4580, -45), Vector2(4780, -80), Vector2(4980, -60)],
@@ -79,6 +80,7 @@ func _ready() -> void:
 		scout.z_index = 2
 		scout.defeated.connect(_on_scout_defeated)
 		add_child(scout)
+	_add_platform(RADIO_LOOKOUT)
 	for route in HIGH_ROUTES:
 		for surface: Vector2 in route:
 			_add_platform(surface)
@@ -250,6 +252,7 @@ func _draw() -> void:
 	while x_start > -512 - TRAIL.get_width():
 		draw_texture(TRAIL, Vector2(x_start, -185))
 		x_start -= TRAIL.get_width()
+	draw_texture_rect_region(TRESTLE, Rect2(RADIO_LOOKOUT, Vector2(160, 76)), Rect2(0, 0, 160, 76))
 	for route in HIGH_ROUTES:
 		for surface: Vector2 in route:
 			var height := 35.0 - surface.y
