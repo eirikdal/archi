@@ -2,7 +2,9 @@
 
 **Equipment art** · [The gear atlas](../art/night/gear.png) was generated with ImageGen using a gameplay capture as reference. The brief requested a weathered tractor with a wooden trailer, a brass-rimmed owl shield and three distinct barrel attachments on transparency. The shield follows Sova's animated grip. The tractor rotates the wheel interiors independently of the body. Keep mipmaps enabled for gameplay scale.
 
-**Milestones 12 and 13** · [The last bus and the two new Q powers](partners.md). Win the full mission to see Petro again. Next, compare reflecting a volley with cutting through the same patrol as Rys. Can you tell when to switch for Crossfire? Use that feedback to tune the powers before building the optional workshop relay in milestone 14.
+**Milestone 14** · [The workshop relay](../README.md#power-the-workshop) rewards a reflected pulse and a rooftop Lynx Strike with health and armor. Next playtest the route without reading the solution. Does the cable lead you to the winch, and is the crate easy to find afterward? Persistent equipment belongs to [milestone 15](partners.md).
+
+**Milestones 12 and 13** · [The last bus and the two new Q powers](partners.md). Win the full mission to see Petro again. Compare reflecting a volley with cutting through the same patrol as Rys.
 
 **The last bus · Opening call.** At the [forest radio](../scenes/ForestRadio.gd), Rys recognizes the driver who evacuated his family. Petro treats seven rescue runs as an ordinary shift. The Guardians promised to answer every call. Now they have to clear the bridge for six families, and Mykola would quite like to tow the tank home.
 

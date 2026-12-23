@@ -5,6 +5,7 @@ const TRAIL := preload("res://art/night/woodland.png")
 const VILLAGE_X := 6100.0
 const BRIDGE_X := 7450.0
 const VillageScript := preload("res://scenes/Village.gd")
+const RelayScript := preload("res://scenes/WorkshopRelay.gd")
 const PICKUP_X := 1920.0
 const SPREAD_X := 650.0
 const FREEZE_X := 3200.0
@@ -32,6 +33,7 @@ const VILLAGE_ROOFS := [Vector2(6430, -47), Vector2(6630, -84)]
 const CAT_X := 6714.0
 
 var village: VillageScript
+var relay: RelayScript
 var cat_notice := 0.0
 var cat_approved := false
 var player: PlayerBase
@@ -101,6 +103,9 @@ func _ready() -> void:
 	village = VillageScript.new()
 	village.roofs = VILLAGE_ROOFS
 	add_child(village)
+	relay = RelayScript.new()
+	relay.player = player
+	add_child(relay)
 	_add_shield(VILLAGE_ROOFS[1] + Vector2(129, -16))
 
 func _add_shield(location: Vector2) -> void:
@@ -192,6 +197,7 @@ func _on_scout_defeated() -> void:
 
 func stop() -> void:
 	active = false
+	relay.stop()
 	for child in get_children():
 		if child is ScoutScript or child is ShotScript or child is DroneScript:
 			child.set_physics_process(false)

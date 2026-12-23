@@ -427,6 +427,9 @@ func _process(_delta: float) -> void:
 			var high_instruction := crossing.high_route_instruction(distance, player.position.y)
 			if not high_instruction.is_empty():
 				instruction = high_instruction
+			var relay_hint := crossing.relay.instruction(distance, player.position.y)
+			if not relay_hint.is_empty():
+				instruction = relay_hint
 			if crossing.shield_notice > 0.0 and player_health.shielded:
 				instruction = "SHIELD ACQUIRED  •  One hit"
 			if crossing.module_notice > 0.0:

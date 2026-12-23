@@ -64,6 +64,12 @@ Each upper route offers a shield that absorbs one hit. You can carry one shield 
 
 At 82%, look for a bus shelter and a teal bus. After the bus, double jump as Rys toward the workshop with blue and yellow flags. Jump again near the right edge to reach the brick building. A cat guards the last shield. Both roofs are optional. The street leads past two more soldiers and on to the bridge.
 
+### Power the workshop
+
+Just past the village bus, face right as Sova and press **Q** to reflect the workshop pulse into the receiver. The pulse is harmless. Follow the lit cable up the ladder as Rys. The winch stays powered while Q recharges.
+
+Double jump onto the workshop and use **Q** to dash through the winch. Drop back to the street to collect the crate for health and one hit of armor. You can also skip the puzzle and head straight to the bridge.
+
 ### Try weapon fusion
 
 Walk through a capsule to equip it or jump over it to skip it. The current weapon appears beneath Sova's health bar. You can backtrack for a missed capsule before reaching the bridge.

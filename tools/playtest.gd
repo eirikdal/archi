@@ -180,6 +180,7 @@ func _run() -> void:
 		await _audit_heroes()
 		await _audit_signatures()
 		await _audit_crossfire()
+		await _audit_relay()
 		await _audit_high_routes()
 		await _audit_fight()
 	unload_current_scene()
@@ -476,6 +477,8 @@ func _audit_crossing() -> void:
 	_check(not player.health.shielded and game.crossing.shield_pickups.all(func(pickup): return pickup.visible),
 		"Ground mission skips all three elevated shield caches")
 	_check(village_entered and not game.crossing.cat_approved, "The ground route passes through the village without climbing the roofs")
+	_check(not game.crossing.relay.powered and not game.crossing.relay.is_physics_processing(),
+		"Skipping the workshop leaves no active pulse encounter during the duel")
 	_check(spread_seen and spread_volley_seen, "Spread alone produces three-way fire during the natural mission")
 	_check(game.crossing.collected_modules == ["Spread", "Freeze"]
 		and player._weapon.power == "PermaFrostFan" and game._weapon_label.text.begins_with("Permafrost Fan"),
@@ -516,6 +519,8 @@ func _audit_crossing() -> void:
 		and not current_scene.crossing.pickup_collected and current_scene.crossing.defeated_scouts == 0,
 		"R creates a new mission and resets the forest, pickup and scouts")
 	_check(not current_scene.crossing.cat_approved and current_scene.crossing.cat_notice == 0.0, "Retry clears the village story beat")
+	_check(not current_scene.crossing.relay.powered and not current_scene.crossing.relay.collected,
+		"A fresh mission starts with the workshop locked and supplies intact")
 	_check(current_scene.player._weapon.power == "Rifle" and current_scene.crossing.collected_modules.is_empty(),
 		"Retry resets the fusion, rifle and weapon pickups")
 	current_scene.player.health.apply_damage(10000)
@@ -867,6 +872,64 @@ func _audit_crossfire() -> void:
 	p.celebrate_dodge()
 	await _frames(85)
 	_check(p.tag_time == 0.0 and not game._tag_hint.visible, "An unused tag expires")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
+func _audit_relay() -> void:
+	if not _at_menu():
+		return
+	await _start_round(false)
+	var game := current_scene
+	var player := game.player as PlayerBase
+	var relay: Node2D = game.crossing.relay
+	player.position = Vector2(relay.REFLECT_X, 35)
+	player.health.apply_damage(35)
+	await _frames(190)
+	_check(not relay.powered and player.health.current == 65 and not player.health.shielded,
+		"Missing a workshop pulse is harmless and leaves the winch locked")
+	for tick in 150:
+		if relay.pulse_active and relay.pulse_position.x > player.position.x + 55:
+			break
+		await physics_frame
+	await _send_key(KEY_Q)
+	await _frames(70)
+	_check(relay.powered and not relay.released and player.tag_time == 0,
+		"An ordinary Mirror Wing reflection powers the relay without spending Crossfire")
+	await _send_key(KEY_2)
+	Input.action_press("move_right")
+	await _send_key(KEY_SPACE)
+	await _frames(12)
+	Input.action_release("move_right")
+	await _frames(24)
+	_check(player.is_on_floor() and absf(player.position.y - relay.LADDER_SURFACE.y) < 2,
+		"The deployed ladder supports Rys while the shared charge recovers")
+	await _frames(265)
+	_check(player.signature_ready() and relay.powered, "The winch stays powered through the cooldown")
+	Input.action_press("move_right")
+	await _send_key(KEY_SPACE)
+	await _frames(14)
+	await _send_key(KEY_SPACE)
+	await _frames(21)
+	Input.action_release("move_right")
+	await _frames(26)
+	_check(absf(player.position.y - game.crossing.VILLAGE_ROOFS[0].y) < 2 and not relay.released,
+		"Landing on the workshop leaves the crate secured")
+	await _send_key(KEY_Q)
+	await _frames(65)
+	_check(relay.released and not relay.collected, "Lynx Strike releases the crate to street level")
+	Input.action_press("move_left")
+	for tick in 60:
+		if player.position.x <= relay.CRATE_GROUND.x:
+			break
+		await physics_frame
+	Input.action_release("move_left")
+	await _frames(5)
+	_check(relay.collected and player.health.current > 65 and player.health.shielded,
+		"Collecting workshop supplies restores health and armor")
+	player.health.apply_damage(10)
+	await _frames(10)
+	_check(not player.health.shielded, "The workshop crate cannot be collected twice")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
