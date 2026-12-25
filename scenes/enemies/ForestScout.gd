@@ -4,7 +4,7 @@ extends StaticBody2D
 signal defeated
 
 const WAKE_DISTANCE := 232.0
-const REAR_DISTANCE := 156.0 # The camera leads the player toward the bridge.
+const REAR_DISTANCE := 156.0 # Behind the player on either route.
 const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const Art := preload("res://scenes/enemies/InfantryArt.gd")
 const Shot := preload("res://scenes/enemies/ForestShot.gd")
@@ -13,6 +13,7 @@ const WALK_RATE := 8.0
 
 var player: PlayerBase
 var role := "rifle"
+var advance_direction := 1.0
 var split_burst := false
 var state := "idle"
 var _timer := 0.0
@@ -103,8 +104,9 @@ func _ground_process(delta: float) -> void:
 	if frost_remaining > 0.0:
 		return
 	var distance := player.position.x - position.x
+	var along_route := distance * advance_direction
 	# Do not start or continue a burst from behind the camera.
-	if state in ["burst", "windup"] and (distance > REAR_DISTANCE or distance < -WAKE_DISTANCE):
+	if state in ["burst", "windup"] and (along_route > REAR_DISTANCE or along_route < -WAKE_DISTANCE):
 		state = "idle"
 	_timer -= delta
 	_cooldown = maxf(0.0, _cooldown - delta)
@@ -117,7 +119,7 @@ func _ground_process(delta: float) -> void:
 				return
 	match state:
 		"idle":
-			if distance > REAR_DISTANCE or distance < -WAKE_DISTANCE or player.position.y < -23.0:
+			if along_route > REAR_DISTANCE or along_route < -WAKE_DISTANCE or player.position.y < -23.0:
 				return
 			_facing = -1.0 if distance < 0.0 else 1.0
 			state = "windup"

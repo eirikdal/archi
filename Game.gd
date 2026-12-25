@@ -41,6 +41,7 @@ var duel_started := false
 static var _pending_rematch_power := ""
 static var _pending_rematch_hero := "Sova"
 static var _retrying := false
+static var _rescue_retry: Dictionary = {}
 var _radio: ForestRadio
 var _epilogue: BridgeEpilogue
 var _is_rematch := false
@@ -83,8 +84,17 @@ func _ready() -> void:
 		rescue.rescued.connect(_on_rescued)
 		crossing = rescue
 		player.gfx.scale.x = -1
+		camera.set("travel_lead", -32.0)
+		if not _rescue_retry.is_empty():
+			rescue.retry_state = _rescue_retry
+			player.position.x = DawnRescue.CHECKPOINT_X
+			camera.global_position.x = player.global_position.x
+			player._weapon.set_power(_rescue_retry.power)
+			_rescue_retry = {}
 		tank.hide()
 		$Panorama/NightRiver.dawn = true
+		$GroundStreamer.hide()
+		$GroundStreamer.set_process(false)
 	else:
 		crossing = ForestCrossing.new()
 	crossing.name = "ForestCrossing"
@@ -400,6 +410,8 @@ func _show_result(won: bool) -> void:
 	result.show()
 	var can_travel := won and not _is_rematch and mission_index + 1 < Campaign.STOPS.size()
 	garage.open(Campaign.STOPS[mission_index + 1].city if can_travel else "")
+	if rescue and rescue.checkpoint_reached and not won:
+		retry_button.text = "Retry at Signal   [R]"
 	next_button.disabled = true
 	retry_button.disabled = true
 	menu_button.disabled = true
@@ -535,6 +547,8 @@ func _retry() -> void:
 		return
 	_round_state = RoundState.LEAVING
 	_retrying = true
+	if rescue and rescue.checkpoint_reached and not _epilogue:
+		_rescue_retry = rescue.get_retry_state()
 	Engine.time_scale = 1.0
 	get_tree().reload_current_scene.call_deferred()
 

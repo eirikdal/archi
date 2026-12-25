@@ -1,6 +1,10 @@
 # Owlboys: Night Shift · Reboot review
 
+**Milestones 17–18 · Earned weapons and Kyiv.** The first forest cache opens after defeating two outpost guards. Freeze and fusion move to Kyiv. The expanded [westbound rescue](../scenes/DawnRescue.gd) links two checkpoint routes, a guarded Spread case, the [rail relay](../scenes/KyivFreezeRelay.gd), a retry signal and a three-wave defense before extraction. ImageGen created the [three dawn panoramas](../art/night/kyiv_dawn.png) from an original brief for residential blocks, a freight yard and a riverside radio district. [KyivArt](../scenes/KyivArt.gd) scrolls the layers and draws street furniture. Next playtest the length and challenge without the guide. Milestone 19 focuses on enemy variety and cooperation. The proposed helicopter boss belongs to milestone 20.
+
 **Milestone 16 · One More Stop.** The [campaign playbook](partners.md#the-bus-route) now connects two playable missions. Petro takes Sova and Rys from Lviv to Kyiv to pick up Olha, the last operator at a village warning station. The garage saves the last completed stop with the crew’s equipment. The second mission tests a street fight and a rooftop shortcut in the same village at dawn.
+
+> Historical review, milestone notes and asset provenance. For the first reboot design and open questions, start with the [first reboot handoff](first-reboot.md) and [phase two proposal](phase-two.md). Earlier entries describe the game at the time of each experiment.
 
 **Field supplies** · ImageGen created the [six-prop sheet](../art/night/supplies.png) for the two weapon cases, first aid, armor, workshop crate and painted trail markers. FieldSupplies uses the original 1536 × 1024 coordinates and a cutout shader for clean edges at gameplay scale. A soft two-second pulse marks pickups. Signs stay unlit and the workshop crate lights up when it lands.
 
@@ -84,7 +88,7 @@ Separate probes confirmed that repeat damage at zero can emit `died` again, move
 
 **Local work at the start of the review.** An empty animation in the edited [debris scene](../scripts/effects/DebrisPiece.tscn) produced four errors when the tank exploded. Milestone 1 fixed the reference and added a fallback for empty frames. Both death sheets were preserved. The active tank still uses the existing effect sequence.
 
-## Proposed build order
+## Original build order
 
 Each row is a playable review point. Finish one and let the result guide the next.
 
@@ -120,7 +124,7 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 4. **Review in motion.** Check alpha against light and dark backgrounds, frame edges, feet, facing, gun alignment and looping. The audit measures visible bounds and flags edge contact. Tank frames currently touch edges, which calls for inspection. Compare idle → run → fire in the level at normal zoom.
 5. **Keep a source record.** For each accepted asset record the file, creator or generator, reference, source link or prompt, edits and usage terms. Keep source drafts outside exported resources. Start with the [Oak Woods pack note](../scenes/levels/oakforest/readme.TXT), mountain layers, music and sound effects. Mark unknowns for review before distribution.
 
-### Next playtest
+### Earlier radio and controls playtest
 
 Choose Next Call after the bridge and let the trip play once. Is the first thing you want to do at dawn clear before the HUD appears? Compare a street run with a rooftop retry using Braking Claws. Use the results to shape the next call.
 

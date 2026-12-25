@@ -1,0 +1,41 @@
+# Phase two proposal · The Return Trip
+
+> **Updated after milestones 17–18.** The campaign now travels from Lviv to Kyiv for Olha. The original return-trip ideas below are historical. See the [current route](../README.md#take-the-bus-to-kyiv). First playtest the earned cases, checkpoint and station defense. Next consider two specialist enemies and a new partner interaction in milestone 19, then the helicopter boss in 20. Review pacing, audio and difficulty in 21 and garage progression in 22.
+
+**Proposed, awaiting playtest.** The next question is whether a player will switch partners because they see a better way through a fight. Build on the [milestone 16 pitch](partners.md#16--give-the-gear-a-reason-to-exist) and the [first reboot findings](first-reboot.md). Keep the existing full mission playable throughout.
+
+Petro meant it when he said the bus goes both ways. At first light, he heads back for one more passenger. The player knows this street. Now the bus is going the other way and the safest place to stand has changed.
+
+## 16 · One block, two ways through
+
+**First playable change** · Reuse the workshop and bus stop for a roughly one-minute return encounter. Prototype it through a local debug start. Keep the public menu and the first mission’s ending intact while testing.
+
+1. **Set up the choice.** Start on the right with the bus stopped in cover. Frame a gunner, an overhead service platform and a closed street barrier together. A cable runs from a street receiver to a rooftop winch. Leave a safe moment to look. Check leftward camera lead, enemy facing, signs and fire lanes before adding pressure.
+2. **Street.** Break the ambush so Petro can drive through. A burst creates a chance to slide and switch for Crossfire. A drone operator behind the gunner makes choosing a target matter. Stagger their attacks so players can see a safe response. Clearing the street lets Petro raise the barrier manually.
+3. **Roof.** Reflect a harmless pulse with Sova to power the service platform. Rys can double jump up and strike the winch to open the barrier early. Let cable lights trace the connection. The charge persists, and reaching the winch gives the shared cooldown time to recover. The gunner remains a threat below. Opening the barrier gives the bus a way out without clearing every enemy.
+4. **Pay it off.** The bus moves once, by whichever route succeeds first. Use a brief route-specific reaction from Petro. Give the player a quiet moment to see the passenger board. End the prototype there.
+
+Keep Petro safe while waiting. A bus health bar or escort timer would make it harder to tell whether the choice itself is interesting. Use existing gear and enemies. Skip a new boss, skill tree, third hero and major art commission for this test.
+
+### How to judge it
+
+| Trial | Evidence to look for | If it falls short |
+| --- | --- | --- |
+| Play the current village and bridge once without coaching. | Record the first voluntary swap, what prompted it, a confusing cue and any long stretch of holding fire. | If the current signals are unreadable, repair the specific cue before reusing it. |
+| Try the block with standard gear and no walkthrough. | Can a player see a second option, explain the danger and point to the cause of the bus moving? | Adjust sightlines, order of events and sound before adding text. |
+| Replay via the other route. | Both routes work from a fresh start. The player can recover from a missed jump or spent Q. The street offers a reason to swap outside the relay. | If everyone stays on one hero and fires, adjust cover, firing angles or recovery gaps. If everyone waits for Q, give them something useful to do during recharge. |
+| Compare Wide Wing and Tuned Mirror, then try Braking Claws. | One attachment changes a player's timing, landing spot or preferred route. Both routes remain viable without unlocks. | Revisit the tradeoff or encounter before adding more gear. |
+
+**Automated checks** · Exercise both routes, including simultaneous completion, a missed pulse, backtracking, retry during the release and a fresh start with no unlocks. Assert the bus departs once, the player cannot soft-lock the encounter and the original mission still reaches its epilogue and garage. Run the [project checks](../AGENTS.md) and test actual browser controls and sound before judging feel.
+
+**Decision after 16** · Ask, “When did you want to switch, and what did you expect the other hero to do?” Expand if players can describe a deliberate switch outside the rooftop puzzle and have a reason to try the other route. If the only answer is “the winch required Rys,” revise this block first.
+
+## 17 · Give the return trip its own rhythm
+
+If the block works, build a short second mission around it. Begin with a quiet reversed landmark, make the route choice the centerpiece, then test the same skill once under pressure near the pickup point. End on the passenger and a dry payoff. Use dawn light and a variation of an existing musical theme to mark the change of shift. Play both missions back to back to catch recycled encounters and repetition.
+
+## 18 · Connect the two shifts
+
+Prototype **Continue** in the post-victory garage alongside Retry Mission and Menu. Keep Start immediate and the garage exclusive to mission endings. Decide how a returning player resumes an unlocked mission before committing to the save format. Test old saves, unavailable browser storage, reload, defeat, retry and reward duplication. Review the actual Web build at two window sizes.
+
+**Review the phase** when a player can finish both missions on standard gear, describe a memorable partner play and name a different approach they would try next. Use their answer to choose the next investment.

@@ -318,7 +318,7 @@ func _audit_campaign() -> void:
 	await _send_key(KEY_R)
 	await _frames(8)
 	_check(current_scene.mission_index == 1 and current_scene._radio == null,
-		"Dawn retry skips travel and dialogue and stays in the village")
+		"Dawn retry skips travel and dialogue and stays in Kyiv")
 	await _drive_rescue(true)
 	await _send_key(KEY_ENTER)
 	await _frames(5)
@@ -349,44 +349,187 @@ func _audit_campaign() -> void:
 
 func _drive_rescue(rooftop: bool) -> void:
 	var game := current_scene
-	Input.action_press("move_left")
-	Input.action_press("shoot")
+	var player := game.player as PlayerBase
+	var route: Node = game.rescue
+	_check(route.collected_modules.is_empty() and route.spread_guards == 3 and not route.freeze_relay.powered,
+		"Kyiv starts with a guarded case and an unpowered relay")
+	var solved := false
+	var retried := false
 	var step := 0
-	for tick in 800:
+	var start := Engine.get_physics_frames()
+	Input.action_press("shoot")
+	for tick in 5600:
 		await physics_frame
-		var x: float = -game.player.position.x
-		if is_instance_valid(game._epilogue) or game.result.visible:
+		if is_instance_valid(game._epilogue) or game.result.visible or player.health.current <= 0:
 			break
-		if not rooftop:
-			if x > 761 and step == 0:
-				Input.action_press("signature")
-				step += 1
-		elif step == 0 and x > 440:
-			game.player.switch_hero("Rys")
+		var x := -player.position.x
+		if not rooftop and not solved and x > 4000:
+			solved = true
+			await _solve_kyiv_relay(game)
+			continue
+		if not rooftop and not retried and route.defense_wave == 1:
+			Input.action_release("move_left")
 			Input.action_release("shoot")
-			Input.action_press("jump")
-			step += 1
-		elif step == 1 and x > 505:
-			Input.action_release("jump")
-			step += 1
-		elif step == 2 and x > 620:
-			Input.action_press("jump")
-			step += 1
-		elif step == 3 and x > 695:
-			Input.action_release("jump")
-			step += 1
-		elif step == 4 and x > 750:
-			Input.action_press("signature")
-			step += 1
-		elif step == 5 and x > 895:
+			player.health.apply_damage(999)
+			await _frames(45)
+			_check(game.result.visible and game.retry_button.text.contains("Signal"), "Station defeat offers a signal retry")
+			await _send_key(KEY_R)
+			await _frames(8)
+			game = current_scene
+			route = game.rescue
+			player = game.player
+			_check(absf(player.position.x - route.CHECKPOINT_X) < 1 and route.checkpoint_reached
+				and player._weapon.power == "PermaFrostFan" and route.freeze_relay.released
+				and route.defense_wave == 0 and not route.defense_complete,
+				"Retry restores fused gear at the rail signal with a fresh defense")
+			retried = true
 			Input.action_press("shoot")
-			step += 1
-	for action in ["move_left", "shoot", "signature", "jump"]:
+			continue
+		var hold := false
+		var danger := false
+		var heavy := false
+		var turn := false
+		var defending: bool = route.defense_wave > 0 and not route.defense_complete
+		var nearest := INF
+		for child in route.get_children():
+			if child is Infantry and not child.is_queued_for_deletion():
+				var dx: float = child.position.x - player.position.x
+				if not (route.shortcut and x < 2220) and dx < 0 and dx > -136 and child.role in ["heavy", "operator"]:
+					hold = true
+					heavy = heavy or child.role == "heavy"
+				if defending and absf(dx) < nearest:
+					nearest = absf(dx)
+					turn = dx > 0
+			elif child is Tracer and not child.reflected and not child.overhead:
+				var gap: float = (player.position.x - child.position.x) * child.direction.x
+				danger = danger or (gap > 0 and gap < 55)
+		for action in ["move_right", "move_left", "slide", "signature"]:
+			Input.action_release(action)
+		if player.velocity.y >= 0:
+			Input.action_release("jump")
+		if rooftop and x > 1490 and step < 5:
+			Input.action_press("move_left")
+			if step == 0:
+				player.switch_hero("Rys")
+				Input.action_release("shoot")
+				Input.action_press("jump")
+				await physics_frame
+				step = 1
+			elif step == 1 and x > 1555:
+				Input.action_release("jump")
+				step = 2
+			elif step == 2 and x > 1670:
+				Input.action_press("jump")
+				await physics_frame
+				step = 3
+			elif step == 3 and x > 1745:
+				Input.action_release("jump")
+				step = 4
+			elif step == 4 and x > 1800:
+				Input.action_press("signature")
+				await physics_frame
+				step = 5
+			continue
+		if step == 5 and x > 1910:
+			player.switch_hero("Sova")
+			Input.action_press("shoot")
+			step = 6
+		if defending:
+			if nearest < INF and (signf(player.gfx.scale.x) > 0) != turn:
+				Input.action_press("move_right" if turn else "move_left")
+		elif not hold:
+			Input.action_press("move_left")
+		if player.is_on_floor():
+			var obstacle := false
+			for barrier: Rect2 in route.BARRIERS:
+				var gap := player.position.x - barrier.end.x
+				obstacle = obstacle or (gap > 0 and gap < 41)
+			if obstacle:
+				Input.action_press("jump")
+				await physics_frame
+			elif danger and heavy and player.signature_ready():
+				Input.action_press("signature")
+				await physics_frame
+			elif danger and not player.mirror_active():
+				Input.action_press("jump")
+				await physics_frame
+	for action in ["move_left", "move_right", "shoot", "signature", "jump", "slide"]:
 		Input.action_release(action)
 	await _frames(5)
-	_check(is_instance_valid(game._epilogue) and game.rescue.shortcut == rooftop
+	_check(route.defense_complete and route.defense_wave == 3 and route.spread_guards == 0,
+		"Extraction follows all three defense waves and the squad cache unlock")
+	print("KYIV rooftop=%s HP=%d frames=%d" % [rooftop, player.health.current, Engine.get_physics_frames() - start])
+	_check(is_instance_valid(game._epilogue) and route.shortcut == rooftop
 		and game._epilogue.dialogue[0][1].contains("SHORTCUT") == rooftop,
 		"Rooftop strike opens the shortcut and changes the ending" if rooftop else "Street victory gets its own epilogue")
+
+
+func _solve_kyiv_relay(game: Node) -> void:
+	var hero := game.player as PlayerBase
+	var relay: Node = game.rescue.freeze_relay
+	Input.action_release("move_left")
+	Input.action_release("shoot")
+	_check(hero._weapon.power == "Spread" and not relay.lynx_strike(),
+		"The squad releases Spread but the unpowered winch cannot release Freeze")
+	await _frames(195)
+	for i in 250:
+		if relay.pulse_active and relay.pulse_position.x > -4050 and hero.signature_ready():
+			break
+		await physics_frame
+	Input.action_press("signature")
+	await _frames(3)
+	Input.action_release("signature")
+	await _frames(65)
+	_check(relay.powered and not relay.released, "A missed yard pulse repeats and Mirror Wing powers the lift")
+	hero.switch_hero("Rys")
+	Input.action_press("move_left")
+	for i in 90:
+		if hero.position.x <= -4085:
+			break
+		await physics_frame
+	for jump in 2:
+		Input.action_press("jump")
+		await _frames(12)
+		Input.action_release("jump")
+		await _frames(3)
+	for i in 25:
+		if hero.position.x <= -4140:
+			break
+		await physics_frame
+	Input.action_release("move_left")
+	await _frames(45)
+	_check(absf(hero.position.y - relay.STEP.y) < 2, "Rys lands on the powered yard step")
+	Input.action_press("move_left")
+	for jump in 2:
+		Input.action_press("jump")
+		await _frames(12)
+		Input.action_release("jump")
+		await _frames(3)
+	Input.action_release("move_left")
+	await _frames(265)
+	_check(absf(hero.position.y - relay.ROOF.y) < 2 and hero.signature_ready(),
+		"The winch roof is reachable and stays powered through shared recharge")
+	Input.action_press("signature")
+	await _frames(3)
+	Input.action_release("signature")
+	await _frames(34)
+	_check(relay.released and hero._weapon.power == "Spread", "Lynx Strike drops a separate collectible")
+	hero.switch_hero("Sova")
+	Input.action_press("move_right")
+	for i in 70:
+		if hero.position.x > relay.ROOF.x + 173:
+			break
+		await physics_frame
+	Input.action_release("move_right")
+	await _frames(32)
+	Input.action_press("move_left")
+	for i in 42:
+		if hero.position.x < relay.CASE_X - 4:
+			break
+		await physics_frame
+	_check(hero._weapon.power == "PermaFrostFan" and game.rescue.collected_modules == ["Spread", "Freeze"],
+		"The earned rail yard cases fuse on collection")
+	Input.action_press("shoot")
 
 
 func _inspect_frames(sprite: AnimatedSprite2D) -> void:
@@ -642,18 +785,21 @@ func _audit_crossing() -> void:
 		var hold := false
 		var evade := false
 		var split := false
+		var heavy_burst := false
 		for child in game.crossing.get_children():
-			if child is Infantry and child.role == "heavy":
+			if child is Infantry:
 				var distance: float = child.position.x - player.position.x
-				hold = hold or (distance > 0.0 and distance < 155.0)
-				split = split or (child.split_burst and distance > 0.0 and distance < 210.0)
-			if child is Tracer:
+				if child.role == "heavy":
+					hold = hold or (distance > 0.0 and distance < 155.0)
+					split = split or (child.split_burst and distance > 0.0 and distance < 210.0)
+				if child._home_x == game.crossing.OUTPOST_OPERATOR_X:
+					hold = hold or (distance > 0.0 and distance < 125.0)
+			if child is Tracer and not child.reflected:
 				var gap: float = (player.position.x - child.position.x) * child.direction.x
-				evade = evade or (not child.overhead and gap > 0.0 and gap < 55.0)
-		if split and player.tag_time > 0 and player.hero_id == "Sova":
-			await _send_key(KEY_2)
-		elif player.hero_id == "Rys" and not split:
-			await _send_key(KEY_1)
+				if not child.overhead and gap > 0.0 and gap < 55.0:
+					evade = true
+					var shooter := child.shooter as Infantry
+					heavy_burst = heavy_burst or (shooter != null and shooter.role == "heavy" and child.direction.x < 0.0)
 		if hold:
 			Input.action_release("move_right")
 		else:
@@ -664,9 +810,11 @@ func _audit_crossing() -> void:
 				func(node): return node is Bullet and node.power == "Spread")
 			spread_volley_seen = spread_volley_seen or spread_pellets.size() >= 3
 		var log_ahead: bool = next_log < game.crossing.LOGS.size() and player.position.x >= game.crossing.LOGS[next_log] - 48.0
-		if player.is_on_floor() and not player._is_sliding and split and evade and not log_ahead:
+		if player.is_on_floor() and heavy_burst and player.signature_ready() and not player._is_sliding and not log_ahead:
+			await _send_key(KEY_Q)
+		elif player.is_on_floor() and not player._is_sliding and split and evade and not log_ahead:
 			await _send_key(KEY_SHIFT)
-		elif player.is_on_floor() and (log_ahead or evade):
+		elif player.is_on_floor() and (log_ahead or (evade and not player.mirror_active())):
 			Input.action_press("jump")
 			await physics_frame
 			elapsed += 1
@@ -686,9 +834,9 @@ func _audit_crossing() -> void:
 	_check(not game.crossing.relay.powered and not game.crossing.relay.is_physics_processing(),
 		"Skipping the workshop leaves no active pulse encounter during the duel")
 	_check(spread_seen and spread_volley_seen, "Spread alone produces three-way fire during the natural mission")
-	_check(game.crossing.collected_modules == ["Spread", "Freeze"]
-		and player._weapon.power == "PermaFrostFan" and game._weapon_label.text.begins_with("Permafrost Fan"),
-		"Natural mission collects both modules and carries the fusion and HUD into the duel")
+	_check(game.crossing.outpost_defeated.size() == 2 and game.crossing.collected_modules == ["Spread"]
+		and player._weapon.power == "Spread" and game._weapon_label.text.begins_with("Spread"),
+		"The natural mission clears the outpost and takes earned Spread onto the bridge")
 	_check(game.duel_started and boss.is_physics_processing() and boss.health.current == boss.health.max_health,
 			"Walking onto the bridge activates a full-health tank")
 	if game.duel_started:
@@ -703,8 +851,8 @@ func _audit_crossing() -> void:
 		game = current_scene
 		_check(game.get_instance_id() != previous_game and game.duel_started
 			and game.player.position.x >= game.crossing.BRIDGE_X
-			and game.player._weapon.power == "PermaFrostFan",
-			"Victory rematch opens directly at bridge with collected fusion")
+			and game.player._weapon.power == "Spread",
+			"Victory rematch opens directly at bridge with earned Spread")
 		_check_fresh_round("Victory rematch")
 		game.player.health.apply_damage(10000)
 		await _frames(30)
@@ -713,8 +861,8 @@ func _audit_crossing() -> void:
 		await _frames(10)
 		game = current_scene
 		_check(game.get_instance_id() != previous_game and game.duel_started
-			and game.player._weapon.power == "PermaFrostFan",
-			"Defeat rematch keeps fusion and starts another fresh bridge fight")
+			and game.player._weapon.power == "Spread",
+			"Defeat rematch keeps Spread and starts another fresh bridge fight")
 		_check_fresh_round("Defeat rematch")
 		game.player.health.apply_damage(10000)
 		await _frames(30)
@@ -727,8 +875,10 @@ func _audit_crossing() -> void:
 	_check(not current_scene.crossing.cat_approved and current_scene.crossing.cat_notice == 0.0, "Retry clears the village story beat")
 	_check(not current_scene.crossing.relay.powered and not current_scene.crossing.relay.collected,
 		"A fresh mission starts with the workshop locked and supplies intact")
-	_check(current_scene.player._weapon.power == "Rifle" and current_scene.crossing.collected_modules.is_empty(),
-		"Retry resets the fusion, rifle and weapon pickups")
+	_check(current_scene.player._weapon.power == "Rifle" and current_scene.crossing.collected_modules.is_empty()
+		and current_scene.crossing.outpost_defeated.is_empty()
+		and current_scene.crossing.get_children().all(func(node): return node.get_script() != current_scene.crossing.CapsuleScript),
+		"Retry starts with the rifle and locks the outpost cache again")
 	current_scene.player.health.apply_damage(10000)
 	await _frames(30)
 	var early_rematch := current_scene.find_child("RematchButton", true, false) as Button
@@ -744,20 +894,55 @@ func _audit_modules() -> void:
 	await _start_round(false)
 	var game := current_scene
 	var player := game.player as PlayerBase
-	# Ground-height modules are optional: pass the first at jump height.
-	player.position = Vector2(game.crossing.SPREAD_X, -60)
+	var crossing: Node2D = game.crossing
+	var guards: Dictionary = {}
+	var riflemen: Array[Node] = []
+	for unit in crossing.get_children():
+		if unit is Infantry and unit._home_x in crossing.OUTPOST_GUARDS:
+			guards[unit._home_x] = unit
+		elif unit is Infantry and riflemen.size() < 3 and unit.role == "rifle":
+			riflemen.append(unit)
+		elif unit is Infantry:
+			unit.queue_free()
+	_check(crossing.get_children().all(func(node): return node.get_script() != crossing.CapsuleScript),
+		"Mission 1 starts without any free weapon modules")
+	player.position = Vector2(crossing.OUTPOST_X, 28)
+	await _frames(6)
+	_check(player._weapon.power == "Rifle" and crossing.collected_modules.is_empty(),
+		"The player can pass through the locked forest outpost with the rifle")
+	riflemen.pop_back().apply_damage(100)
+	guards[crossing.OUTPOST_OPERATOR_X].apply_damage(100)
+	await _frames(3)
+	_check(crossing.outpost_defeated == [crossing.OUTPOST_OPERATOR_X]
+		and crossing.get_children().all(func(node): return node.get_script() != crossing.CapsuleScript),
+		"Defeating an unrelated scout and one outpost guard leaves the cache locked")
+	player.position = Vector2(crossing.OUTPOST_X, -60)
+	player.velocity = Vector2.ZERO
+	await _frames(2)
+	guards[crossing.OUTPOST_HEAVY_X].apply_damage(100, true)
 	await _frames(5)
-	_check(player._weapon.power == "Rifle" and game.crossing.collected_modules.is_empty(),
-		"An airborne player can skip the Spread module")
-	player.position = Vector2(game.crossing.FREEZE_X, 28)
+	_check(player._weapon.power == "Rifle" and crossing.collected_modules.is_empty()
+		and crossing.get_children().filter(func(node): return node.get_script() == crossing.CapsuleScript).size() == 1,
+		"Defeating both guards releases exactly one capsule that can be jumped over")
+	player.position = Vector2(crossing.OUTPOST_X, 28)
+	player.velocity = Vector2.ZERO
+	await _frames(6)
+	_check(player._weapon.power == "Spread" and crossing.collected_modules == ["Spread"],
+		"Backtracking to the released cache collects Spread")
+	# Use test capsules to exercise Freeze and reverse fusion without adding more field rewards.
+	const FREEZE_TEST_X := 3200.0
+	const SPREAD_TEST_X := 3110.0
+	player._weapon.set_power("Rifle")
+	crossing._add_module("Freeze", FREEZE_TEST_X)
+	crossing._add_module("Spread", SPREAD_TEST_X)
+	player.position = Vector2(FREEZE_TEST_X, 28)
 	player.velocity = Vector2.ZERO
 	await _frames(6)
 	_check(player._weapon.power == "Freeze" and game._weapon_label.text.begins_with("Freeze"),
 		"Freeze can be collected alone with matching HUD")
 	# Arrange two nearby scouts along the actual weapon's firing lane.
-	var scouts: Array[Node] = game.crossing.get_children().filter(func(node): return node.get_script() == game.crossing.ScoutScript)
-	var first: StaticBody2D = scouts[0]
-	var second: StaticBody2D = scouts[1]
+	var first := riflemen[0] as Infantry
+	var second := riflemen[1] as Infantry
 	first.position.x = player.position.x + 65
 	second.position.x = player.position.x + 125
 	first._home_x = first.position.x
@@ -769,11 +954,11 @@ func _audit_modules() -> void:
 	await _frames(13)
 	_check(first.frost_remaining > 0.0 and first._hp == 6 and second.frost_remaining == 0.0,
 		"A single Freeze hit leaves a visibly frozen living scout and stops at that scout")
-	player.position.x = game.crossing.SPREAD_X
+	player.position.x = SPREAD_TEST_X
 	await _frames(6)
-	_check(player._weapon.power == "PermaFrostFan" and game.crossing.collected_modules == ["Freeze", "Spread"],
-		"Returning for Spread fuses the modules in reverse order")
-	player.position.x = game.crossing.FREEZE_X
+	_check(player._weapon.power == "PermaFrostFan" and crossing.collected_modules == ["Spread", "Freeze", "Spread"],
+		"Picking up Spread after Freeze fuses the modules in reverse order")
+	player.position.x = FREEZE_TEST_X
 	await _frames(65)
 	Input.action_press("shoot")
 	await _frames(1)

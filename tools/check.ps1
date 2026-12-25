@@ -43,7 +43,7 @@ try {
     if ($Import -or -not (Test-Path -LiteralPath (Join-Path $cache 'global_script_class_cache.cfg'))) {
         Invoke-ProjectCheck 'check-import' @('--import')
     }
-    $playtest = @('--fixed-fps', '60', '--quit-after', '26000', '--script', 'res://tools/playtest.gd')
+    $playtest = @('--fixed-fps', '60', '--quit-after', '38000', '--script', 'res://tools/playtest.gd')
     if ($Audit) { $playtest += @('--', '--audit') }
     Invoke-ProjectCheck 'check-playtest' $playtest
     if (-not (Select-String -LiteralPath (Join-Path $cache 'check-playtest.log') -Pattern '^PLAYTEST COMPLETE' -Quiet)) {

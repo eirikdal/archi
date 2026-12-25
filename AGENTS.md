@@ -1,6 +1,6 @@
-# Working on Night Guardians
+# Working on Owlboys: Night Shift
 
-Read [README.md](README.md) and [the reboot plan](docs/reboot.md). Start with `git status --short`. Preserve existing work. The design proposals in the plan are options. Follow the user's current request when choosing scope.
+Start with `git status --short`. Preserve existing work. Read [README.md](README.md) and [the first reboot handoff](docs/first-reboot.md) for the live game and the reasons behind its design. For planning, consult [phase two](docs/phase-two.md). The [original review](docs/reboot.md) and [partner pitches](docs/partners.md) are historical references. Proposals are options. Follow the user's current request when choosing scope.
 
 ## Use the AI budget efficiently
 

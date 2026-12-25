@@ -12,6 +12,10 @@ Petro drives the Owlboys wherever a call comes from. Each mission answers one pe
 
 The first mission opens directly in the forest. The last available mission ends in the garage. Keep [the itinerary](../scripts/Campaign.gd) in play order. Each new destination supplies its city, map point, incoming road, call and playable scene. Give that scene its own encounter, arrival lines and epilogue, then test both continuous play and title-screen resume. Preserve the order of released stops because garage saves refer to their indices.
 
+## Original partner proposals
+
+> Milestones 12–15 were implemented with revisions. See the [handoff](first-reboot.md) for the resulting decisions, including the garage flow and cat placement. The [phase two proposal](phase-two.md) develops the return trip suggested in milestone 16.
+
 The goal is for players to see an incoming volley and think about what they could do with it. Let Sova turn it back on the shooter. Let Rys get behind the line and take the squad apart. Let a well-timed switch join those actions together.
 
 These are proposed playtests. Timings are starting values. Ship each step separately so we can judge the feel before building levels around it.

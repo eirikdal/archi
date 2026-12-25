@@ -8,13 +8,16 @@ const BRIDGE_X := 7450.0
 const VillageScript := preload("res://scenes/Village.gd")
 const RelayScript := preload("res://scenes/WorkshopRelay.gd")
 const PICKUP_X := 1920.0
-const SPREAD_X := 650.0
-const FREEZE_X := 3200.0
+const OUTPOST_X := 2550.0
+const OUTPOST_HEAVY_X := 2470.0
+const OUTPOST_OPERATOR_X := 2630.0
+const OUTPOST_GUARDS := [OUTPOST_HEAVY_X, OUTPOST_OPERATOR_X]
 const CapsuleScript := preload("res://PowerUpCapsule.gd")
+const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const LOGS := [210.0, 810.0, 1360.0, 2270.0, 2810.0, 3430.0, 3990.0, 4490.0, 5010.0, 5600.0, 6230.0, 7040.0]
 const SCOUTS := {
 	490.0: "rifle", 950.0: "rifle", 1190.0: "assault", 1680.0: "operator",
-	2470.0: "heavy", 2630.0: "rifle", 3090.0: "assault", 3630.0: "operator",
+	OUTPOST_HEAVY_X: "heavy", OUTPOST_OPERATOR_X: "operator", 3090.0: "assault", 3630.0: "operator",
 	3810.0: "heavy", 4240.0: "rifle", 4710.0: "assault", 4830.0: "operator",
 	5350.0: "heavy", 5870.0: "heavy",
 	6920.0: "rifle", 7250.0: "assault",
@@ -42,6 +45,7 @@ var pickup_collected := false
 var collected_modules: Array[String] = []
 var module_notice := 0.0
 var defeated_scouts := 0
+var outpost_defeated: Array[float] = []
 var active := true
 var shield_pickups: Array[Node2D] = []
 var shield_notice := 0.0
@@ -58,8 +62,6 @@ func _ready() -> void:
 	for route in HIGH_ROUTES:
 		var entry: Vector2 = route[0]
 		add_child(Supplies.new(Supplies.SIGN, Rect2(entry.x - 87, -5, 24, 25)))
-	_add_module("Spread", SPREAD_X)
-	_add_module("Freeze", FREEZE_X)
 	# Keep the finite trail behind the start marker, with room to turn around.
 	var boundary := StaticBody2D.new()
 	boundary.position = Vector2(-205.0, -44.0)
@@ -82,10 +84,12 @@ func _ready() -> void:
 		var scout := ScoutScript.new()
 		scout.position = Vector2(x, 35)
 		scout.role = SCOUTS[x]
-		scout.split_burst = scout.role == "heavy" and x > FREEZE_X
+		scout.split_burst = scout.role == "heavy" and x != OUTPOST_HEAVY_X
 		scout.player = player
 		scout.z_index = 2
 		scout.defeated.connect(_on_scout_defeated)
+		if x in OUTPOST_GUARDS:
+			scout.defeated.connect(_on_outpost_guard_defeated.bind(x))
 		add_child(scout)
 	_add_platform(RADIO_LOOKOUT)
 	for route in HIGH_ROUTES:
@@ -148,6 +152,20 @@ func _on_module_collected(kind: String) -> void:
 
 func _on_scout_defeated() -> void:
 	defeated_scouts += 1
+
+func _on_outpost_guard_defeated(x: float) -> void:
+	if not active:
+		return
+	outpost_defeated.append(x)
+	queue_redraw()
+	if outpost_defeated.size() == OUTPOST_GUARDS.size():
+		_release_outpost.call_deferred()
+
+func _release_outpost() -> void:
+	if not active:
+		return
+	_add_module("Spread", OUTPOST_X)
+	Feedback.burst(self, Vector2(OUTPOST_X, 17), Vector2.UP, "dodge")
 
 func stop() -> void:
 	active = false
@@ -213,6 +231,7 @@ func _draw() -> void:
 		var x := entry.x - 75.0
 		draw_rect(Rect2(x - 2, 13, 4, 22), Color("#513428"))
 		draw_rect(Rect2(x - 1, 13, 1, 21), Color("#a77f56"))
+	_draw_outpost()
 
 	for x in LOGS:
 		draw_rect(Rect2(x - 12, 20, 24, 15), Color("#201c27"))
@@ -239,3 +258,26 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(x + 3, 6), Vector2(x + 10, 10),
 				Vector2(x + 3, 14), Vector2(x + 3, 11), Vector2(x - 5, 11),
 				Vector2(x - 5, 9), Vector2(x + 3, 9)]), Color("#ffe394"))
+
+func _draw_outpost() -> void:
+	var x := OUTPOST_X
+	draw_rect(Rect2(x - 45, -20, 90, 55), Color("#242832"))
+	draw_rect(Rect2(x - 43, -18, 86, 50), Color("#49413e"))
+	for plank in range(-41, 42, 8):
+		draw_rect(Rect2(x + plank, -18, 1, 50), Color("#6c5b4c"))
+	draw_rect(Rect2(x - 51, -25, 102, 6), Color("#272d38"))
+	draw_rect(Rect2(x - 49, -25, 98, 1), Color("#797266"))
+	draw_rect(Rect2(x - 18, -9, 36, 44), Color("#1b222e"))
+	if outpost_defeated.size() < OUTPOST_GUARDS.size():
+		draw_rect(Rect2(x - 16, -8, 32, 42), Color("#41454c"))
+		for rail in [5, 21]:
+			draw_rect(Rect2(x - 16, rail, 32, 3), Color("#77726a"))
+		for pellet in [-1, 0, 1]:
+			draw_rect(Rect2(x + pellet * 4 - 1, 12 + absi(pellet) * 2, 3, 3), Color("#c58d56"))
+	else:
+		draw_rect(Rect2(x - 16, -9, 32, 5), Color("#77726a"))
+	for index in OUTPOST_GUARDS.size():
+		var lamp_x := x - 26 + index * 52
+		var cleared := outpost_defeated.has(OUTPOST_GUARDS[index])
+		draw_rect(Rect2(lamp_x - 4, -5, 8, 7), Color("#242832"))
+		draw_rect(Rect2(lamp_x - 2, -3, 4, 3), Color("#83c4ae") if cleared else Color("#b48350"))
