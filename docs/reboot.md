@@ -1,5 +1,7 @@
 # Owlboys: Night Shift · Reboot review
 
+**Milestone 16 · One More Stop.** The [campaign playbook](partners.md#the-bus-route) now connects two playable missions. Petro takes Sova and Rys from Lviv to Kyiv to pick up Olha, the last operator at a village warning station. The garage saves the last completed stop with the crew’s equipment. The second mission tests a street fight and a rooftop shortcut in the same village at dawn.
+
 **Field supplies** · ImageGen created the [six-prop sheet](../art/night/supplies.png) for the two weapon cases, first aid, armor, workshop crate and painted trail markers. FieldSupplies uses the original 1536 × 1024 coordinates and a cutout shader for clean edges at gameplay scale. A soft two-second pulse marks pickups. Signs stay unlit and the workshop crate lights up when it lands.
 
 **Title screen** · ImageGen created [the rooftop watch](../art/menu/rooftop.png) using the previous title art and Petro’s garage as references. Sova and Rys watch the bridge while the cat steals a bite of Rys’s sandwich. The river glints and radio light use coordinates in the artwork.
@@ -120,9 +122,15 @@ The older art sessions repeatedly ran into uneven grids, missing transparency, c
 
 ### Next playtest
 
-On macOS, hold an arrow key and X or Z together. Does moving and firing feel comfortable?
+Choose Next Call after the bridge and let the trip play once. Is the first thing you want to do at dawn clear before the HUD appears? Compare a street run with a rooftop retry using Braking Claws. Use the results to shape the next call.
 
-Stay by the radio for about 22 seconds, then take the trail. Can you read the Ukrainian words at playback speed? Watch for the tractor request and read Petro’s reply after the fight.
+### Campaign assets
+
+The [travel map](../scenes/TravelMap.gd) uses a simplified [outline and Dnipro](../scenes/Ukraine.gd) derived from Natural Earth 1:50m [countries](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson) and [rivers](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_rivers_lake_centerlines.geojson), under [Natural Earth’s public domain terms](https://www.naturalearthdata.com/about/terms-of-use/). The outline includes Crimea. The ticket, route, terrain markings, dawn sky and radio tower are drawn in Godot. Travel reuses the village coach, bridge engine effect, garage illustration and animated hero sprites.
+
+Rust hatching marks enemy occupation in the story. The shapes in `Ukraine.OCCUPIED` approximate the supplied campaign reference. They are fixed for this trip and carry no date. The map clips them to the outline and draws the river, labels and bus route on top.
+
+ImageGen created [Olha](../art/night/olha.png) for the game from a capture of the village rescue. The brief called for one transparent right-facing radio operator with headphones, a handheld radio, red jacket, yellow scarf, braid and shoulder bag. The sprite uses the generated alpha, with mipmaps for gameplay scale.
 
 The opening uses the existing hero sprites and trestle. The field radio is drawn in GDScript. The two new effects, `ng_radio.wav` and `ng_page.wav`, were synthesized for this project from tones and filtered noise.
 

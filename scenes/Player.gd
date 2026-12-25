@@ -39,7 +39,7 @@ var _dash_struck := false
 var _dash_landing := Vector2.ZERO
 var _mirror_remaining := 0.0
 var _mirror_catches := 0
-var _guard := Node2D.new()
+var _guard: Node2D
 var _guard_frames: SpriteFrames
 var _guard_flash := 0.0
 var _mirror_tagged := false
@@ -108,11 +108,12 @@ func _ready() -> void:
 		_sova_fire_rate = _weapon.fire_rate
 	_sova_frames = anim.sprite_frames
 	_guard_frames = _make_guard_frames()
-	_rys_frames = _make_rys_frames()
+	_rys_frames = make_rys_frames(_sova_frames)
 	anim.frame_changed.connect(_sync_weapon_visual)
 	_sync_weapon_visual()
 	health.damaged.connect(_on_hurt)
 	health.shield_changed.connect(_on_shield_changed)
+	_guard = Node2D.new()
 	gfx.add_child(_guard)
 	_guard.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_guard.draw.connect(_draw_guard)
@@ -149,9 +150,9 @@ func _set_guard_pose(active: bool) -> void:
 		anim.play(clip)
 		anim.set_frame_and_progress(frame, progress)
 
-func _make_rys_frames() -> SpriteFrames:
+static func make_rys_frames(sova: SpriteFrames) -> SpriteFrames:
 	var sheet := preload("res://art/night/rys.png")
-	var frames := _sova_frames.duplicate() as SpriteFrames
+	var frames := sova.duplicate() as SpriteFrames
 	for clip in frames.get_animation_names():
 		for index in frames.get_frame_count(clip):
 			var source := frames.get_frame_texture(clip, index) as AtlasTexture

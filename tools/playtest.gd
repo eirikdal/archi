@@ -213,6 +213,7 @@ func _run() -> void:
 		await _audit_high_routes()
 		await _audit_fight()
 		await _audit_garage()
+		await _audit_campaign()
 	unload_current_scene()
 	# Give the dummy audio driver time to release streaming resources.
 	OS.delay_msec(100)
@@ -230,7 +231,7 @@ func _audit_garage() -> void:
 	current_scene.player_health.apply_damage(999)
 	await _frames(45)
 	var ended := current_scene
-	_check(ended.garage.is_visible_in_tree() and ended.retry_button.has_focus(),
+	_check(ended.garage.is_visible_in_tree() and ended.retry_button.has_focus() and not ended.next_button.visible,
 		"Forest defeat enters the garage automatically with Retry focused")
 	_check(ended.garage.get_global_rect().encloses(ended.menu_button.get_global_rect()),
 		"Garage actions fit inside the viewport")
@@ -266,6 +267,126 @@ func _audit_garage() -> void:
 	_check(game.player.sova_gear == "tuned" and game.player.rys_gear == "brakes"
 		and game.player.hero_id == "Sova" and game.player._weapon.power == "Rifle",
 		"Mission retry keeps garage choices and resets field gear")
+
+
+func _audit_campaign() -> void:
+	await _enter_duel_for_test()
+	var game := current_scene
+	game.tank.health.apply_damage(game.tank.health.current)
+	for i in 420:
+		if is_instance_valid(game._epilogue):
+			break
+		await physics_frame
+	await _frames(5)
+	await _send_key(KEY_ENTER)
+	await _frames(4)
+	_check(game.next_button.has_focus() and game.next_button.text.contains("KYIV"),
+		"Full victory offers the next trip alongside a replay")
+	await _send_key(KEY_ENTER)
+	await _frames(5)
+	var trip := game.find_child("BusTrip", true, false)
+	if not is_instance_valid(trip):
+		_check(false, "Next Call starts the garage scene")
+		return
+	_check(trip.line == 0 and not trip.chart and not game.player.is_physics_processing(),
+		"Boarding starts with Olha's call and combat stays stopped")
+	for tick in 970:
+		if trip.chart:
+			break
+		await physics_frame
+	await _frames(140)
+	_check(trip.chart.distance > 0 and trip.chart.distance < trip.chart.road.get_baked_length(),
+		"The bus travels partway across the map before arrival")
+	var is_occupied := func(point: Vector2) -> bool:
+		for area: PackedVector2Array in trip.chart.occupied:
+			if Geometry2D.is_point_in_polygon(point, area):
+				return true
+		return false
+	_check([Vector2(524, 133), Vector2(674, 89), Vector2(947, 309), Vector2(721, 445),
+		Vector2(722, 552)].all(is_occupied), "The map marks the northern approaches, east, south and Crimea")
+	var road: Curve2D = trip.chart.road
+	_check(not [road.get_point_position(0), road.get_point_position(road.point_count - 1), Vector2(840, 493)].any(is_occupied),
+		"Occupation shading clears both bus stops and the Sea of Azov")
+	await _frames(290)
+	game = current_scene
+	_check(game.mission_index == 1 and game._radio.active and game.player.rys_gear == "brakes"
+		and game.player.sova_gear == "tuned" and game.player._weapon.power == "Rifle",
+		"Arrival opens the dawn call with garage kit and fresh field gear")
+	game.player.health.apply_damage(999)
+	await _frames(45)
+	_check(game.result.visible and not game.next_button.visible, "Failed rescue offers no onward trip")
+	await _send_key(KEY_R)
+	await _frames(8)
+	_check(current_scene.mission_index == 1 and current_scene._radio == null,
+		"Dawn retry skips travel and dialogue and stays in the village")
+	await _drive_rescue(true)
+	await _send_key(KEY_ENTER)
+	await _frames(5)
+	_check(current_scene.result.visible and not current_scene.next_button.visible,
+		"Skipping the last epilogue reaches the garage without a phantom mission")
+	await _send_key(KEY_ESCAPE)
+	await _frames(6)
+	if not _at_menu():
+		return
+	_check(current_scene.continue_button.has_focus(), "A returning crew can resume from the title")
+	Gear.equip("Rys", "standard")
+	Gear.equip("Sova", "standard")
+	await _send_key(KEY_ENTER)
+	await _frames(4)
+	await _send_key(KEY_ENTER)
+	await _frames(4)
+	trip = current_scene.find_child("BusTrip", true, false)
+	_check(is_instance_valid(trip) and trip.chart != null, "Skipping the call still shows the map")
+	await _send_key(KEY_ENTER)
+	await _frames(8)
+	_check(current_scene.mission_index == 1 and current_scene._radio.active,
+		"Skipping travel enters the same playable intro")
+	await _drive_rescue(false)
+	await _frames(735)
+	_check(current_scene.result.visible and current_scene.detail.text.contains("OLHA") and Gear.last_cleared == 1,
+		"Natural completion brings Olha home and records the rescue")
+
+
+func _drive_rescue(rooftop: bool) -> void:
+	var game := current_scene
+	Input.action_press("move_left")
+	Input.action_press("shoot")
+	var step := 0
+	for tick in 800:
+		await physics_frame
+		var x: float = -game.player.position.x
+		if is_instance_valid(game._epilogue) or game.result.visible:
+			break
+		if not rooftop:
+			if x > 761 and step == 0:
+				Input.action_press("signature")
+				step += 1
+		elif step == 0 and x > 440:
+			game.player.switch_hero("Rys")
+			Input.action_release("shoot")
+			Input.action_press("jump")
+			step += 1
+		elif step == 1 and x > 505:
+			Input.action_release("jump")
+			step += 1
+		elif step == 2 and x > 620:
+			Input.action_press("jump")
+			step += 1
+		elif step == 3 and x > 695:
+			Input.action_release("jump")
+			step += 1
+		elif step == 4 and x > 750:
+			Input.action_press("signature")
+			step += 1
+		elif step == 5 and x > 895:
+			Input.action_press("shoot")
+			step += 1
+	for action in ["move_left", "shoot", "signature", "jump"]:
+		Input.action_release(action)
+	await _frames(5)
+	_check(is_instance_valid(game._epilogue) and game.rescue.shortcut == rooftop
+		and game._epilogue.dialogue[0][1].contains("SHORTCUT") == rooftop,
+		"Rooftop strike opens the shortcut and changes the ending" if rooftop else "Street victory gets its own epilogue")
 
 
 func _inspect_frames(sprite: AnimatedSprite2D) -> void:

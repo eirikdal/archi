@@ -13,6 +13,7 @@ const LINES := [
 ]
 
 var elapsed := 0.0
+var dialogue: Array = LINES
 var cat_rides := false
 var active := false
 var _line := -1
@@ -46,7 +47,7 @@ func begin(player: PlayerBase, camera: Camera2D, bridge_x: float, cat: bool) -> 
 	_tractor.hide()
 	add_child(_tractor)
 	_engine.bus = &"Effects"
-	_engine.stream = _engine_loop()
+	_engine.stream = engine_loop()
 	_engine.volume_db = -22
 	add_child(_engine)
 	_engine.play()
@@ -72,11 +73,16 @@ func _physics_process(delta: float) -> void:
 	if elapsed >= DURATION:
 		finish()
 		return
-	if _line + 1 < LINES.size() and elapsed >= float(LINES[_line + 1][2]):
+	if _line + 1 < dialogue.size() and elapsed >= float(dialogue[_line + 1][2]):
 		_line += 1
-		_speech.stream = RADIO.RADIO if LINES[_line][0] == "PETRO" else RADIO.CHIRP
-		_speech.pitch_scale = 1.2 if LINES[_line][0] == "RYS" else 1.0
+		_speech.stream = RADIO.RADIO if dialogue[_line][0] == "PETRO" else RADIO.CHIRP
+		_speech.pitch_scale = 1.2 if dialogue[_line][0] == "RYS" else 1.0
 		_speech.play()
+	_advance_coach()
+	queue_redraw()
+
+
+func _advance_coach() -> void:
 	var bus_x := _bus_x()
 	var light := 1.0 - clampf(absf(bus_x + 175.0) / 155.0, 0.0, 1.0)
 	_sova.modulate = Color.WHITE.lerp(Color(1.35, 1.17, 0.88), light)
@@ -90,7 +96,6 @@ func _physics_process(delta: float) -> void:
 	var tow := smoothstep(9.0, 10.1, elapsed)
 	_engine.volume_db = lerpf(lerpf(-29, -14, engine_near), -19, tow) - 22 * smoothstep(11.5, DURATION, elapsed)
 	_engine.pitch_scale = lerpf(0.87 + 0.25 * engine_near, 0.72 - 0.14 * smoothstep(10.5, 11.85, elapsed), tow)
-	queue_redraw()
 
 
 func try_skip(event: InputEvent) -> bool:
@@ -146,6 +151,20 @@ func _draw_coach(x: float) -> void:
 	for center in [43, 142]:
 		_wheel(Vector2(center,-10), 10, x, Color("#80818b"))
 	# Keep the original window frames and glass reflections.
+	_draw_passengers()
+	# Petro at the wheel, with a peaked cap and a warm dashboard.
+	draw_rect(Rect2(136,-52,10,14), Color("#ffbe6220"))
+	draw_rect(Rect2(138,-48,5,6), Color("#d59c71"))
+	draw_rect(Rect2(137,-49,6,3), Color("#26324a"))
+	draw_rect(Rect2(142,-47,3,1), Color("#172136"))
+	draw_rect(Rect2(141,-45,1,1), Color("#172136"))
+	draw_rect(Rect2(138,-44,3,2), Color("#6a4943"))
+	draw_rect(Rect2(136,-43,7,6), Color("#27334a"))
+	draw_line(Vector2(141,-42),Vector2(147,-39),Color("#ae8467"),2)
+	draw_rect(Rect2(160,-22,3,3),Color("#fff6c9"))
+	draw_set_transform(Vector2.ZERO)
+
+func _draw_passengers() -> void:
 	for i in 6:
 		var px: int = [17,33,56,71,92,108][i]
 		draw_rect(Rect2(px,-52,10,15), Color("#ffc46a45"))
@@ -165,19 +184,9 @@ func _draw_coach(x: float) -> void:
 			var wrist := head + Vector2(3 + 1.4 * sin(elapsed * 10),-3)
 			draw_line(head+Vector2(2,4),wrist,coat,1.5)
 			draw_circle(wrist,1.25,Color("#fff1bb"))
-	# Petro at the wheel, with a peaked cap and a warm dashboard.
-	draw_rect(Rect2(136,-52,10,14), Color("#ffbe6220"))
-	draw_rect(Rect2(138,-48,5,6), Color("#d59c71"))
-	draw_rect(Rect2(137,-49,6,3), Color("#26324a"))
-	draw_rect(Rect2(142,-47,3,1), Color("#172136"))
-	draw_rect(Rect2(141,-45,1,1), Color("#172136"))
-	draw_rect(Rect2(138,-44,3,2), Color("#6a4943"))
-	draw_rect(Rect2(136,-43,7,6), Color("#27334a"))
-	draw_line(Vector2(141,-42),Vector2(147,-39),Color("#ae8467"),2)
-	draw_rect(Rect2(160,-22,3,3),Color("#fff6c9"))
-	draw_set_transform(Vector2.ZERO)
 	# Rys answers the child's wave with a heart, echoing the rooftop encounter.
 	if elapsed > 5.0 and elapsed < 6.7:
+		draw_set_transform(Vector2.ZERO)
 		var t := (elapsed - 5.0) / 1.7
 		var pos := _rys.position + Vector2(4, -22 - 8 * t)
 		var tint := Color("#ff826c")
@@ -187,6 +196,7 @@ func _draw_coach(x: float) -> void:
 			draw_rect(Rect2(pos.x-width*0.5,pos.y+row,width,1),tint)
 		for side in [-1,1]:
 			draw_rect(Rect2(pos.x+side*2-1,pos.y-1,2,1),tint)
+		draw_set_transform(Vector2(_bus_x(), 0))
 
 
 func _wheel(center: Vector2, radius: float, distance: float, metal: Color) -> void:
@@ -240,19 +250,19 @@ func _draw_dialogue() -> void:
 	# Opening radio typography at a fixed HUD scale, away from the moving bus.
 	draw_set_transform(Vector2(0, -114), 0, Vector2.ONE / 2.25)
 	if _line >= 0 and elapsed < 9.8:
-		var speaker: String = LINES[_line][0]
+		var speaker: String = dialogue[_line][0]
 		var accent := RADIO.TEAL if speaker == "RYS" else RADIO.GOLD
 		draw_rect(Rect2(-344, -20, 688, 91), RADIO.INK)
 		draw_rect(Rect2(-340, -16, 680, 83), Color("#fff1cc"))
 		draw_rect(Rect2(-340, -16, 120, 32), RADIO.INK)
 		draw_rect(Rect2(-340, -16, 5, 32), accent)
 		draw_string(RADIO.LETTERS, Vector2(-326, 9), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, accent)
-		draw_string(RADIO.LETTERS, Vector2(-324, 49), LINES[_line][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 35, RADIO.INK)
+		draw_string(RADIO.LETTERS, Vector2(-324, 49), dialogue[_line][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 35, RADIO.INK)
 	draw_string(RADIO.LETTERS, Vector2(167, 292), "ENTER  SKIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#fff1cc"))
 	draw_set_transform(Vector2.ZERO)
 
 
-func _engine_loop() -> AudioStreamWAV:
+static func engine_loop() -> AudioStreamWAV:
 	var rate := 11025
 	var data := PackedByteArray()
 	data.resize(rate * 2)

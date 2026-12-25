@@ -99,6 +99,15 @@ custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
+[node name="ContinueButton" type="Button" parent="BoardCenter/Board"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+theme_override_fonts/font = ExtResource("4_title")
+text = "CONTINUE"
+
 [node name="Actions" type="HBoxContainer" parent="BoardCenter/Board"]
 layout_mode = 2
 alignment = 1

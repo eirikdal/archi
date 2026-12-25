@@ -8,6 +8,7 @@ static var _loaded := false
 static var _persistent := true
 static var _found: Array[String] = []
 static var _kit := {"Sova": "standard", "Rys": "standard"}
+static var last_cleared := -1
 
 
 static func load_profile() -> void:
@@ -25,6 +26,8 @@ static func load_profile() -> void:
 	for id: String in NAMES:
 		if saved.get_value("found", id, false) == true:
 			_found.append(id)
+	# Wide Wing was awarded exclusively for the original rescue.
+	last_cleared = saved.get_value("journey", "last_cleared", 0 if unlocked("wide") else -1)
 	for hero: String in CHOICES:
 		var choice: Variant = saved.get_value("equipped", hero, "standard")
 		if choice is String and choice in CHOICES[hero] and unlocked(choice):
@@ -57,10 +60,17 @@ static func persistent() -> bool:
 	return _persistent
 
 
+static func complete_stop(index: int) -> void:
+	if index > last_cleared:
+		last_cleared = index
+		_save()
+
+
 static func _save() -> void:
 	if not _persistent:
 		return
 	var saved := ConfigFile.new()
+	saved.set_value("journey", "last_cleared", last_cleared)
 	for id in _found:
 		saved.set_value("found", id, true)
 	for hero: String in _kit:

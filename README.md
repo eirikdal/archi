@@ -1,6 +1,6 @@
 # Owlboys: Night Shift
 
-A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead, Sova and Rys promised to answer every call for help. Tonight, the driver who got Rys’s family out needs them to clear a bridge for his passengers.
+A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead, Sova and Rys promised to answer every call for help. After the Owlboys clear a bridge for Petro’s passengers, he offers them a ride. His bus now takes the team across Ukraine to help people caught in the invasion.
 
 **[Read the project review and reboot plan](docs/reboot.md)** · [Instructions for coding assistants](AGENTS.md)
 
@@ -8,7 +8,7 @@ A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead,
 
 Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Stay by the radio for the opening exchange, or run ahead or switch to Rys to cut it short. Retry Mission skips the call.
 
-Open **Options** for controls. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Retry restarts the whole mission.
+Open **Options** for controls. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Retry restarts the current mission.
 
 | Action | Keyboard |
 | --- | --- |
@@ -18,14 +18,16 @@ Open **Options** for controls. Follow the arrows to the right and jump over logs
 | Fire | Hold X or Z |
 | Slide on the ground | Shift |
 | Use the current hero's signature move | Q |
-| Replay the full mission after victory or defeat | R or select Retry Mission |
+| Replay the current mission after victory or defeat | R or select Retry Mission |
+| Take the next call after a win | Select Next Call in the garage |
+| Skip the current epilogue, call or map | Enter |
 | Leave the garage | Esc or Menu |
 | Choose a button | Arrow keys and Enter, or click |
 | Return to menu | Esc |
 
 ### Pack at the garage
 
-Petro’s garage opens automatically after victory or defeat. Choose Retry Mission or Menu when you’re done. Hover or focus an attachment to preview it, even while locked. Click or press Enter on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
+Petro’s garage opens automatically after the epilogue or a defeat. Hover or focus an attachment to preview it, even while locked. Click or press Enter on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
 
 | Attachment | Earn it by | Tradeoff |
 | --- | --- | --- |
@@ -92,7 +94,7 @@ Walk through a capsule to equip it or jump over it to skip it. The current weapo
 | Freeze | About 43% | Fires a cyan shot that briefly stops a scout. |
 | Both, in either order | On the second pickup | The **Permafrost Fan** fires three ice shots that pierce scouts and can freeze more than one in a line. |
 
-**Retry Mission** returns you to the forest as Sova with the rifle and restores both pickups.
+**Retry Mission** returns you to the current starting point as Sova with the rifle and restores the field pickups.
 
 ### Trigger Crossfire
 
@@ -111,6 +113,14 @@ A teal ring and chime mark a clean dodge. The hull turns gold and two brackets o
 ### See the last bus home
 
 Win the full mission to see Petro cross the bridge. Press Enter to skip directly to Petro’s garage.
+
+### Take the bus to Kyiv
+
+In the garage after **The Last Bus**, choose **Next Call • KYIV**. Olha calls the crew at the workbench. Follow Petro’s bus from Lviv to Kyiv on the map, then step off at dawn in **One More Stop**. Enter skips one scene at a time. Your gear comes along. You can also choose **Continue** from the title after clearing the bridge, including on older saves with Wide Wing.
+
+This time head left. Reach Olha at the bus shelter below the radio mast. On the street, use Mirror Wing to return the heavy gunner’s burst and take out both guards. On the roofs, jump onto the low shop and across to the brick roof. Dash through the gold winch as Rys to lower a footbridge and bypass the guards.
+
+The pickup scene changes with the route. The current campaign ends in the garage after the rescue. Choose **Retry Mission** to try the other route, **Replay • KYIV** on the title to hear the call again, or **Start** to replay the first mission.
 
 ## Check a change
 

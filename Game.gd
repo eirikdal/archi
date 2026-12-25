@@ -4,6 +4,11 @@ enum RoundState { ACTIVE, TANK_FALLING, PLAYER_FALLING, RESULTS, LEAVING, EPILOG
 
 const MENU_SCENE := "res://ui/MainMenu.tscn"
 const Gear := preload("res://scripts/Gear.gd")
+const Campaign := preload("res://scripts/Campaign.gd")
+const BusTrip := preload("res://scenes/BusTrip.gd")
+const DawnRescue := preload("res://scenes/DawnRescue.gd")
+const DawnEpilogue := preload("res://scenes/DawnEpilogue.gd")
+@export var mission_index := 0
 var _new_gear: Array[String] = []
 const ForestCrossing := preload("res://scenes/ForestCrossing.gd")
 const ForestRadio := preload("res://scenes/ForestRadio.gd")
@@ -23,6 +28,7 @@ static var _bridge_phrase := 0
 @onready var title: Label = $RoundResult/Garage/%ResultTitle
 @onready var detail: Label = $RoundResult/Garage/%ResultDetail
 @onready var retry_button: Button = $RoundResult/Garage/%RetryButton
+@onready var next_button: Button = $RoundResult/Garage/%NextButton
 @onready var garage = $RoundResult/Garage
 @onready var menu_button: Button = $RoundResult/Garage/%MenuButton
 
@@ -30,6 +36,7 @@ var _round_state: RoundState = RoundState.ACTIVE
 var _result_input_ready: bool = false
 var _fall_tween: Tween
 var crossing: ForestCrossing
+var rescue: DawnRescue
 var duel_started := false
 static var _pending_rematch_power := ""
 static var _pending_rematch_hero := "Sova"
@@ -60,6 +67,7 @@ func _ready() -> void:
 	tank_health.died.connect(_on_tank_died)
 	tank.defeated.connect(_on_tank_defeated)
 	retry_button.pressed.connect(_retry)
+	next_button.pressed.connect(_next_call)
 	menu_button.pressed.connect(_return_to_menu)
 	result.hide()
 	tank.position.x = ForestCrossing.BRIDGE_X + 105.0
@@ -70,11 +78,20 @@ func _ready() -> void:
 	var camera := player.get_node("Camera2D") as Camera2D
 	camera.opponent = null
 	camera.global_position.x = player.global_position.x
-	crossing = ForestCrossing.new()
+	if mission_index == 1:
+		rescue = DawnRescue.new()
+		rescue.rescued.connect(_on_rescued)
+		crossing = rescue
+		player.gfx.scale.x = -1
+		tank.hide()
+		$Panorama/NightRiver.dawn = true
+	else:
+		crossing = ForestCrossing.new()
 	crossing.name = "ForestCrossing"
 	crossing.player = player
 	add_child(crossing)
-	crossing.relay.supplies_collected.connect(_award_gear.bind("brakes"))
+	if crossing.relay:
+		crossing.relay.supplies_collected.connect(_award_gear.bind("brakes"))
 	var hud := _create_mission_hud()
 	player.crossfire.connect(_crossfire)
 	player._weapon.power_changed.connect(_on_power_changed)
@@ -94,6 +111,9 @@ func _ready() -> void:
 		_forest_phrase = (_forest_phrase + 1) % 6
 		if not _retrying:
 			_radio = ForestRadio.new()
+			if rescue:
+				_radio.dialogue = DawnRescue.INTRO
+				_radio.direction = -1
 			add_child(_radio)
 			hud.hide()
 			$PlayerHealthBar.hide()
@@ -266,12 +286,15 @@ func _begin_duel() -> void:
 	_mission_label.text = "BATTLE TANK"
 	_mission_progress.hide()
 
-func _stop_combat() -> void:
+func _stop_combat(won := false) -> void:
 	if _radio:
 		_radio.finish()
 	_tag_hint.hide()
-	_change_score(WIN_SCORE if _round_state == RoundState.TANK_FALLING else LOSS_SCORE)
-	crossing.stop()
+	_change_score(WIN_SCORE if won else LOSS_SCORE)
+	if won and rescue:
+		crossing.finish()
+	else:
+		crossing.stop()
 	_mission_label.hide()
 	_weapon_label.hide()
 	_hero_panel.hide()
@@ -294,7 +317,7 @@ func _on_tank_died() -> void:
 	if _round_state != RoundState.ACTIVE:
 		return
 	_round_state = RoundState.TANK_FALLING
-	_stop_combat()
+	_stop_combat(true)
 
 
 func _on_tank_defeated() -> void:
@@ -303,14 +326,26 @@ func _on_tank_defeated() -> void:
 			_show_result(true)
 		else:
 			_award_gear("wide")
-			_round_state = RoundState.EPILOGUE
-			Engine.time_scale = 1.0
-			$PlayerHealthBar.hide()
 			_epilogue = BridgeEpilogue.new()
-			_epilogue.name = "BridgeEpilogue"
-			add_child(_epilogue)
-			_epilogue.finished.connect(_on_epilogue_finished)
-			_epilogue.begin(player, player.get_node("Camera2D"), ForestCrossing.BRIDGE_X, crossing.cat_approved)
+			_begin_epilogue(ForestCrossing.BRIDGE_X, crossing.cat_approved)
+
+
+func _on_rescued() -> void:
+	if _round_state != RoundState.ACTIVE:
+		return
+	_stop_combat(true)
+	_epilogue = DawnEpilogue.new()
+	_begin_epilogue(DawnRescue.STOP_X, rescue.shortcut)
+
+
+func _begin_epilogue(at_x: float, passenger: bool) -> void:
+	_round_state = RoundState.EPILOGUE
+	Engine.time_scale = 1.0
+	$PlayerHealthBar.hide()
+	Gear.complete_stop(mission_index)
+	add_child(_epilogue)
+	_epilogue.finished.connect(_on_epilogue_finished)
+	_epilogue.begin(player, player.get_node("Camera2D"), at_x, passenger)
 
 
 func _on_epilogue_finished() -> void:
@@ -351,15 +386,21 @@ func _show_result(won: bool) -> void:
 		detail.add_theme_font_override("font", ForestRadio.LETTERS)
 		detail.add_theme_font_size_override("font_size", 23)
 		detail.text = "PETRO  •  ALL ACROSS, ALL SAFE. DYAKUYU!\nTANK NEED TWO TRAILERS."
+		if rescue:
+			detail.text = "OLHA  •  ALL ABOARD. EVEN THE RADIO.\nEND OF THIS SHIFT."
 	else:
 		detail.text = "The bridge is still blocked." if duel_started else "Petro is still waiting."
+		if rescue:
+			detail.text = "Olha is still on the air. Get her to the bus."
 	var rewards := $RoundResult/Garage/%GearRewards as Label
 	rewards.visible = not _new_gear.is_empty()
 	if rewards.visible:
 		rewards.text = "NEW GEAR   •   " + "   /   ".join(_new_gear)
 
 	result.show()
-	garage.open()
+	var can_travel := won and not _is_rematch and mission_index + 1 < Campaign.STOPS.size()
+	garage.open(Campaign.STOPS[mission_index + 1].city if can_travel else "")
+	next_button.disabled = true
 	retry_button.disabled = true
 	menu_button.disabled = true
 	_enable_result_input_if_released()
@@ -420,7 +461,11 @@ func _process(_delta: float) -> void:
 			var action := "2  Rys" if ice else "1  Sova"
 			_tag_hint.text = "CROSSFIRE   %s   %.1fs" % [action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
-	if _round_state == RoundState.ACTIVE and not duel_started:
+	if _round_state == RoundState.ACTIVE and rescue:
+		_mission_progress.max_value = -DawnRescue.STOP_X
+		_mission_progress.value = -player.position.x
+		_mission_label.text = rescue.objective()
+	elif _round_state == RoundState.ACTIVE and not duel_started:
 		var distance := player.global_position.x
 		if distance >= ForestCrossing.BRIDGE_X:
 			_begin_duel()
@@ -456,7 +501,18 @@ func _enable_result_input_if_released() -> void:
 	_result_input_ready = true
 	retry_button.disabled = false
 	menu_button.disabled = false
-	retry_button.grab_focus()
+	next_button.disabled = not next_button.visible
+	if next_button.visible:
+		next_button.grab_focus()
+	else:
+		retry_button.grab_focus()
+
+
+func _next_call() -> void:
+	if _round_state != RoundState.RESULTS or not _result_input_ready or not next_button.visible:
+		return
+	_round_state = RoundState.LEAVING
+	BusTrip.depart(self, mission_index + 1)
 
 
 func _input(event: InputEvent) -> void:

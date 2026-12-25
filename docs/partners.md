@@ -1,4 +1,16 @@
-# Night Guardians · The last bus and the next shift
+# Owlboys: Night Shift · The last bus and the next shift
+
+## The bus route
+
+Petro drives the Owlboys wherever a call comes from. Each mission answers one person’s request and shows how that helps the community resist the invasion. The bus carries their gear, their passengers and the consequences of the last call. Keep the jokes dry and let the passengers have the last word.
+
+1. **Epilogue.** Show the result on the ground. Let someone the player helped react to a decision they made. Finish the rescue even if the player skips the scene.
+2. **Garage.** Bank progress and rewards, let the player see and change both kits, and offer the next destination alongside Retry and Menu. A defeat offers another attempt at the same stop.
+3. **Next call.** Stay in the garage after the player packs. Give the caller a distinct voice and an immediate problem. Let the crew respond and board the bus.
+4. **Across Ukraine.** Start with the country in view. Follow the moving bus and the red line to the next city. The ticket names the next mission. A fresh Enter skips just the current scene.
+5. **Arrival.** Start the level with the player in control. Use the live setting, a few bubbles and radio effects to establish the local problem and show the first choice. Running ahead ends the exchange. Retry skips travel and the intro.
+
+The first mission opens directly in the forest. The last available mission ends in the garage. Keep [the itinerary](../scripts/Campaign.gd) in play order. Each new destination supplies its city, map point, incoming road, call and playable scene. Give that scene its own encounter, arrival lines and epilogue, then test both continuous play and title-screen resume. Preserve the order of released stops because garage saves refer to their indices.
 
 The goal is for players to see an incoming volley and think about what they could do with it. Let Sova turn it back on the shooter. Let Rys get behind the line and take the squad apart. Let a well-timed switch join those actions together.
 
@@ -59,8 +71,8 @@ Open the equipment board automatically in the garage after the mission. Pick one
 
 Keep Spread, Freeze and fusion as discoveries during the run. Both base heroes can solve every required puzzle. Bank unique finds on collection and mission rewards on victory, once each. Show new gear in the garage. Retry keeps the selected kit and resets field pickups. Local debug rematches preserve the current battle setup. Verify saves across desktop restart and browser reload, handle unavailable storage, and let old saves start with defaults.
 
-## 16 · Give the gear a reason to exist
+## 16 · One More Stop
 
-Offer a short return trip through the village at dawn. Petro is going back for one more passenger. Reverse the approach, move one gunner and give players a choice between powering a rooftop shortcut and defending the bus at street level. Reuse the same art and change the final radio exchange based on the route.
+After the Lviv bridge rescue, a radio operator outside Kyiv calls from a village checkpoint. Petro drives east overnight. At dawn the heroes head left on foot, either clearing the guards for the bus or operating a winch above the street. Olha takes her radio along for the ride. The [pickup](../scenes/DawnEpilogue.gd) remembers which route opened the gate.
 
 Play the route with default gear and both earned kits. Watch for different decisions, especially whether players switch voluntarily outside the puzzle. If the same approach wins every time, improve the encounter before adding more equipment.

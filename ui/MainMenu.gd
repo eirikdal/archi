@@ -1,6 +1,10 @@
 extends Control
 
 const GAME_SCENE_PATH := "res://scenes/Game.tscn"
+const Campaign := preload("res://scripts/Campaign.gd")
+const Gear := preload("res://scripts/Gear.gd")
+const BusTrip := preload("res://scenes/BusTrip.gd")
+@onready var continue_button: Button = %ContinueButton
 @onready var board: VBoxContainer = %Board
 @onready var start_button: Button = %StartButton
 @onready var options_button: Button = %OptionsButton
@@ -19,6 +23,14 @@ func _ready() -> void:
 	backdrop.draw.connect(_draw_night)
 	quit_button.visible = not OS.has_feature("web")
 	var actions: Array[Button] = [start_button, options_button]
+	Gear.load_profile()
+	if Gear.last_cleared >= 0:
+		var stop := mini(Gear.last_cleared + 1, Campaign.STOPS.size() - 1)
+		var action := "CONTINUE" if Gear.last_cleared < stop else "REPLAY"
+		continue_button.text = action + "   •   " + Campaign.STOPS[stop].city
+		continue_button.show()
+		continue_button.pressed.connect(_continue.bind(stop))
+		actions.push_front(continue_button)
 	if quit_button.visible:
 		actions.append(quit_button)
 	for i in actions.size():
@@ -37,7 +49,13 @@ func _ready() -> void:
 	master_volume.set_value_no_signal(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Master")))
 	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	master_volume.value_changed.connect(_on_master_volume_changed)
-	start_button.grab_focus()
+	actions.front().grab_focus()
+
+func _continue(stop: int) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	BusTrip.depart(self, stop)
 
 func _process(delta: float) -> void:
 	_clock += delta

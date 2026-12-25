@@ -45,12 +45,13 @@ var defeated_scouts := 0
 var active := true
 var shield_pickups: Array[Node2D] = []
 var shield_notice := 0.0
-var _aid := Node2D.new()
+var _aid: Node2D
 var pickup_notice := 0.0
 var healed_amount := 0
 
 func _ready() -> void:
 	z_index = -1
+	_aid = Node2D.new()
 	_aid.position = Vector2(PICKUP_X, 19)
 	_aid.add_child(Supplies.new(Supplies.AID, Rect2(-9, -1, 18, 17)))
 	add_child(_aid)
@@ -150,7 +151,8 @@ func _on_scout_defeated() -> void:
 
 func stop() -> void:
 	active = false
-	relay.stop()
+	if relay:
+		relay.stop()
 	for child in get_children():
 		if child is ScoutScript or child is ShotScript or child is DroneScript:
 			child.set_physics_process(false)

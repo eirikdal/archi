@@ -21,6 +21,7 @@ const CHOICES := {
 @onready var cards: HBoxContainer = %Cards
 @onready var storage_label: Label = %StorageLabel
 @onready var retry_button: Button = %RetryButton
+@onready var next_button: Button = %NextButton
 @onready var menu_button: Button = %MenuButton
 
 var _buttons: Dictionary = {}
@@ -38,8 +39,17 @@ func _ready() -> void:
 	_refresh_equipment()
 
 
-func open() -> void:
+func open(destination: String = "") -> void:
 	show()
+	next_button.visible = not destination.is_empty()
+	if next_button.visible:
+		next_button.text = "Next Call   •   " + destination
+		next_button.focus_neighbor_right = next_button.get_path_to(retry_button)
+		retry_button.focus_neighbor_left = retry_button.get_path_to(next_button)
+		next_button.focus_neighbor_top = next_button.get_path_to(_buttons.Sova.tuned)
+		next_button.focus_neighbor_bottom = next_button.get_path_to(_buttons.Sova.standard)
+		_buttons.Sova.tuned.focus_neighbor_bottom = _buttons.Sova.tuned.get_path_to(next_button)
+		_buttons.Sova.standard.focus_neighbor_top = _buttons.Sova.standard.get_path_to(next_button)
 	_refresh_equipment()
 	for hero: String in CHOICES:
 		_show_attachment(hero, Gear.equipped(hero))
