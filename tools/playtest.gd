@@ -355,10 +355,12 @@ func _drive_rescue(rooftop: bool) -> void:
 		"Kyiv starts with a guarded case and an unpowered relay")
 	var solved := false
 	var retried := false
+	var saw_marksman_shot := false
+	var dropped_shield := false
 	var step := 0
 	var start := Engine.get_physics_frames()
 	Input.action_press("shoot")
-	for tick in 5600:
+	for tick in 6200:
 		await physics_frame
 		if is_instance_valid(game._epilogue) or game.result.visible or player.health.current <= 0:
 			break
@@ -391,18 +393,23 @@ func _drive_rescue(rooftop: bool) -> void:
 		var turn := false
 		var defending: bool = route.defense_wave > 0 and not route.defense_complete
 		var nearest := INF
+		var shield: Infantry
 		for child in route.get_children():
 			if child is Infantry and not child.is_queued_for_deletion():
 				var dx: float = child.position.x - player.position.x
 				if not (route.shortcut and x < 2220) and dx < 0 and dx > -136 and child.role in ["heavy", "operator"]:
 					hold = true
 					heavy = heavy or child.role == "heavy"
+				if defending and child.role == "shield" and child.collision_layer != 0:
+					shield = child
 				if defending and absf(dx) < nearest:
 					nearest = absf(dx)
 					turn = dx > 0
 			elif child is Tracer and not child.reflected and not child.overhead:
 				var gap: float = (player.position.x - child.position.x) * child.direction.x
 				danger = danger or (gap > 0 and gap < 55)
+				if defending and child.shooter is Infantry and child.shooter.role == "marksman":
+					saw_marksman_shot = saw_marksman_shot or (child.speed == 520.0 and child.damage == 18)
 		for action in ["move_right", "move_left", "slide", "signature"]:
 			Input.action_release(action)
 		if player.velocity.y >= 0:
@@ -434,6 +441,15 @@ func _drive_rescue(rooftop: bool) -> void:
 			player.switch_hero("Sova")
 			Input.action_press("shoot")
 			step = 6
+		if is_instance_valid(shield) and shield._armored():
+			if player.hero_id != "Sova":
+				player.switch_hero("Sova")
+			elif player.tag_time > 0.0 and (player.global_position + Vector2(0, -16)).distance_to(shield.global_position) < 220.0:
+				var blocked := not shield.apply_damage(1)
+				player.switch_hero("Rys")
+				_check(blocked and not shield._armored() and shield.frost_remaining > 1.0,
+					"Rys Crossfire drops the carrier's frontal shield")
+				dropped_shield = true
 		if defending:
 			if nearest < INF and (signf(player.gfx.scale.x) > 0) != turn:
 				Input.action_press("move_right" if turn else "move_left")
@@ -456,6 +472,8 @@ func _drive_rescue(rooftop: bool) -> void:
 	for action in ["move_left", "move_right", "shoot", "signature", "jump", "slide"]:
 		Input.action_release(action)
 	await _frames(5)
+	_check(saw_marksman_shot and dropped_shield,
+		"The final defense tests the marksman's fast shot and a Crossfire shield break")
 	_check(route.defense_complete and route.defense_wave == 3 and route.spread_guards == 0,
 		"Extraction follows all three defense waves and the squad cache unlock")
 	print("KYIV rooftop=%s HP=%d frames=%d" % [rooftop, player.health.current, Engine.get_physics_frames() - start])

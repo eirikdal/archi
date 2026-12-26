@@ -10,6 +10,8 @@ const Art := preload("res://scenes/enemies/InfantryArt.gd")
 const Shot := preload("res://scenes/enemies/ForestShot.gd")
 const Drone := preload("res://scenes/enemies/ForestDrone.gd")
 const WALK_RATE := 8.0
+const MARKSMAN_AIM := 0.68
+const SHIELD_STAGGER := 2.8
 
 var player: PlayerBase
 var role := "rifle"
@@ -21,6 +23,7 @@ var _burst_left := 0
 var _attack_feedback := {}
 var _max_hp := 8
 var _guard_flash := 0.0
+var _shield_stagger := 0.0
 var _drones: Array[WeakRef] = []
 var elevated := false
 var patrol_radius := 54.0
@@ -43,6 +46,8 @@ func _ready() -> void:
 		"assault": _max_hp = 12
 		"operator": _max_hp = 16
 		"heavy": _max_hp = 24
+		"marksman": _max_hp = 14
+		"shield": _max_hp = 20
 	_hp = _max_hp
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Bullets travel farther than the camera can see. Activate once in view.
@@ -97,6 +102,7 @@ func _ground_process(delta: float) -> void:
 	frost_remaining = maxf(0.0, frost_remaining - delta)
 	_flash = maxf(0.0, _flash - delta)
 	_guard_flash = maxf(0.0, _guard_flash - delta)
+	_shield_stagger = maxf(0.0, _shield_stagger - delta)
 	_lunge = maxf(0.0, _lunge - delta)
 	_shot_flash = maxf(0.0, _shot_flash - delta)
 	_walking = false
@@ -110,7 +116,7 @@ func _ground_process(delta: float) -> void:
 		state = "idle"
 	_timer -= delta
 	_cooldown = maxf(0.0, _cooldown - delta)
-	if role != "assault" and _cooldown <= 0.0 and absf(distance) < 20.0 and absf(player.position.y - position.y) < 15.0:
+	if role not in ["assault", "shield"] and _cooldown <= 0.0 and absf(distance) < 20.0 and absf(player.position.y - position.y) < 15.0:
 		if player.health.apply_damage(10):
 			player.health.set_invulnerable(0.20)
 			_cooldown = 0.85
@@ -124,10 +130,15 @@ func _ground_process(delta: float) -> void:
 			_facing = -1.0 if distance < 0.0 else 1.0
 			state = "windup"
 			_attack_feedback = {}
-			_lock_sound.pitch_scale = 0.76 if role == "heavy" else 1.0
+			match role:
+				"heavy": _lock_sound.pitch_scale = 0.76
+				"marksman": _lock_sound.pitch_scale = 1.35
+				_: _lock_sound.pitch_scale = 1.0
 			_lock_sound.play()
 			match role:
 				"heavy": _timer = 0.42
+				"marksman": _timer = MARKSMAN_AIM
+				"shield": _timer = 0.48
 				"assault": _timer = 0.40
 				# Launch the first drone before long-range freeze can lock us down.
 				"operator": _timer = 0.10 if _drones.is_empty() else 0.32
@@ -145,7 +156,11 @@ func _ground_process(delta: float) -> void:
 					_timer = 1.35
 				_:
 					state = "burst"
-					_burst_left = 5 if role == "heavy" else 3
+					match role:
+						"heavy": _burst_left = 5
+						"marksman": _burst_left = 1
+						"shield": _burst_left = 2
+						_: _burst_left = 3
 					_timer = 0.0
 		"charge":
 			var next_x := clampf(position.x + _facing * 245.0 * delta, _home_x - 205.0, _home_x + 205.0)
@@ -170,7 +185,10 @@ func _ground_process(delta: float) -> void:
 				_timer = 0.14 if role == "heavy" else 0.17
 				if _burst_left <= 0:
 					state = "recover"
-					_timer = 1.20 if role == "heavy" else 0.9
+					match role:
+						"marksman": _timer = 1.55
+						"heavy": _timer = 1.20
+						_: _timer = 0.9
 		"recover":
 			if _timer <= 0.0:
 				state = "idle"
@@ -189,6 +207,10 @@ func _fire() -> void:
 		shot.overhead = true
 	shot.damage = 14 if role == "heavy" else 12
 	shot.speed = 435.0 if role == "heavy" else 385.0
+	if role == "marksman":
+		shot.damage = 18
+		shot.speed = 520.0
+		shot.visual_offset_y = 0.0
 	get_parent().add_child(shot)
 	_shot_flash = 0.095
 
@@ -203,7 +225,16 @@ func _launch_drone() -> void:
 	_drones.append(weakref(drone))
 
 func _armored() -> bool:
-	return role == "heavy" and state != "recover" and signf(player.position.x - position.x) == _facing
+	var guarded := (role == "heavy" and state != "recover") or (role == "shield" and _shield_stagger <= 0.0)
+	return guarded and signf(player.position.x - position.x) == _facing
+
+func crossfire_freeze() -> void:
+	frost_remaining = 1.6
+	if role == "shield":
+		_shield_stagger = SHIELD_STAGGER
+		state = "recover"
+		_timer = 0.45
+	queue_redraw()
 
 func freeze() -> void:
 	if _armored():
@@ -260,6 +291,16 @@ func _draw() -> void:
 	if _shot_flash > 0.06:
 		lunge += 2.0
 	Art.draw_soldier(self, role, pose, tint, lunge)
+	if role == "marksman":
+		var scope := Art.muzzle_position(role, pose, lunge) + Vector2(6, -3)
+		draw_rect(Rect2(scope, Vector2(7, 3)), Color("#313448"))
+		draw_rect(Rect2(scope, Vector2(2, 2)), Color("#ffc186"))
+	elif role == "shield":
+		var lowered := _shield_stagger > 0.0
+		var plate := Rect2(-15, -14 if lowered else -30, 8, 13 if lowered else 24)
+		draw_rect(plate, Color("#b8c9ce") if _guard_flash > 0.0 else Color("#394d58"))
+		draw_rect(Rect2(plate.position + Vector2(1, 1), Vector2(6, 2)), Color("#80a9ad"))
+		draw_rect(Rect2(plate.position + Vector2(2, 4), Vector2(4, 2)), Color("#172839"))
 	if _shot_flash > 0.0:
 		var muzzle := Art.muzzle_position(role, pose, lunge)
 		var length := 8.0 if role == "heavy" else 6.0
@@ -281,14 +322,16 @@ func _draw() -> void:
 			if role == "assault":
 				lane = -3.0
 			if role != "operator":
+				var aim_color := Color("#ffd2a2") if role == "marksman" and _timer < 0.18 else Color("#ffa05d")
+				var dash_length := 9 if role == "marksman" else 6
 				for offset in range(16, 240, 12):
-					draw_line(Vector2(-offset, lane), Vector2(-offset - 6, lane), Color("#ffa05d"), 1.0)
+					draw_line(Vector2(-offset, lane), Vector2(-offset - dash_length, lane), aim_color, 1.0)
 					if split_burst:
 						draw_line(Vector2(-offset, -55), Vector2(-offset - 6, -55), Color("#ff7752"), 1.5)
 			else:
 				draw_line(Vector2(-4,-43), Vector2(-16,-55), Color("#ffd36d"), 2.0)
 				draw_line(Vector2(-16,-55), Vector2(-11,-54), Color("#ffd36d"), 2.0)
-		if _armored():
+		if role == "heavy" and _armored():
 			var color := Color("#fff3a6") if _guard_flash > 0.0 else Color("#b9b7a1")
 			draw_line(Vector2(-12, -30), Vector2(-12, -4), color, 2.0)
 		elif role == "heavy" and state == "recover":

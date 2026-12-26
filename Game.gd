@@ -440,7 +440,9 @@ func _crossfire() -> void:
 		var enemy := targets[index]
 		var infantry := enemy is ForestCrossing.ScoutScript
 		_tag_line(origin, enemy.global_position - Vector2(0, 15 if infantry else 0), color)
-		if ice:
+		if ice and infantry:
+			enemy.crossfire_freeze()
+		elif ice:
 			enemy.frost_remaining = 1.6
 		elif infantry:
 			enemy.apply_damage(18, true)

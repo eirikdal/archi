@@ -1,6 +1,6 @@
 # Phase two proposal · The Return Trip
 
-> **Updated after milestones 17–18.** The campaign now travels from Lviv to Kyiv for Olha. The original return-trip ideas below are historical. See the [current route](../README.md#take-the-bus-to-kyiv). First playtest the earned cases, checkpoint and station defense. Next consider two specialist enemies and a new partner interaction in milestone 19, then the helicopter boss in 20. Review pacing, audio and difficulty in 21 and garage progression in 22.
+> **Updated after milestone 19.** The campaign now travels from Lviv to Kyiv for Olha. The original return-trip ideas below are historical. See the [current route](../README.md#take-the-bus-to-kyiv). Milestone 19 adds a marksman and a shield carrier to the approach and pairs them in the final defense wave. Rys’s Crossfire drops the carrier’s frontal shield for a follow-up burst. Play the Kyiv route with standard gear and watch whether the marksman’s cue prompts a dodge or catch, and whether players exploit the dropped shield. The helicopter boss is proposed for milestone 20. Review pacing, audio and difficulty in 21 and garage progression in 22.
 
 **Proposed, awaiting playtest.** The next question is whether a player will switch partners because they see a better way through a fight. Build on the [milestone 16 pitch](partners.md#16--give-the-gear-a-reason-to-exist) and the [first reboot findings](first-reboot.md). Keep the existing full mission playable throughout.
 

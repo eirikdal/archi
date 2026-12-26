@@ -28,13 +28,13 @@ const STATION_X := -5715.0
 const SIGNAL_GATE_X := -6040.0
 const CHECKPOINT_GUARDS := {-1928.0: "heavy", -2052.0: "rifle"}
 const SPREAD_SQUAD := {-3125.0: "assault", -3265.0: "heavy", -3398.0: "operator"}
-const APPROACH := {-475.0: "rifle", -1080.0: "assault", -1194.0: "rifle", -1580.0: "assault",
+const APPROACH := {-475.0: "rifle", -1080.0: "assault", -1194.0: "marksman", -1580.0: "assault",
 	-2440.0: "rifle", -2755.0: "operator", -4485.0: "assault", -4585.0: "rifle"}
-const STATION_APPROACH := {-5160.0: "rifle", -5320.0: "assault"}
+const STATION_APPROACH := {-5160.0: "shield", -5320.0: "assault"}
 const INCOMING := [
 	{-5855.0: "rifle", -5600.0: "assault"},
 	{-5880.0: "operator", -5585.0: "rifle"},
-	{-5920.0: "heavy", -5605.0: "assault"},
+	{-5920.0: "marksman", -5605.0: "shield"},
 ]
 const EXTRACTION := {-6425.0: "rifle", -6620.0: "operator", -7005.0: "heavy"}
 const INK := Color("#192036")
