@@ -23,9 +23,28 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 
 - Explain the player-visible outcome in one sentence. Inspect the live scene, scripts, Inspector values, input map and signals before coding. Older chats use speculative paths and an older engine.
 - Make the actual file edits, scene wiring, import and tests yourself when implementing. The owner should be able to press F5 and judge the result without assembling code snippets in the editor.
-- Use Godot 4.8 and typed GDScript. Keep tunable values near their owner. Prefer local signals for one encounter. Avoid new plugins, global managers and directory reorganizations unless the task needs them.
+- Use Godot 4.7 and typed GDScript. Keep tunable values near their owner. Prefer local signals for one encounter. Avoid new plugins, global managers and directory reorganizations unless the task needs them.
 - The live route is `ui/MainMenu.tscn` → `scenes/Game.tscn` → `scenes/Player.tscn` and `scenes/enemies/SteamTankBoss.tscn`. Player shots use `Weapon.gd` and `Bullet.gd` at the repository root. Shells use `scenes/weapons/TankShell.gd`. Both combatants use `scripts/components/health.gd`. Verify activation before relying on any other scene.
 - Keep generated scratch work outside the import tree. Preserve Godot UIDs and intentional import metadata. Exclude unrelated editor changes, caches, temporary scenes, local machine paths and private conversations from patches.
+
+## Preview the game in Cloud
+
+- When the owner asks to play a web build, check the current Cloud environment's HTTP preview ports and reuse a running server for this project when appropriate. Port 3000 was used in this environment. If no HTTP preview is configured, ask the owner to add the chosen port under **Edit Environment → HTTP Previews** and apply it to the chat. Use the URL returned by the current environment status.
+- Export the current project using Godot 4.7 and matching web export templates. The previous Cloud setup placed the 4.7.2 web templates under `.godot/check-user/data/godot/export_templates/4.7.2.stable`. If they are present, run the following from the repository root. Otherwise install the templates for the exact installed Godot version or use its configured data directory. Exporting may update tracked `.import` files, so inspect and preserve any pre-existing edits.
+
+  ```sh
+  mkdir -p .godot/test-web
+  XDG_DATA_HOME="$PWD/.godot/check-user/data" godot --headless --path . --export-release Web .godot/test-web/index.html
+  ```
+
+- For a new personal HTTP preview on port 3000, start the server from the export directory using the Cloud preview launcher, if available. It records the command to restart it when the environment wakes. Use another configured HTTP port when appropriate and check for existing listeners first.
+
+  ```sh
+  cd .godot/test-web
+  /usr/bin/python3 -IS /run/codex/preview.py start 3000 python3 -m http.server 3000 --bind 0.0.0.0
+  ```
+
+- Verify the server responds on the configured port and the machine's non-loopback address before sharing the current preview URL. Check engine output for errors even when export exits successfully. Browser playability and input need a separate check. The game currently uses keyboard controls. Never publish a build without a request.
 
 ## Verify and hand off
 
