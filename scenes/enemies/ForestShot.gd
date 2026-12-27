@@ -58,8 +58,11 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	var center := player.body_shape.global_position
+	# Lower the top of the hurt area while keeping foot-level shots dangerous.
+	if player.crouching:
+		center.y += 2.0
 	var closest := Geometry2D.get_closest_point_to_segment(center, global_position, global_position + motion)
-	if closest.distance_to(center) <= 9.0:
+	if closest.distance_to(center) <= (8.5 if player.crouching else 9.0):
 		if player.health.apply_damage(damage):
 			attack_feedback["hit"] = true
 			player.health.set_invulnerable(0.20)
@@ -68,7 +71,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var ahead := (center.x - global_position.x) * direction.x
-	if not overhead and ahead >= 0.0 and ahead <= absf(motion.x) and absf(center.y - global_position.y) <= 65.0:
+	if not player.crouching and not overhead and ahead >= 0.0 and ahead <= absf(motion.x) and absf(center.y - global_position.y) <= 65.0:
 		player.forest_dodge(attack_feedback)
 	global_position += motion
 	if visual_offset_y != 0.0:

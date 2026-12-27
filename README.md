@@ -16,7 +16,10 @@ Open **Options** for controls. Follow the arrows to the right and jump over logs
 | Select Sova or Rys | 1 or 2 |
 | Jump | Tap Space for a short hop or hold for height. Release and press again in the air as Rys |
 | Fire | Hold X or Z |
-| Slide on the ground | Shift |
+| Crouch and turn in place | Hold S or ↓, then use left or right to face a target |
+| Fire low | Hold crouch and X or Z |
+| Drop through a one-way platform | Hold S or ↓ and tap Space. On solid ground this jumps normally. |
+| Slide on the ground | Shift. Hold crouch to finish low. |
 | Use the current hero's signature move | Q |
 | Replay the current mission after victory or defeat | R or select Retry Mission |
 | Take the next call after a win | Select Next Call in the garage |
@@ -110,7 +113,7 @@ Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press *
 
 Time Mirror Wing just before a shell reaches you to send it back and expose the tank. Raising the wing too early only blocks the shell if the guard is still up. Save Lynx Strike for the drones or dash through the tank while it's exposed.
 
-Stay grounded and release fire during the high sweep. Watch for drones and ground blasts in phase two, then expect faster combinations below 35% health. Save your bursts for exposed armor. Armored hits alone cannot finish a phase.
+During the high sweep, crouch to keep firing or stay grounded and release fire. Low shots, shells and ground blasts can still hit a crouching hero. Watch for drones and ground blasts in phase two, then expect faster combinations below 35% health. Save your bursts for exposed armor. Armored hits alone cannot finish a phase.
 
 The dashed line shows where the tank will fire. When it brightens and the pitch rises, press **Space** to jump or **Shift** to slide. The cue follows the shell's expected arrival, so use the same cue up close and at a distance. If you slide through the tank, release the movement keys to turn back toward it automatically. You can press jump or slide up to 0.12 seconds before landing.
 

@@ -50,6 +50,9 @@ var _camera_kick: Tween
 
 ## -- Internals --------------------------------------------------------------
 var _is_sliding: bool = false
+var crouching := false
+var _drop_floor: StaticBody2D
+var _drop_start_y := 0.0
 var _slide_remaining: float = 0.0
 var _combat_enabled: bool = true
 var _slide_boss: PhysicsBody2D
@@ -460,6 +463,8 @@ func _physics_process(delta: float) -> void:
 			Feedback.burst(self, global_position + Vector2(0, -14), Vector2(_dash_direction, 0), "claw")
 	var dash_start := body_shape.global_position
 	move_and_slide()
+	if is_instance_valid(_drop_floor) and (global_position.y > _drop_start_y + 9.0 or velocity.y <= 0.0 or is_on_floor()):
+		_restore_drop_floor()
 	if _dash_remaining > 0.0:
 		_strike_along(dash_start, body_shape.global_position)
 		if _dash_remaining <= delta and _dash_struck:
@@ -507,6 +512,29 @@ func apply_gravity(delta: float) -> void:
 	else:
 		_coyote = 0.12
 
+func _drop_through_floor() -> bool:
+	for index in get_slide_collision_count():
+		var contact := get_slide_collision(index)
+		var shape := contact.get_collider_shape() as CollisionShape2D
+		var floor_body := contact.get_collider() as StaticBody2D
+		if not shape or not shape.one_way_collision or not floor_body or contact.get_normal().y > -0.7:
+			continue
+		_restore_drop_floor()
+		_drop_floor = floor_body
+		_drop_start_y = global_position.y
+		add_collision_exception_with(_drop_floor)
+		velocity.y = 100.0
+		_coyote = 0.0
+		_jump_buffer = 0.0
+		_slide_buffer = 0.0
+		return true
+	return false
+
+func _restore_drop_floor() -> void:
+	if is_instance_valid(_drop_floor):
+		remove_collision_exception_with(_drop_floor)
+	_drop_floor = null
+
 func handle_input(delta: float) -> void:
 	var dir := Input.get_axis("move_left", "move_right")
 
@@ -517,6 +545,9 @@ func handle_input(delta: float) -> void:
 
 	_jump_buffer = INPUT_BUFFER if Input.is_action_just_pressed("jump") else maxf(0.0, _jump_buffer - delta)
 	_slide_buffer = INPUT_BUFFER if Input.is_action_just_pressed("slide") else maxf(0.0, _slide_buffer - delta)
+	var down := Input.is_action_pressed("crouch")
+	if down and is_on_floor() and _jump_buffer > 0.0 and not is_evading():
+		_drop_through_floor()
 	if not _is_sliding and _jump_buffer > 0.0 and (_coyote > 0.0 or is_on_floor()):
 		velocity.y = jump_impulse
 		_coyote = 0.0
@@ -538,21 +569,34 @@ func handle_input(delta: float) -> void:
 		_slide_buffer = 0.0
 		start_slide()
 
+	if Input.is_action_just_pressed("signature"):
+		try_signature()
+	var low := down and is_on_floor() and is_zero_approx(velocity.y) and not is_evading() and not mirror_active()
+	if low:
+		velocity.x = 0.0
+	if low != crouching:
+		crouching = low
+		update_animation()
+
 	# --- Shooting (automatic) ---
 	var shooting := Input.is_action_pressed("shoot")
 	if _weapon:
 		# Keep the gameplay firing lane and synchronize the visual launch point.
 		_weapon.position = Vector2(8, -5) if _is_sliding else Vector2(11, -13)
 		_sync_weapon_visual()
-		if Input.is_action_just_pressed("signature"):
-			try_signature()
 		shooting = shooting and not mirror_active()
 		_weapon.set_trigger(shooting)
 		if shooting:
 			_weapon.try_fire()
 
 func update_animation() -> void:
-	if _is_sliding:
+	if crouching:
+		# Hold the planted low frame without the slide trail or immunity.
+		_play("sliding")
+		anim.frame = 2
+		anim.speed_scale = 0.0
+	elif _is_sliding:
+		anim.speed_scale = 1.0
 		_play("sliding")
 	elif not is_on_floor() or velocity.y < 0.0:
 		_play("jumping")
@@ -617,6 +661,8 @@ func set_combat_enabled(enabled: bool) -> void:
 	_combat_enabled = enabled
 	if not enabled:
 		velocity = Vector2.ZERO
+		crouching = false
+		_restore_drop_floor()
 		_is_sliding = false
 		_dash_remaining = 0.0
 		_mirror_remaining = 0.0

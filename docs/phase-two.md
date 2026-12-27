@@ -1,4 +1,20 @@
-# Phase two proposal · The Return Trip
+# Phase two · Combat expansion
+
+## 19.1 · Crouch and drop
+
+Hold S or Down to plant your feet and aim low. Turn, fire or switch partners in place. Hold Down through a slide to finish in a crouch. Down and Space drops through the current one-way deck. Solid ground still supports a normal jump. Rys keeps his midair jump after dropping.
+
+Playtest the second lookout and Kyiv’s raised rail yard step. Can you drop onto the intended level, turn and fire immediately? On the bridge, try crouch fire during the high sweep, then dodge a shell. Check that players can tell when staying low is safe.
+
+## Next milestones
+
+- **19.2 · Vertical combat.** Teach high and low firing lanes separately, then alternate them. Telegraph height through muzzle pose and tracer paths. Test crouch, jump and drop as distinct responses. Try a crouched pounce for Rys if it gives players a useful landing choice.
+- **19.3 · Tag-team prototypes.** Stage both heroes together. Try Death From Above after Sova’s perfect reflection and The Alley-Oop after Rys lands Lynx Strike. Use the existing switch buttons. Preserve ordinary Crossfire outside these openings.
+- **19.4 · Teamwork and balance.** Test a shared meter earned through dodges, reflections, Crossfire and armor breaks. Compare charged moves with the same encounters using standard powers. Tune hit-stop, paired animations, audio and damage before expanding the roster.
+- **20 · Helicopter.** Build the Kyiv extraction fight around strafing runs, missiles and a damaged landing phase. Give the new movement and team attacks openings while keeping standard equipment viable.
+- **21–22 · Campaign review.** Review pacing, audio and difficulty, then garage progression against the [character guide](characters.md).
+
+## Earlier return-trip proposal
 
 > **Updated after milestone 19.** The campaign now travels from Lviv to Kyiv for Olha. The original return-trip ideas below are historical. See the [current route](../README.md#take-the-bus-to-kyiv). Milestone 19 adds a marksman and a shield carrier to the approach and pairs them in the final defense wave. Rys’s Crossfire drops the carrier’s frontal shield for a follow-up burst. Play the Kyiv route with standard gear and watch whether the marksman’s cue prompts a dodge or catch, and whether players exploit the dropped shield. The helicopter boss is proposed for milestone 20. Review pacing, audio and difficulty in 21 and garage progression in 22.
 

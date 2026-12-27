@@ -210,6 +210,7 @@ func _run() -> void:
 		await _audit_gear_powers()
 		await _audit_crossfire()
 		await _audit_relay()
+		await _audit_crouch()
 		await _audit_high_routes()
 		await _audit_fight()
 		await _audit_garage()
@@ -517,6 +518,16 @@ func _solve_kyiv_relay(game: Node) -> void:
 	Input.action_release("move_left")
 	await _frames(45)
 	_check(absf(hero.position.y - relay.STEP.y) < 2, "Rys lands on the powered yard step")
+	Input.action_press("crouch")
+	Input.action_press("jump")
+	await _frames(3)
+	Input.action_release("jump")
+	Input.action_release("crouch")
+	await _frames(28)
+	_check(hero.is_on_floor() and hero.position.y > 30, "Down and jump drops through the powered Kyiv step")
+	await _hold_jump(28)
+	await _frames(30)
+	_check(absf(hero.position.y - relay.STEP.y) < 2, "The same step supports the next landing")
 	Input.action_press("move_left")
 	for jump in 2:
 		Input.action_press("jump")
@@ -1444,6 +1455,53 @@ func _audit_relay() -> void:
 	await _frames(5)
 
 
+func _audit_crouch() -> void:
+	await _start_round(false)
+	var hero := current_scene.player as PlayerBase
+	var crossing = current_scene.crossing
+	Input.action_press("crouch")
+	Input.action_press("move_left")
+	await _frames(4)
+	_check(hero.crouching and hero.velocity.x == 0 and hero.gfx.scale.x < 0 and not hero.is_evading(),
+		"Crouch plants the feet and allows turning without slide immunity")
+	for name in ["Sova", "Rys"]:
+		hero.switch_hero(name)
+		await _frames(16)
+		var tip := hero._weapon.to_global(hero._weapon._barrel_tip())
+		Input.action_press("shoot")
+		await _frames(1)
+		Input.action_release("shoot")
+		var shot := current_scene.get_child(-1) as Bullet
+		_check(shot != null and shot.velocity.x < 0 and is_equal_approx(shot.global_position.y, tip.y)
+			and tip.y > hero.global_position.y - 17, "%s fires low from crouch" % name)
+	Input.action_release("move_left")
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	_check(hero.velocity.y < 0 and not hero.crouching, "Down and jump on solid ground still jumps")
+	await _frames(45)
+	Input.action_press("slide")
+	await _frames(22)
+	Input.action_release("slide")
+	_check(hero.crouching and not hero.is_evading(), "Holding down settles a slide into crouch")
+	var deck: Vector2 = crossing.HIGH_ROUTES[0][0] + Vector2(48, 0)
+	hero.position = deck - Vector2(0, 3)
+	hero.velocity = Vector2.ZERO
+	await _frames(10)
+	_check(hero.is_on_floor() and hero.crouching, "Crouch alone stays on the lookout")
+	Input.action_press("jump")
+	await _frames(4)
+	Input.action_release("jump")
+	Input.action_release("crouch")
+	_check(hero.position.y > deck.y and not hero.is_on_floor() and hero.air_jump_available(),
+		"Drop clears the platform without consuming Rys's air jump")
+	await _frames(32)
+	_check(hero.is_on_floor() and hero.position.y > 30 and hero._drop_floor == null,
+		"Dropping restores platform collision and lands on solid ground")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
 func _audit_high_routes() -> void:
 	if not _at_menu():
 		return
@@ -1667,7 +1725,12 @@ func _audit_fight() -> void:
 	var sweep_boss := current_scene.tank as SteamTankBoss
 	Input.action_press("shoot")
 	_check(sweep_boss._sweep_tracks_player(), "Sweep sights a raised weapon on the ground")
+	Input.action_press("crouch")
+	await _frames(2)
+	_check(not sweep_boss._sweep_tracks_player(), "Crouch fire stays below the high sweep")
+	Input.action_release("crouch")
 	Input.action_release("shoot")
+	await _frames(2)
 	_check(not sweep_boss._sweep_tracks_player(), "Lowering the weapon clears the sweep sight")
 	var player := current_scene.get_node("Player") as CharacterBody2D
 	var tank := current_scene.get_node("SteamTankBoss") as SteamTankBoss

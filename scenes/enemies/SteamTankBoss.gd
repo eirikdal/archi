@@ -255,7 +255,9 @@ func _release_attack() -> void:
 
 
 func _sweep_tracks_player() -> bool:
-	return not _player.is_evading() and (not _player.is_on_floor() or (Input.is_action_pressed("shoot") and not _player.mirror_active()))
+	if _player.is_evading() or _player.crouching:
+		return false
+	return not _player.is_on_floor() or (Input.is_action_pressed("shoot") and not _player.mirror_active())
 
 
 func _update_sweep() -> void:

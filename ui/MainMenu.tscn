@@ -176,7 +176,7 @@ max_value = 0.0
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.8, 0.87, 1)
 theme_override_font_sizes/font_size = 15
-text = "A / D or ← / →  Move\nSpace  Jump    Shift  Slide\nX / Z  Fire    Q  Signature\n1  Sova    2  Rys     Esc  Menu"
+text = "A / D or ← / →  Move\nSpace  Jump    Shift  Slide\nS / ↓  Crouch    ↓ + Space  Drop\nX / Z  Fire    Q  Signature\n1  Sova    2  Rys     Esc  Menu"
 horizontal_alignment = 1
 
 [node name="BackButton" type="Button" parent="BoardCenter/OptionsPanel/VBoxContainer"]
