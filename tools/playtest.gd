@@ -1210,10 +1210,14 @@ func _audit_signatures() -> void:
 	game.crossing.add_child(incoming)
 	await _frames(5)
 	_check(p.tag_time > 0.0 and p.tag_move == PlayerBase.TagMove.DEATH_FROM_ABOVE
-		and p.health.current == p.health.max_health, "A perfect combat catch primes Death From Above")
+		and p.teamwork == PlayerBase.TEAMWORK_REFLECTION
+		and p.health.current == p.health.max_health, "A perfect combat catch primes Death From Above and earns charge")
+	p.perfect_combat_reflection()
+	_check(p.teamwork == PlayerBase.TEAMWORK_REFLECTION, "One guard earns a single reflection reward")
+	p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
 	await _send_key(KEY_2)
 	_check(is_instance_valid(source) and source._hp == 14 and source.frost_remaining > 1.0
-		and p.tag_time == 0.0, "Death From Above breaks through armor and consumes the tag once")
+		and p.tag_time == 0.0 and p.teamwork == 0, "Death From Above breaks through armor and spends the meter")
 	await _send_key(KEY_Q)
 	_check(not p.mirror_active() and not p._guard.visible and p._weapon.visible and not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
 		"Switching to Rys cannot bypass the shared six-second cooldown")
@@ -1260,8 +1264,9 @@ func _audit_signatures() -> void:
 	game.crossing.add_child(follow_up)
 	follow_up.set_physics_process(false)
 	follow_up.collision_layer = 2
+	p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
 	await _send_key(KEY_1)
-	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0,
+	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0 and p.teamwork == 0,
 		"The Alley-Oop concentrates the switch attack on one armored target")
 	await _send_key(KEY_2)
 	await _frames(370)
@@ -1403,16 +1408,30 @@ func _audit_crossfire() -> void:
 	await _send_key(KEY_2)
 	_check(gunner.frost_remaining > 1.0 and p.tag_time == 0.0 and game.crossing.get_children().all(func(n): return not n is Tracer),
 		"Tagging Rys freezes armored infantry and clears tracers")
+	_check(p.teamwork == PlayerBase.TEAMWORK_DODGE + PlayerBase.TEAMWORK_CROSSFIRE,
+		"A clean dodge and useful Crossfire earn separate rewards")
 	var prior := gunner._hp
 	await _send_key(KEY_1)
 	_check(gunner._hp == prior, "Repeated switching cannot reuse a dodge")
 	await _send_key(KEY_2)
 	p.celebrate_dodge()
+	p.tag_move = PlayerBase.TagMove.ALLEY_OOP
 	await _send_key(KEY_1)
-	_check(gunner._hp == prior - 18, "Tagging Sova pierces frontal armor")
+	_check(gunner._hp == prior - 18 and p.teamwork < PlayerBase.TEAMWORK_MAX,
+		"An uncharged Alley-Oop opening still fires ordinary armor-piercing Crossfire")
 	p.celebrate_dodge()
+	p.tag_move = PlayerBase.TagMove.DEATH_FROM_ABOVE
 	await _frames(85)
-	_check(p.tag_time == 0.0 and not game._tag_hint.visible, "An unused tag expires")
+	_check(p.tag_time == 0.0 and p.tag_move == PlayerBase.TagMove.CROSSFIRE and not game._tag_hint.visible,
+		"An unused team opening expires without priming the next dodge")
+	gunner.queue_free()
+	await _frames(2)
+	p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
+	p.perfect_combat_reflection()
+	await _send_key(KEY_2)
+	_check(p.teamwork == PlayerBase.TEAMWORK_MAX and p.tag_time == 0.0,
+		"An opening without any target keeps the full meter")
+
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 

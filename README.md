@@ -111,10 +111,13 @@ Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press *
 
 ### Tag-team moves
 
+Fill the shared **Teamwork** bar with clean dodges, perfect reflections, useful Crossfire and armor breaks. When it turns gold, look for one of these openings.
+
+
 - **Death From Above.** Perfectly reflect hostile fire as Sova, then press **2** during the tag window. Rys dives at a nearby enemy ahead, cuts through armor and clears the lane with his usual freezing Crossfire. The reflected shot keeps traveling.
 - **The Alley-Oop.** Connect with Lynx Strike as Rys, then press **1** during the tag window. Sova puts a concentrated burst into one nearby enemy. Switch before the opening expires or taking damage closes it.
 
-A clean dodge still opens ordinary Crossfire. If the team move has no target in reach, the switch uses ordinary Crossfire. On the bridge, the moves use Crossfire’s existing tank damage.
+A clean dodge still opens ordinary Crossfire. If the team move has no target in reach, ordinary Crossfire keeps the charge available for the next opening. On the bridge, a charged move can add up to four damage within the tank’s normal counter limit. Teamwork carries onto the bridge and resets on mission start or retry.
 
 ### Fight the tank
 

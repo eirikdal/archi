@@ -7,6 +7,13 @@ signal crossfire(move: TagMove)
 
 enum TagMove { CROSSFIRE, DEATH_FROM_ABOVE, ALLEY_OOP }
 var tag_move := TagMove.CROSSFIRE
+const TEAMWORK_MAX := 100
+const TEAMWORK_DODGE := 10
+const TEAMWORK_REFLECTION := 15
+const TEAMWORK_CROSSFIRE := 20
+const TEAMWORK_ARMOR := 10
+var teamwork := 0
+var _reflection_rewarded := false
 const TAG_WINDOW := 1.35
 var tag_time := 0.0
 
@@ -260,6 +267,7 @@ func try_signature() -> bool:
 		_mirror_remaining = mirror_duration()
 		_mirror_catches = 0
 		_mirror_tagged = false
+		_reflection_rewarded = false
 		_weapon.set_trigger(false)
 		_weapon.stop_sound()
 		_play_feedback(SHIELD_BREAK_SOUND)
@@ -327,15 +335,18 @@ func mirror_catch(at: Vector2, incoming: Vector2) -> int:
 	sound.play()
 	if _mirror_catches == 1:
 		_kick_camera()
-		if Engine.time_scale == 1.0:
-			_owns_impact_pause = true
-			Engine.time_scale = 0.5
-			_impact_pause.start(0.055)
+		_pause_impact(0.055)
 	var perfect := mirror_duration() - _mirror_remaining <= perfect_window()
 	if perfect and not _mirror_tagged:
 		_mirror_tagged = true
 		celebrate_dodge()
 	return 2 if perfect else 1
+
+func _pause_impact(duration: float) -> void:
+	if Engine.time_scale == 1.0:
+		_owns_impact_pause = true
+		Engine.time_scale = 0.5
+		_impact_pause.start(duration)
 
 func _restore_impact_pause() -> void:
 	if _owns_impact_pause:
@@ -375,7 +386,7 @@ func forest_dodge(attack_feedback: Dictionary) -> void:
 	attack_feedback["celebrated"] = true
 	Feedback.burst(self, global_position + Vector2(0, -10), Vector2.RIGHT, "dodge")
 	_play_feedback(DODGE_SOUND)
-	celebrate_dodge()
+	celebrate_dodge(true)
 
 func _kick_camera() -> void:
 	var camera := get_viewport().get_camera_2d()
@@ -391,14 +402,31 @@ func clear_tag() -> void:
 	tag_time = 0.0
 	tag_move = TagMove.CROSSFIRE
 
+func earn_teamwork(amount: int) -> void:
+	if _combat_enabled:
+		teamwork = mini(TEAMWORK_MAX, teamwork + amount)
+
+func spend_teamwork() -> void:
+	teamwork = 0
+	_pause_impact(0.085)
+	var sound := $CombatFeedback as AudioStreamPlayer2D
+	sound.stream = FUSION_SOUND
+	sound.pitch_scale = 0.77
+	sound.play()
+
 func perfect_combat_reflection() -> void:
 	if hero_id == "Sova" and _combat_enabled:
 		tag_time = TAG_WINDOW
 		tag_move = TagMove.DEATH_FROM_ABOVE
+		if not _reflection_rewarded:
+			_reflection_rewarded = true
+			earn_teamwork(TEAMWORK_REFLECTION)
 
-func celebrate_dodge() -> void:
+func celebrate_dodge(combat := false) -> void:
 	if _combat_enabled:
 		tag_time = TAG_WINDOW
+		if combat:
+			earn_teamwork(TEAMWORK_DODGE)
 	_dodge_time = 0.34
 	queue_redraw()
 
@@ -473,6 +501,8 @@ func _physics_process(delta: float) -> void:
 	_mirror_remaining = maxf(0.0, _mirror_remaining - delta)
 	_guard_flash = maxf(0.0, _guard_flash - delta)
 	tag_time = maxf(0.0, tag_time - delta)
+	if tag_time == 0.0:
+		tag_move = TagMove.CROSSFIRE
 	apply_gravity(delta)
 	handle_input(delta)
 	if _dash_remaining > 0.0:

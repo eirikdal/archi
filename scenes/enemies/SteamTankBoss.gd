@@ -321,7 +321,7 @@ func _cancel_attack() -> void:
 	_active_shell = null
 
 
-func relay_strike() -> void:
+func relay_strike(team_bonus := 0) -> void:
 	if not health.damage_enabled or _state in ["dead", "stopped"]:
 		return
 	if is_instance_valid(_active_shell) and _active_shell.reflected:
@@ -331,7 +331,7 @@ func relay_strike() -> void:
 	_cancel_attack()
 	if _state != "counter":
 		_open_counter(false)
-	_damage_tank(relay_damage, true)
+	_damage_tank(relay_damage + team_bonus, true)
 
 func mirror_blocked() -> void:
 	if _state == "flight":
@@ -528,7 +528,7 @@ func _open_counter(active_dodge: bool) -> void:
 	sprite.modulate = Color("#ffd275")
 	_dodge_sound.play()
 	if active_dodge:
-		_player.celebrate_dodge()
+		_player.celebrate_dodge(true)
 
 
 func impact_armored() -> bool:
@@ -556,7 +556,7 @@ func _damage_tank(amount: int, exposed: bool) -> bool:
 	var applied := health.apply_damage(damage)
 	if _state == "counter" and impact_armored():
 		sprite.modulate = Color.WHITE
-		_player.tag_time = 0.0
+		_player.clear_tag()
 	return applied
 
 # --- Effects driven by Health signals ---

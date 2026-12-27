@@ -18,9 +18,16 @@ A perfect combat reflection opens Death From Above on **2**. Rys dives at a near
 
 Try Death From Above against the final station wave and The Alley-Oop against a compact patrol. Watch whether each trigger is readable and whether the switch feels timely. Compare both with a clean-dodge Crossfire before tuning charge and damage in 19.4.
 
+## 19.4 · Teamwork and balance
+
+Both heroes share a 100-point meter. A clean combat dodge earns 10, a perfect combat reflection earns 15 once per guard, useful ordinary Crossfire earns 20, and a guard break earns 10. Infantry only grant the armor reward once. The charge travels from the forest to the bridge and resets when a mission starts or retries.
+
+At full charge, a perfect combat reflection or a landed Lynx Strike opens the matching tag-team move. Switch during the existing 1.35-second window to spend the charge on a reachable target. A dodge still opens ordinary Crossfire. Against the bridge tank, a charged attack adds up to four damage and respects the existing counter limit. Charged hits have a brief slowdown, a deeper cue and a second pose in the aerial follow-up.
+
+Playtest the first forest-to-bridge run and the final Kyiv station wave with standard gear. Watch how often the player earns a full meter, whether they find a setup before the fight ends, and whether a particular opening dominates.
+
 ## Next milestones
 
-- **19.4 · Teamwork and balance.** Test a shared meter earned through dodges, reflections, Crossfire and armor breaks. Compare charged moves with the same encounters using standard powers. Tune hit-stop, paired animations, audio and damage before expanding the roster.
 - **20 · Helicopter.** Build the Kyiv extraction fight around strafing runs, missiles and a damaged landing phase. Give the new movement and team attacks openings while keeping standard equipment viable.
 - **21–22 · Campaign review.** Review pacing, audio and difficulty, then garage progression against the [character guide](characters.md).
 

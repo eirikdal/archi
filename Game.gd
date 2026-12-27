@@ -56,6 +56,7 @@ var _signature_hint: Label
 var _charge: ColorRect
 var _was_ready := true
 var _tag_hint: Label
+var _teamwork_meter: ProgressBar
 
 
 func _ready() -> void:
@@ -63,6 +64,7 @@ func _ready() -> void:
 	player.sova_gear = Gear.equipped("Sova")
 	player.rys_gear = Gear.equipped("Rys")
 	tank.shell_returned.connect(_award_gear.bind("tuned"))
+	tank.shell_returned.connect(func(): player.earn_teamwork(PlayerBase.TEAMWORK_ARMOR))
 	Engine.time_scale = 1.0
 	player_health.died.connect(_on_player_died)
 	tank_health.died.connect(_on_tank_died)
@@ -232,6 +234,24 @@ func _create_mission_hud() -> CanvasLayer:
 	_shield_hint.position = Vector2(24, 166)
 	layer.add_child(_shield_hint)
 	_shield_hint.hide()
+	var teamwork := Label.new()
+	teamwork.text = "TEAMWORK"
+	teamwork.position = Vector2(20, 178)
+	teamwork.add_theme_font_size_override("font_size", 12)
+	layer.add_child(teamwork)
+	_teamwork_meter = ProgressBar.new()
+	_teamwork_meter.position = Vector2(79, 6)
+	_teamwork_meter.max_value = PlayerBase.TEAMWORK_MAX
+	_teamwork_meter.show_percentage = false
+	_teamwork_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var meter_fill := StyleBoxFlat.new()
+	meter_fill.bg_color = Color("#72e1de")
+	_teamwork_meter.add_theme_stylebox_override("fill", meter_fill)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#243241")
+	_teamwork_meter.add_theme_stylebox_override("background", track)
+	teamwork.add_child(_teamwork_meter)
+	_teamwork_meter.size = Vector2(103, 5)
 	_tag_hint = Label.new()
 	_tag_hint.position = Vector2(20, 194)
 	_tag_hint.add_theme_font_size_override("font_size", 18)
@@ -303,6 +323,7 @@ func _stop_combat(won := false) -> void:
 	if _radio:
 		_radio.finish()
 	_tag_hint.hide()
+	_teamwork_meter.get_parent().hide()
 	_change_score(WIN_SCORE if won else LOSS_SCORE)
 	if won and rescue:
 		crossing.finish()
@@ -428,6 +449,8 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 	var targets: Array[Node2D] = []
 	var team_target: Node2D
 	var team_range := 140.0
+	var can_spend := move != PlayerBase.TagMove.CROSSFIRE and player.teamwork == PlayerBase.TEAMWORK_MAX
+	var cleared_shot := false
 	var arena: Node = get_node_or_null("TankSupport") if duel_started else crossing
 	for unit in (arena.get_children() if arena else []):
 		if not (unit is ForestCrossing.ScoutScript or unit is ForestCrossing.DroneScript or unit is ForestCrossing.ShotScript):
@@ -436,12 +459,13 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 			continue
 		if unit is ForestCrossing.ShotScript:
 			if ice and not unit.reflected:
+				cleared_shot = true
 				unit.set_physics_process(false)
 				unit.queue_free()
 		elif unit.collision_layer != 0:
 			targets.append(unit)
 	targets.sort_custom(func(a, b): return origin.distance_squared_to(a.position) < origin.distance_squared_to(b.position))
-	if move != PlayerBase.TagMove.CROSSFIRE:
+	if can_spend:
 		for enemy in targets:
 			var offset := enemy.lynx_target_center() as Vector2 - origin
 			if offset.length() > team_range or absf(offset.y) > 54.0:
@@ -452,13 +476,15 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 			if get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
 				team_target = enemy
 				break
-		if team_target or duel_started:
-			var impact := origin + Vector2(player.gfx.scale.x * 70, 0)
-			if team_target:
-				impact = team_target.lynx_target_center()
-			elif is_instance_valid(tank):
-				impact = tank.global_position
-			_animate_team_attack(move, impact)
+	var tank_target := duel_started and is_instance_valid(tank) and tank.health.damage_enabled
+	var tank_in_reach := tank_target and origin.distance_to(tank.global_position) <= 225.0
+	var charged := can_spend and (is_instance_valid(team_target) or tank_in_reach)
+	if charged:
+		player.spend_teamwork()
+		var impact: Vector2 = team_target.lynx_target_center() if team_target else tank.global_position
+		_animate_team_attack(move, impact)
+	elif cleared_shot or not targets.is_empty() or tank_target:
+		player.earn_teamwork(PlayerBase.TEAMWORK_CROSSFIRE)
 	var focused := move == PlayerBase.TagMove.ALLEY_OOP and is_instance_valid(team_target)
 	if focused:
 		team_target.reflected_hit(26)
@@ -478,7 +504,7 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 		team_target.reflected_hit(10)
 	if duel_started and is_instance_valid(tank):
 		_tag_line(origin, tank.global_position, color)
-		tank.relay_strike()
+		tank.relay_strike(4 if charged and not team_target else 0)
 	player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")
 
 func _animate_team_attack(move: PlayerBase.TagMove, impact: Vector2) -> void:
@@ -496,11 +522,11 @@ func _animate_team_attack(move: PlayerBase.TagMove, impact: Vector2) -> void:
 	var apex := origin.lerp(impact, 0.50) + Vector2(0, -36)
 	var motion := partner.create_tween()
 	motion.tween_property(partner, "global_position", apex, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	motion.tween_callback(func(): partner.texture = frames.get_frame_texture(&"jumping", 6 if diving else 0))
 	motion.tween_property(partner, "global_position", impact - Vector2(0, 10) if diving else apex + Vector2(facing * 9, -3), 0.10)
+	motion.parallel().tween_callback(_tag_line.bind(apex, impact, Color("#72f7ff") if diving else Color("#ffce64"))).set_delay(0.06)
 	motion.parallel().tween_property(partner, "modulate:a", 0.0, 0.18).set_delay(0.07)
 	motion.tween_callback(partner.queue_free)
-	var color := Color("#72f7ff") if diving else Color("#ffce64")
-	_tag_line(apex, impact, color)
 	player.Feedback.burst(player, impact, Vector2(facing, 0), "claw_snap" if diving else "wing")
 
 func _tag_line(start: Vector2, end: Vector2, color: Color) -> void:
@@ -517,6 +543,10 @@ func _tag_line(start: Vector2, end: Vector2, color: Color) -> void:
 func _process(_delta: float) -> void:
 	if _round_state == RoundState.ACTIVE:
 		_update_signature_hud()
+		_teamwork_meter.value = player.teamwork
+		var charged := player.teamwork == PlayerBase.TEAMWORK_MAX
+		var fill := _teamwork_meter.get_theme_stylebox("fill") as StyleBoxFlat
+		fill.bg_color = Color("#ffce64") if charged else Color("#72e1de")
 		if duel_started and is_instance_valid(tank):
 			_mission_label.text = "BATTLE TANK   •   Phase %d / 3" % tank._phase
 		_tag_hint.visible = player.tag_time > 0.0
@@ -524,7 +554,7 @@ func _process(_delta: float) -> void:
 			var ice := player.hero_id == "Sova"
 			var action := "2  Rys" if ice else "1  Sova"
 			var move_name := "CROSSFIRE"
-			match player.tag_move:
+			match player.tag_move if charged else PlayerBase.TagMove.CROSSFIRE:
 				PlayerBase.TagMove.DEATH_FROM_ABOVE: move_name = "DEATH FROM ABOVE"
 				PlayerBase.TagMove.ALLEY_OOP: move_name = "THE ALLEY-OOP"
 			_tag_hint.text = "%s   %s   %.1fs" % [move_name, action, player.tag_time]

@@ -34,6 +34,7 @@ var _attack_feedback := {}
 var _max_hp := 8
 var _guard_flash := 0.0
 var _shield_stagger := 0.0
+var _armor_rewarded := false
 var _drones: Array[WeakRef] = []
 var elevated := false
 var patrol_radius := 54.0
@@ -257,6 +258,7 @@ func _armored() -> bool:
 func crossfire_freeze() -> void:
 	frost_remaining = 1.6
 	if role == "shield":
+		_reward_armor_break()
 		_shield_stagger = SHIELD_STAGGER
 		state = "recover"
 		_timer = 0.45
@@ -279,14 +281,22 @@ func reflected_hit(amount: int) -> bool:
 
 func lynx_strike() -> bool:
 	if role == "heavy":
+		var was_armored := _armored()
 		if not apply_damage(16, true):
 			return false
+		if was_armored:
+			_reward_armor_break()
 		if _hp > 0:
 			state = "recover"
 			_timer = 1.2
 			frost_remaining = 0.8
 		return true
 	return apply_damage(_max_hp, true)
+
+func _reward_armor_break() -> void:
+	if not _armor_rewarded:
+		_armor_rewarded = true
+		player.earn_teamwork(PlayerBase.TEAMWORK_ARMOR)
 
 func apply_damage(amount: int, pierce := false) -> bool:
 	if _hp <= 0:
