@@ -9,6 +9,8 @@ class_name Bullet
 
 const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 var power := "Rifle"
+var _slug := false
+var _passed_target := false
 var _volley_hits: Dictionary = {}
 var _dir: Vector2
 var _remaining_lifetime: float
@@ -43,26 +45,27 @@ func align_launch(world_offset: Vector2) -> void:
 
 func _set_visual_offset(offset: Vector2) -> void:
 	_visual_offset = offset
-	if power == "Rifle":
-		$CollisionShape2D/Sprite2D.position = offset
-	else:
-		queue_redraw()
+	queue_redraw()
 
-func configure_power(kind: String, volley_hits: Dictionary) -> void:
+func configure_power(kind: String, volley_hits: Dictionary, slug := false) -> void:
 	power = kind
+	_slug = slug
 	_volley_hits = volley_hits
-	if power != "Rifle":
-		$CollisionShape2D/Sprite2D.hide()
-		queue_redraw()
+	$CollisionShape2D/Sprite2D.hide()
+	queue_redraw()
 
 func _draw() -> void:
-	if power == "Rifle":
-		return
 	draw_set_transform(_visual_offset)
 	var color := Weapon.power_color(power)
-	draw_rect(Rect2(-9, -1, 12, 2), color)
-	draw_rect(Rect2(-2, -2, 6, 4), color)
-	draw_rect(Rect2(0, -1, 3, 2), Color("#fff9e7"))
+	if _slug and power == "Rifle":
+		color = Color("#75e4ce")
+	var length := 15 if _slug else 10
+	var thickness := 3 if _slug else 2
+	draw_line(Vector2(-length - 5, 0), Vector2.ZERO, Color(color, 0.22), thickness + 2)
+	draw_line(Vector2(-length, 0), Vector2.ZERO, color, thickness)
+	draw_line(Vector2(-6, 0), Vector2(1, 0), Color("#fffce4"), 1)
+	if _slug:
+		draw_rect(Rect2(-3, -2, 3, 4), Color("#fffce4"))
 
 func _physics_process(delta: float) -> void:
 	_remaining_lifetime -= delta
@@ -101,8 +104,14 @@ func _on_hit(col: KinematicCollision2D) -> void:
 				# Lower scout damage leaves enough time to read the ice effect.
 				target.freeze()
 				amount = 2
+			if _slug:
+				amount += 3
 			var armored: bool = target.has_method("impact_armored") and target.impact_armored()
 			var damaged: Variant = target.apply_damage(amount)
+			if _slug and not _passed_target and damaged == true and target.has_method("freeze") and not target is SteamTankBoss:
+				_passed_target = true
+				add_collision_exception_with(target)
+				return
 			if target is SteamTankBoss and damaged == true:
 				Feedback.burst(self, col.get_position(), _dir, "armor" if armored else "hit")
 			if damaged != false and target is CharacterBody2D:

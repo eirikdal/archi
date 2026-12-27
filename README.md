@@ -66,7 +66,7 @@ Close contact can cost 10 HP. Watch for a second enemy behind the first gunner j
 
 Run toward the first log. Jump as Sova, press **2** near the top of the jump and tap **Space** again. Rys can jump once in midair. Landing restores the extra jump. Press **1** to switch back to Sova for the first scout.
 
-The heroes share health, weapon modules and firing cooldown. Sova's rifle is set to 7 volleys per second during a burst and Rys's to 4. Switching preserves your momentum and facing, even during a slide.
+The heroes share health, weapon modules and firing cooldown. Sova's rifle fires 7 volleys per second during a burst. Rys's slug carbine fires 4, hits infantry harder and can punch through the first exposed scout or drone to reach a second target. Line up a patrol before firing. Switching preserves your momentum and facing, even during a slide.
 
 ### Reach the lookouts
 
@@ -86,11 +86,11 @@ Double jump onto the workshop and use **Q** to dash through the winch. Drop back
 
 ### Earn weapon modules
 
-Each mission starts with the rifle. Walk through an open case to collect it, or jump over it and come back later. The weapon name appears under the health bar. Garage attachments persist between missions. Field weapons last for the current mission only.
+Each mission starts with the heroes’ standard weapons. Walk through an open case to collect it, or jump over it and come back later. The weapon name appears under the health bar. Garage attachments persist between missions. Field weapons last for the current mission only.
 
 | Case | Where to earn it | Effect |
 | --- | --- | --- |
-| Spread | Lviv, about 34%. Defeat the heavy and drone operator at the forestry outpost. Watch the two lamps above the shutter. | Three amber shots in a fan. |
+| Spread | Lviv, about 52%. Defeat the heavy and drone operator at the forestry outpost. Watch the two lamps above the shutter. | Three amber shots in a fan. |
 | Spread | Kyiv, about 47%. Clear the three-person rail yard squad guarding the case. | The same three-way volley. |
 | Freeze | Kyiv, about 57%. Follow the cable from the pulse receiver to the suspended blue case. | Cyan shots briefly stop a scout. |
 | Permafrost Fan | Collect both Kyiv cases in either order. | Three piercing ice shots that can freeze multiple scouts. |

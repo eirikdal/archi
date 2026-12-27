@@ -8,17 +8,17 @@ const BRIDGE_X := 7450.0
 const VillageScript := preload("res://scenes/Village.gd")
 const RelayScript := preload("res://scenes/WorkshopRelay.gd")
 const PICKUP_X := 1920.0
-const OUTPOST_X := 2550.0
-const OUTPOST_HEAVY_X := 2470.0
-const OUTPOST_OPERATOR_X := 2630.0
+const OUTPOST_X := 3890.0
+const OUTPOST_HEAVY_X := 3810.0
+const OUTPOST_OPERATOR_X := 3630.0
 const OUTPOST_GUARDS := [OUTPOST_HEAVY_X, OUTPOST_OPERATOR_X]
 const CapsuleScript := preload("res://PowerUpCapsule.gd")
 const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const LOGS := [210.0, 810.0, 1360.0, 2270.0, 2810.0, 3430.0, 3990.0, 4490.0, 5010.0, 5600.0, 6230.0, 7040.0]
 const SCOUTS := {
 	490.0: "rifle", 950.0: "rifle", 1190.0: "assault", 1680.0: "operator",
-	OUTPOST_HEAVY_X: "heavy", OUTPOST_OPERATOR_X: "operator", 3090.0: "assault", 3630.0: "operator",
-	3810.0: "heavy", 4240.0: "rifle", 4710.0: "assault", 4830.0: "operator",
+	2470.0: "heavy", 2630.0: "operator", 3090.0: "assault", OUTPOST_OPERATOR_X: "operator",
+	OUTPOST_HEAVY_X: "heavy", 4240.0: "rifle", 4710.0: "assault", 4830.0: "operator",
 	5350.0: "heavy", 5870.0: "heavy",
 	6920.0: "rifle", 7250.0: "assault",
 }
@@ -84,7 +84,7 @@ func _ready() -> void:
 		var scout := ScoutScript.new()
 		scout.position = Vector2(x, 35)
 		scout.role = SCOUTS[x]
-		scout.split_burst = scout.role == "heavy" and x != OUTPOST_HEAVY_X
+		scout.split_burst = scout.role == "heavy" and x >= OUTPOST_HEAVY_X
 		scout.player = player
 		scout.z_index = 2
 		scout.defeated.connect(_on_scout_defeated)

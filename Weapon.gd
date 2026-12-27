@@ -16,6 +16,7 @@ signal power_changed(power: String)
 @export var burst_off: float = 0.2
 
 var power := "Rifle"
+var slug := false
 var visual_offset := Vector2.ZERO:
 	set(value):
 		if visual_offset != value:
@@ -92,13 +93,13 @@ func _fire_volley(kind: String, angles: Array) -> void:
 		var bullet := bullet_scene.instantiate() as Bullet
 		get_tree().current_scene.add_child(bullet)
 		bullet.global_position = spawn_pos
-		bullet.configure_power(kind, volley_hits)
+		bullet.configure_power(kind, volley_hits, slug)
 		bullet.setup(basis_x.rotated(deg_to_rad(angle)), _shooter)
 		bullet.align_launch(to_global(visual_offset) - global_position)
 	var report: AudioStream = SHOT_SOUNDS.get(kind, SHOT_SOUNDS["Rifle"])
 	if _sfx.stream != report:
 		_sfx.stream = report
-	_sfx.pitch_scale = _sound_rng.randf_range(0.94, 1.06)
+	_sfx.pitch_scale = _sound_rng.randf_range(0.76, 0.83) if slug else _sound_rng.randf_range(0.97, 1.05)
 	_sfx.play()
 	fired.emit()
 
@@ -138,12 +139,23 @@ func _draw() -> void:
 			var y := (i - (ports - 1) * 0.5) * (1.4 if ports == 3 else 2.4)
 			draw_rect(Rect2(1, y - 0.5, 1.1, 1), color)
 		draw_set_transform(visual_offset + Vector2(spawn_forward_px + 3, 0))
-	if flash > 0.0:
-		var reach := 11.0 if flash > 0.03 else 7.0
-		var flare := PackedVector2Array([Vector2.ZERO, Vector2(4, -4), Vector2(4, -1),
-			Vector2(reach, 0), Vector2(4, 1), Vector2(4, 4)])
-		draw_colored_polygon(flare, color)
-		draw_rect(Rect2(0, -1, reach - 3, 2), Color("#fff6ad"))
+	elif slug:
+		draw_rect(Rect2(-7, -2, 8, 4), Color("#26333e"))
+		draw_rect(Rect2(-6, -2, 5, 1), Color("#77c7b9"))
+	if flash <= 0.0:
+		return
+	var intensity := clampf(flash / (0.095 if slug else 0.065), 0.0, 1.0)
+	var reach := roundf((16 if slug else 12) * sqrt(intensity))
+	var width := 3 if slug else 2
+	draw_circle(Vector2(3, 0), reach * 0.65, Color(color, intensity * 0.18))
+	draw_rect(Rect2(0, -width, reach * 0.55, width * 2), Color(color, intensity))
+	draw_rect(Rect2(1, -1, reach, 2), Color("#fff9dc"))
+	for side in [-1, 1]:
+		var offset := roundf((1.0 - intensity) * 8.0)
+		var spark := Vector2(4 + offset, side * (width + offset * 0.6))
+		draw_line(spark, spark + Vector2(3, side), Color(color, intensity), 1.0)
+		if power in ["Spread", "PermaFrostFan"]:
+			draw_line(Vector2.ZERO, Vector2(reach, side * reach * 0.32), color, 1.5)
 
 func _resolve_muzzle() -> void:
 	_muzzle = null

@@ -187,6 +187,8 @@ func switch_hero(hero: String) -> void:
 	anim.sprite_frames = _rys_frames if hero == "Rys" else _sova_frames
 	_play(clip)
 	anim.set_frame_and_progress(frame, progress)
+	_weapon.slug = hero == "Rys"
+	_weapon.queue_redraw()
 	_weapon.fire_rate = rys_fire_rate if hero == "Rys" else _sova_fire_rate
 	hero_changed.emit(hero_id)
 	if tagging:
@@ -376,7 +378,7 @@ func celebrate_dodge() -> void:
 	queue_redraw()
 
 func _on_shot() -> void:
-	_flash_time = 0.065
+	_flash_time = 0.095 if _weapon.slug else 0.065
 	_weapon.flash = _flash_time
 
 # Draw over the rifle in GFX coordinates so the grip follows Sova's facing.
@@ -560,7 +562,7 @@ func update_animation() -> void:
 		_play("running")
 	else:
 		_play("breathe_idle")
-	anim.position.x = -1.0 if _flash_time > 0.03 else 0.0
+	anim.position.x = -roundf(smoothstep(0.0, 0.065, _flash_time) * (2.0 if _weapon.slug else 1.0))
 	_sync_weapon_visual()
 
 func _sync_weapon_visual() -> void:

@@ -790,6 +790,7 @@ func _audit_crossing() -> void:
 	var spread_seen := false
 	var spread_volley_seen := false
 	var village_entered := false
+	var approach_hp := 0
 	for tick in 4700:
 		await physics_frame
 		elapsed += 1
@@ -797,6 +798,11 @@ func _audit_crossing() -> void:
 			break
 		if player.velocity.y >= 0.0:
 			Input.action_release("jump")
+		if approach_hp == 0 and player.position.x > game.crossing.BRIDGE_X - 30:
+			# Exercise carry-over even on a clean run after first aid.
+			if player.health.current == player.health.max_health:
+				player.health.apply_damage(12)
+			approach_hp = player.health.current
 		if player.position.x >= game.crossing.VILLAGE_X and not game.duel_started:
 			village_entered = true
 		# Hold our ground at a gunner. Jump incoming shots and fire through recovery.
@@ -843,8 +849,8 @@ func _audit_crossing() -> void:
 	Input.action_release("shoot")
 	print("MISSION approach %.1fs | HP %d | scouts defeated %d" % [elapsed / 60.0, player.health.current, game.crossing.defeated_scouts])
 	_check(game.crossing.pickup_collected and game.crossing.healed_amount == 12, "First aid restores the first rifle hit")
-	_check(player.health.current > 0 and player.health.current < player.health.max_health,
-		"Deliberate dodging reaches the bridge with forest damage carried forward")
+	_check(approach_hp > 0 and approach_hp < player.health.max_health and player.health.current == approach_hp,
+		"The bridge preserves the exact health remaining on approach")
 	_check(game.crossing.defeated_scouts > 0, "Player bullets defeat forest scouts")
 	_check(not player.health.shielded and game.crossing.shield_pickups.all(func(pickup): return pickup.visible),
 		"Ground mission skips all three elevated shield caches")
@@ -987,6 +993,17 @@ func _audit_modules() -> void:
 	_check(first.frost_remaining > 0.0 and second.frost_remaining > 0.0
 		and first._hp == 4 and second._hp == 6,
 		"Fusion pierces and freezes two scouts with one hit per volley per target")
+	player._weapon.set_power("Rifle")
+	player.switch_hero("Rys")
+	first._hp = 8
+	second._hp = 8
+	Input.action_press("shoot")
+	await _frames(1)
+	Input.action_release("shoot")
+	player.switch_hero("Sova")
+	await _frames(15)
+	_check(first._hp == 1 and second._hp == 1,
+		"Rys's carbine hits two lined-up scouts even after switching back to Sova")
 	await _enter_duel_for_test()
 	await _finish_round(false, true)
 	await _send_key(KEY_ESCAPE)

@@ -219,7 +219,10 @@ func _create_mission_hud() -> CanvasLayer:
 	_charge.position = Vector2(0, 63)
 	_charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hero_panel.add_child(_charge)
-	player.hero_changed.connect(func(_hero: String): _update_hero_hud())
+	player.hero_changed.connect(func(_hero: String):
+		_update_hero_hud()
+		_on_power_changed(player._weapon.power)
+	)
 	player.air_jump_changed.connect(_update_hero_hud)
 	_update_hero_hud()
 	_shield_hint = Label.new()
@@ -270,7 +273,7 @@ func _update_signature_hud() -> void:
 
 func _on_power_changed(power: String) -> void:
 	var descriptions := {
-		"Rifle": "Rifle",
+		"Rifle": "Slug Carbine" if player._weapon.slug else "Rifle",
 		"Spread": "Spread",
 		"Freeze": "Freeze",
 		"PermaFrostFan": "Permafrost Fan",
