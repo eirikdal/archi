@@ -50,7 +50,10 @@ func _physics_process(delta: float) -> void:
 		global_position += motion
 		queue_redraw()
 		return
-	if player.mirror_intercept(global_position, global_position + motion) > 0:
+	var caught := player.mirror_intercept(global_position, global_position + motion)
+	if caught > 0:
+		if caught == 2:
+			player.perfect_combat_reflection()
 		reflected = true
 		direction = -direction
 		speed *= 1.45

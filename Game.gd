@@ -287,7 +287,7 @@ func _begin_duel() -> void:
 	duel_started = true
 	if _radio:
 		_radio.finish()
-	player.tag_time = 0.0
+	player.clear_tag()
 	_change_score(BRIDGE_SCORE, _bridge_phrase * 8.0 * 4.0 * 60.0 / 144.0)
 	_bridge_phrase = (_bridge_phrase + 1) % 3
 	crossing.finish()
@@ -421,11 +421,13 @@ func _show_result(won: bool) -> void:
 	_enable_result_input_if_released()
 
 
-func _crossfire() -> void:
+func _crossfire(move: PlayerBase.TagMove) -> void:
 	var ice := player.hero_id == "Rys"
 	var color := Color("#72f7ff") if ice else Color("#ffce64")
 	var origin := player.global_position + Vector2(0, -16)
 	var targets: Array[Node2D] = []
+	var team_target: Node2D
+	var team_range := 140.0
 	var arena: Node = get_node_or_null("TankSupport") if duel_started else crossing
 	for unit in (arena.get_children() if arena else []):
 		if not (unit is ForestCrossing.ScoutScript or unit is ForestCrossing.DroneScript or unit is ForestCrossing.ShotScript):
@@ -439,7 +441,28 @@ func _crossfire() -> void:
 		elif unit.collision_layer != 0:
 			targets.append(unit)
 	targets.sort_custom(func(a, b): return origin.distance_squared_to(a.position) < origin.distance_squared_to(b.position))
-	for index in mini(targets.size(), 6 if ice else 2):
+	if move != PlayerBase.TagMove.CROSSFIRE:
+		for enemy in targets:
+			var offset := enemy.lynx_target_center() as Vector2 - origin
+			if offset.length() > team_range or absf(offset.y) > 54.0:
+				continue
+			if ice and offset.x * player.gfx.scale.x < 0.0:
+				continue
+			var ray := PhysicsRayQueryParameters2D.create(origin, origin + offset, 1, [player.get_rid()])
+			if get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+				team_target = enemy
+				break
+		if team_target or duel_started:
+			var impact := origin + Vector2(player.gfx.scale.x * 70, 0)
+			if team_target:
+				impact = team_target.lynx_target_center()
+			elif is_instance_valid(tank):
+				impact = tank.global_position
+			_animate_team_attack(move, impact)
+	var focused := move == PlayerBase.TagMove.ALLEY_OOP and is_instance_valid(team_target)
+	if focused:
+		team_target.reflected_hit(26)
+	for index in mini(targets.size(), 6 if ice else (0 if focused else 2)):
 		var enemy := targets[index]
 		var infantry := enemy is ForestCrossing.ScoutScript
 		_tag_line(origin, enemy.global_position - Vector2(0, 15 if infantry else 0), color)
@@ -451,10 +474,34 @@ func _crossfire() -> void:
 			enemy.apply_damage(18, true)
 		else:
 			enemy.apply_damage(18)
+	if move == PlayerBase.TagMove.DEATH_FROM_ABOVE and is_instance_valid(team_target):
+		team_target.reflected_hit(10)
 	if duel_started and is_instance_valid(tank):
 		_tag_line(origin, tank.global_position, color)
 		tank.relay_strike()
 	player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")
+
+func _animate_team_attack(move: PlayerBase.TagMove, impact: Vector2) -> void:
+	var diving := move == PlayerBase.TagMove.DEATH_FROM_ABOVE
+	var partner := Sprite2D.new()
+	var frames := player.anim.sprite_frames
+	partner.texture = frames.get_frame_texture(&"jumping", 4 if diving else 2)
+	partner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	partner.z_index = 5
+	add_child(partner)
+	var origin := player.anim.global_position
+	var facing := signf(impact.x - origin.x) if not is_equal_approx(impact.x, origin.x) else player.gfx.scale.x
+	partner.scale = Vector2(facing * player.anim.scale.x, player.anim.scale.y)
+	partner.global_position = origin
+	var apex := origin.lerp(impact, 0.50) + Vector2(0, -36)
+	var motion := partner.create_tween()
+	motion.tween_property(partner, "global_position", apex, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	motion.tween_property(partner, "global_position", impact - Vector2(0, 10) if diving else apex + Vector2(facing * 9, -3), 0.10)
+	motion.parallel().tween_property(partner, "modulate:a", 0.0, 0.18).set_delay(0.07)
+	motion.tween_callback(partner.queue_free)
+	var color := Color("#72f7ff") if diving else Color("#ffce64")
+	_tag_line(apex, impact, color)
+	player.Feedback.burst(player, impact, Vector2(facing, 0), "claw_snap" if diving else "wing")
 
 func _tag_line(start: Vector2, end: Vector2, color: Color) -> void:
 	var streak := Line2D.new()
@@ -476,7 +523,11 @@ func _process(_delta: float) -> void:
 		if _tag_hint.visible:
 			var ice := player.hero_id == "Sova"
 			var action := "2  Rys" if ice else "1  Sova"
-			_tag_hint.text = "CROSSFIRE   %s   %.1fs" % [action, player.tag_time]
+			var move_name := "CROSSFIRE"
+			match player.tag_move:
+				PlayerBase.TagMove.DEATH_FROM_ABOVE: move_name = "DEATH FROM ABOVE"
+				PlayerBase.TagMove.ALLEY_OOP: move_name = "THE ALLEY-OOP"
+			_tag_hint.text = "%s   %s   %.1fs" % [move_name, action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
 	if _round_state == RoundState.ACTIVE and rescue:
 		_mission_progress.max_value = -DawnRescue.STOP_X

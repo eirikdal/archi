@@ -12,9 +12,14 @@ Kyiv opens with a high burst that crouch fire answers. A rifleman past the check
 
 Playtest the first defense wave with standard gear. Does the barrel and tracer height give you enough time to switch from crouch to jump and back? Evaluate Rys’s movement before prototyping an additional pounce.
 
+## 19.3 · Tag-team prototypes
+
+A perfect combat reflection opens Death From Above on **2**. Rys dives at a nearby enemy ahead and keeps his freezing Crossfire. A connected Lynx Strike opens The Alley-Oop on **1**. Sova uses the switch to concentrate his burst on one nearby target. Both use the existing 1.35-second tag window and the shared signature cooldown. The bridge keeps its existing Crossfire damage.
+
+Try Death From Above against the final station wave and The Alley-Oop against a compact patrol. Watch whether each trigger is readable and whether the switch feels timely. Compare both with a clean-dodge Crossfire before tuning charge and damage in 19.4.
+
 ## Next milestones
 
-- **19.3 · Tag-team prototypes.** Stage both heroes together. Try Death From Above after Sova’s perfect reflection and The Alley-Oop after Rys lands Lynx Strike. Use the existing switch buttons. Preserve ordinary Crossfire outside these openings.
 - **19.4 · Teamwork and balance.** Test a shared meter earned through dodges, reflections, Crossfire and armor breaks. Compare charged moves with the same encounters using standard powers. Tune hit-stop, paired animations, audio and damage before expanding the roster.
 - **20 · Helicopter.** Build the Kyiv extraction fight around strafing runs, missiles and a damaged landing phase. Give the new movement and team attacks openings while keeping standard equipment viable.
 - **21–22 · Campaign review.** Review pacing, audio and difficulty, then garage progression against the [character guide](characters.md).

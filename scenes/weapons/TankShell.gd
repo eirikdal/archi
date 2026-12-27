@@ -131,6 +131,8 @@ func _hit(target: Node) -> void:
 	if target is PlayerBase:
 		var caught := (target as PlayerBase).mirror_catch(global_position, _dir)
 		if caught > 0:
+			if caught == 2:
+				(target as PlayerBase).perfect_combat_reflection()
 			_catch(caught)
 			return
 	_alive = false

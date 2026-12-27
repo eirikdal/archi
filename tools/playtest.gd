@@ -1205,8 +1205,11 @@ func _audit_signatures() -> void:
 	incoming.position = p.body_shape.global_position + Vector2(32, 0)
 	game.crossing.add_child(incoming)
 	await _frames(5)
-	_check(p.tag_time > 0.0 and p.health.current == p.health.max_health, "Perfect catch prevents damage and offers Crossfire")
+	_check(p.tag_time > 0.0 and p.tag_move == PlayerBase.TagMove.DEATH_FROM_ABOVE
+		and p.health.current == p.health.max_health, "A perfect combat catch primes Death From Above")
 	await _send_key(KEY_2)
+	_check(is_instance_valid(source) and source._hp == 14 and source.frost_remaining > 1.0
+		and p.tag_time == 0.0, "Death From Above breaks through armor and consumes the tag once")
 	await _send_key(KEY_Q)
 	_check(not p.mirror_active() and not p._guard.visible and p._weapon.visible and not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
 		"Switching to Rys cannot bypass the shared six-second cooldown")
@@ -1244,6 +1247,19 @@ func _audit_signatures() -> void:
 	await _send_key(KEY_SPACE)
 	await _frames(2)
 	_check(p.velocity.y < 0.0 and not p.air_jump_available(), "Rys can double jump after an air dash")
+	_check(p.tag_time > 0.0 and p.tag_move == PlayerBase.TagMove.ALLEY_OOP,
+		"Connecting with Lynx Strike primes The Alley-Oop")
+	var follow_up := Infantry.new()
+	follow_up.player = p
+	follow_up.role = "heavy"
+	follow_up.position = p.position + Vector2(55, 0)
+	game.crossing.add_child(follow_up)
+	follow_up.set_physics_process(false)
+	follow_up.collision_layer = 2
+	await _send_key(KEY_1)
+	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0,
+		"The Alley-Oop concentrates the switch attack on one armored target")
+	await _send_key(KEY_2)
 	await _frames(370)
 	p.position = Vector2(170, 34.7)
 	await _frames(3)
@@ -1415,7 +1431,7 @@ func _audit_relay() -> void:
 		await physics_frame
 	await _send_key(KEY_Q)
 	await _frames(70)
-	_check(relay.powered and not relay.released and player.tag_time == 0,
+	_check(relay.powered and not relay.released and player.tag_time == 0 and player.tag_move == PlayerBase.TagMove.CROSSFIRE,
 		"An ordinary Mirror Wing reflection powers the relay without spending Crossfire")
 	await _send_key(KEY_2)
 	Input.action_press("move_right")

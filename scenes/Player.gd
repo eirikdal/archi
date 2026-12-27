@@ -3,7 +3,10 @@ class_name PlayerBase
 
 signal hero_changed(hero: String)
 signal air_jump_changed
-signal crossfire
+signal crossfire(move: TagMove)
+
+enum TagMove { CROSSFIRE, DEATH_FROM_ABOVE, ALLEY_OOP }
+var tag_move := TagMove.CROSSFIRE
 const TAG_WINDOW := 1.35
 var tag_time := 0.0
 
@@ -35,6 +38,7 @@ var signature_cooldown := 0.0
 var _dash_remaining := 0.0
 var _dash_direction := 1.0
 var _dash_hits: Dictionary = {}
+var _dash_tagged := false
 var _dash_struck := false
 var _dash_landing := Vector2.ZERO
 var _mirror_remaining := 0.0
@@ -172,13 +176,16 @@ func switch_hero(hero: String) -> void:
 	var frame := anim.frame
 	var progress := anim.frame_progress
 	var tagging := tag_time > 0.0
+	var move := tag_move
+	tag_move = TagMove.CROSSFIRE
 	if tagging:
 		tag_time = 0.0
 		# Leave the outgoing partner in place for the follow-up.
 		var echo := Sprite2D.new()
 		echo.texture = anim.sprite_frames.get_frame_texture(clip, frame)
 		echo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		echo.modulate = Color(0.75, 0.96, 1.0, 0.85)
+		if move == TagMove.CROSSFIRE:
+			echo.modulate = Color(0.75, 0.96, 1.0, 0.85)
 		get_tree().current_scene.add_child(echo)
 		echo.global_transform = anim.global_transform
 		echo.z_index = 2
@@ -196,7 +203,7 @@ func switch_hero(hero: String) -> void:
 	hero_changed.emit(hero_id)
 	if tagging:
 		_play_feedback(FUSION_SOUND)
-		crossfire.emit()
+		crossfire.emit(move)
 
 func air_jump_available() -> bool:
 	return not _air_jump_used
@@ -208,7 +215,7 @@ func _input(event: InputEvent) -> void:
 		switch_hero("Rys")
 
 func _on_hurt(_amount: int) -> void:
-	tag_time = 0.0
+	clear_tag()
 	_hurt_time = 0.24
 	if _amount >= 19:
 		_kick_camera()
@@ -262,6 +269,7 @@ func try_signature() -> bool:
 		_dash_remaining = BRAKE_DASH_DURATION if rys_gear == "brakes" else DASH_DURATION
 		var speed := BRAKE_DASH_SPEED if rys_gear == "brakes" else DASH_SPEED
 		_dash_hits.clear()
+		_dash_tagged = false
 		_dash_struck = false
 		_dash_landing = global_position + Vector2(_dash_direction * speed * _dash_remaining, 0)
 		var probe := KinematicCollision2D.new()
@@ -352,6 +360,10 @@ func _strike_along(start: Vector2, end: Vector2, extra_reach := 0.0) -> void:
 		_dash_hits[unit.get_instance_id()] = true
 		if enemy.lynx_strike():
 			_dash_struck = true
+			if not _dash_tagged and hero_id == "Rys" and (enemy.has_method("reflected_hit") or enemy.is_in_group("steam_tank")):
+				_dash_tagged = true
+				tag_time = TAG_WINDOW
+				tag_move = TagMove.ALLEY_OOP
 			Feedback.burst(self, point, Vector2(_dash_direction, 0), "claw_snap")
 		if not _combat_enabled:
 			return
@@ -373,6 +385,15 @@ func _kick_camera() -> void:
 	camera.offset = Vector2(-2.7 * gfx.scale.x, 1.2)
 	_camera_kick = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_camera_kick.tween_property(camera, "offset", Vector2.ZERO, 0.16)
+
+func clear_tag() -> void:
+	tag_time = 0.0
+	tag_move = TagMove.CROSSFIRE
+
+func perfect_combat_reflection() -> void:
+	if hero_id == "Sova" and _combat_enabled:
+		tag_time = TAG_WINDOW
+		tag_move = TagMove.DEATH_FROM_ABOVE
 
 func celebrate_dodge() -> void:
 	if _combat_enabled:
@@ -668,7 +689,7 @@ func set_combat_enabled(enabled: bool) -> void:
 		_mirror_remaining = 0.0
 		_set_guard_pose(false)
 		_restore_impact_pause()
-		tag_time = 0.0
+		clear_tag()
 		dust.emitting = false
 		_flash_time = 0.0
 		_dodge_time = 0.0

@@ -42,7 +42,7 @@ Unlocks are saved when earned, even if you later lose. The garage remembers both
 
 ### Choose when to use Q
 
-Sova's **Mirror Wing** reflects incoming bullets back at their shooters for 1.2 seconds. Face the attack and tap **Q**. Catch a shot in the first quarter second to trigger Crossfire. Switching ends the guard, but bullets already on their way back keep flying.
+Sova's **Mirror Wing** reflects incoming bullets back at their shooters for 1.2 seconds. Face the attack and tap **Q**. Catch a shot in the first quarter second to open a tag window. Switching ends the guard, but bullets already on their way back keep flying.
 
 Rys's **Lynx Strike** cuts through infantry and drones in one protected dash. Jump, strike, then jump again to extend your reach. Solid terrain still blocks the dash.
 
@@ -108,6 +108,13 @@ Face left on the painted marks and reflect a test pulse with Sova. A missed puls
 ### Trigger Crossfire
 
 Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press **1** to bring in Sova for a piercing shot or **2** to bring in Rys to freeze nearby enemies and clear tracers. Taking damage closes the window. When heavy gunners split their fire across two heights, try sliding into a swap.
+
+### Tag-team moves
+
+- **Death From Above.** Perfectly reflect hostile fire as Sova, then press **2** during the tag window. Rys dives at a nearby enemy ahead, cuts through armor and clears the lane with his usual freezing Crossfire. The reflected shot keeps traveling.
+- **The Alley-Oop.** Connect with Lynx Strike as Rys, then press **1** during the tag window. Sova puts a concentrated burst into one nearby enemy. Switch before the opening expires or taking damage closes it.
+
+A clean dodge still opens ordinary Crossfire. If the team move has no target in reach, the switch uses ordinary Crossfire. On the bridge, the moves use Crossfire’s existing tank damage.
 
 ### Fight the tank
 
