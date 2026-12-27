@@ -85,7 +85,7 @@ func try_fire() -> void:
 
 func _fire_volley(kind: String, angles: Array) -> void:
 	var basis_x := (_muzzle.global_transform.x if _muzzle else global_transform.x).normalized()
-	var spawn_pos := (_muzzle.global_position if _muzzle else global_position) + basis_x * spawn_forward_px
+	var spawn_pos := to_global(_barrel_tip())
 	# Pellets from one trigger pulse share their hit record. Even at point-blank
 	# range, each target takes the same single hit as it would from the rifle.
 	var volley_hits := {}
@@ -95,7 +95,6 @@ func _fire_volley(kind: String, angles: Array) -> void:
 		bullet.global_position = spawn_pos
 		bullet.configure_power(kind, volley_hits, slug)
 		bullet.setup(basis_x.rotated(deg_to_rad(angle)), _shooter)
-		bullet.align_launch(to_global(visual_offset) - global_position)
 	var report: AudioStream = SHOT_SOUNDS.get(kind, SHOT_SOUNDS["Rifle"])
 	if _sfx.stream != report:
 		_sfx.stream = report
@@ -125,6 +124,11 @@ const MODULES := {
 	"PermaFrostFan": Rect2(684, 814, 532, 185),
 }
 
+func _barrel_tip() -> Vector2:
+	var origin := to_local(_muzzle.global_position) if _muzzle else Vector2.ZERO
+	var extension := 3.0 if MODULES.has(power) else 0.0
+	return origin + visual_offset + Vector2(spawn_forward_px + extension, 0)
+
 func _draw() -> void:
 	# Leave the original steel rifle visible until a module is fitted.
 	draw_set_transform(visual_offset + Vector2(spawn_forward_px, 0))
@@ -138,12 +142,12 @@ func _draw() -> void:
 		for i in ports:
 			var y := (i - (ports - 1) * 0.5) * (1.4 if ports == 3 else 2.4)
 			draw_rect(Rect2(1, y - 0.5, 1.1, 1), color)
-		draw_set_transform(visual_offset + Vector2(spawn_forward_px + 3, 0))
 	elif slug:
 		draw_rect(Rect2(-7, -2, 8, 4), Color("#26333e"))
 		draw_rect(Rect2(-6, -2, 5, 1), Color("#77c7b9"))
 	if flash <= 0.0:
 		return
+	draw_set_transform(_barrel_tip())
 	var intensity := clampf(flash / (0.095 if slug else 0.065), 0.0, 1.0)
 	var reach := roundf((16 if slug else 12) * sqrt(intensity))
 	var width := 3 if slug else 2

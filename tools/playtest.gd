@@ -1022,6 +1022,17 @@ func _audit_heroes() -> void:
 	var hp := player.health
 	var health_hud := game.get_node("PlayerHealthBar/Control")
 	_check(player.hero_id == "Sova" and weapon.fire_rate == 7.0, "A new mission starts with Sova's rapid fire")
+	for hero in ["Sova", "Rys"]:
+		player.switch_hero(hero)
+		await _frames(2)
+		var muzzle := weapon.to_global(weapon.visual_offset + Vector2(weapon.spawn_forward_px, 0))
+		weapon._fire_volley("Rifle", [0.0])
+		var shot := game.get_child(-1) as Bullet
+		var aligned := shot != null and shot.global_position.is_equal_approx(muzzle)
+		await _frames(6)
+		_check(aligned and is_instance_valid(shot) and is_equal_approx(shot.global_position.y, muzzle.y)
+			and absf(shot.global_position.x - muzzle.x) > 60, "%s fires level from the painted barrel" % hero)
+	player.switch_hero("Sova")
 	hp.apply_damage(10)
 	weapon.set_power("PermaFrostFan")
 	Input.action_press("move_left")
@@ -1493,7 +1504,7 @@ func _audit_high_routes() -> void:
 		for index in 2:
 			var current: Vector2 = route[index]
 			for tick in 100:
-				if player.position.x >= current.x + crossing.PLATFORM_WIDTH - 9:
+				if player.position.x >= current.x + crossing.PLATFORM_WIDTH - 16:
 					break
 				await physics_frame
 			await _hold_jump(42)

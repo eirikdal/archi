@@ -4,7 +4,6 @@ class_name Bullet
 @export var speed: float = 920.0
 @export var damage: int = 4
 @export var lifetime: float = 0.35
-@export var max_trail_points: int = 6
 @export var knockback: float = 40.0
 
 const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
@@ -12,66 +11,53 @@ var power := "Rifle"
 var _slug := false
 var _passed_target := false
 var _volley_hits: Dictionary = {}
-var _dir: Vector2
+var _dir := Vector2.RIGHT
 var _remaining_lifetime: float
-var _visual_offset := Vector2.ZERO
-@onready var trail: Line2D = $Trail
+var _launch := Vector2.ZERO
 
 func _ready() -> void:
-	# direction from current rotation (assumes sprite faces +X)
-	_dir = Vector2.RIGHT.rotated(rotation)
-	velocity = _dir * speed
-
-	# simple trail init
-	trail.clear_points()
-	trail.add_point(global_position)
-	trail.add_point(global_position)
-
-	# auto-despawn
+	velocity = Vector2.RIGHT.rotated(rotation) * speed
 	_remaining_lifetime = lifetime
+	_launch = global_position
 
 func setup(direction: Vector2, shooter: CollisionObject2D) -> void:
+	_launch = global_position
 	_dir = direction.normalized()
 	velocity = _dir * speed
-	rotation = _dir.angle()
+	rotation = direction.angle()
 	if is_instance_valid(shooter):
 		add_collision_exception_with(shooter)
-	trail.clear_points()
-	trail.add_point(global_position)
-	trail.add_point(global_position)
-
-func align_launch(world_offset: Vector2) -> void:
-	_set_visual_offset(world_offset.rotated(-rotation))
-
-func _set_visual_offset(offset: Vector2) -> void:
-	_visual_offset = offset
-	queue_redraw()
 
 func configure_power(kind: String, volley_hits: Dictionary, slug := false) -> void:
 	power = kind
 	_slug = slug
 	_volley_hits = volley_hits
-	$CollisionShape2D/Sprite2D.hide()
 	queue_redraw()
 
 func _draw() -> void:
-	draw_set_transform(_visual_offset)
 	var color := Weapon.power_color(power)
 	if _slug and power == "Rifle":
 		color = Color("#75e4ce")
-	var length := 15 if _slug else 10
-	var thickness := 3 if _slug else 2
-	draw_line(Vector2(-length - 5, 0), Vector2.ZERO, Color(color, 0.22), thickness + 2)
-	draw_line(Vector2(-length, 0), Vector2.ZERO, color, thickness)
-	draw_line(Vector2(-6, 0), Vector2(1, 0), Color("#fffce4"), 1)
-	if _slug:
-		draw_rect(Rect2(-3, -2, 3, 4), Color("#fffce4"))
+	var reach := minf(global_position.distance_to(_launch), 24.0 if _slug else 17.0)
+	if reach < 1.0:
+		return
+	var radius := 1.5 if _slug else 0.85
+	var core := Color("#fff9df").lerp(color, 0.25)
+	var tail := Color(color, 0.0)
+	var points := PackedVector2Array([Vector2(-reach, 0), Vector2(-reach * 0.23, -radius),
+		Vector2.ZERO, Vector2(-reach * 0.23, radius)])
+	var halo := Color(color, 0.16)
+	draw_set_transform(Vector2.ZERO, 0, Vector2(1, 2.3))
+	draw_polygon(points, PackedColorArray([tail, halo, halo, halo]))
+	draw_set_transform(Vector2.ZERO)
+	draw_polygon(points, PackedColorArray([tail, color, core, color]))
+	if _slug and reach > 5:
+		draw_line(Vector2(-4, -1), Vector2(-1, 0), core, 1.0)
+		draw_line(Vector2(-4, 1), Vector2(-1, 0), core, 1.0)
+	draw_line(Vector2(-reach * 0.45, 0), Vector2.ZERO, core, 1.0)
 
 func _physics_process(delta: float) -> void:
 	_remaining_lifetime -= delta
-	# Blend the higher barrel into the unchanged firing lane over roughly 60 px.
-	if not _visual_offset.is_zero_approx():
-		_set_visual_offset(_visual_offset.move_toward(Vector2.ZERO, speed * delta * 0.15))
 	if _remaining_lifetime <= 0.0:
 		queue_free()
 		return
@@ -88,10 +74,8 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 
-	# trail update
-	trail.add_point(global_position)
-	while trail.get_point_count() > max_trail_points:
-		trail.remove_point(0)
+	if global_position.distance_squared_to(_launch) < 2500.0:
+		queue_redraw()
 
 func _on_hit(col: KinematicCollision2D) -> void:
 	var target := col.get_collider()
