@@ -157,6 +157,14 @@ func _spawn_patrol(lineup: Dictionary, on_defeat := Callable()) -> void:
 		if on_defeat.is_valid():
 			unit.defeated.connect(on_defeat)
 		add_child(unit)
+		if on_defeat == _spread_guard_down:
+			var beacon := Node2D.new()
+			beacon.position.y = -51 if unit.role == "heavy" else -46
+			beacon.draw.connect(_draw_guard_beacon.bind(beacon))
+			unit.add_child(beacon)
+			var blink := beacon.create_tween().set_loops()
+			blink.tween_property(beacon, "modulate:a", 0.45, 0.65)
+			blink.tween_property(beacon, "modulate:a", 1.0, 0.65)
 
 
 func _guard_down() -> void:
@@ -173,12 +181,17 @@ func _open_gate() -> void:
 	queue_redraw()
 
 
+func _draw_guard_beacon(beacon: Node2D) -> void:
+	beacon.draw_circle(Vector2.ZERO, 3.5, INK)
+	beacon.draw_circle(Vector2.ZERO, 2, Color("#f18c5c"))
+
+
 func _spread_guard_down() -> void:
 	spread_guards -= 1
+	queue_redraw()
 	if spread_guards == 0 and active:
 		_spread_case.queue_free()
 		_add_module.call_deferred("Spread", SPREAD_CACHE_X)
-		queue_redraw()
 
 
 func _release_freeze_case() -> void:
@@ -297,6 +310,8 @@ func _physics_process(delta: float) -> void:
 		_olha.hide()
 		rescued.emit()
 		queue_redraw()
+	elif spread_guards > 0 and absf(player.position.x - SPREAD_CACHE_X) < 285:
+		queue_redraw()
 	elif absf(player.position.x - GATE_X) < 500 or absf(player.position.x - STATION_X) < 600:
 		queue_redraw()
 
@@ -351,9 +366,10 @@ func _draw() -> void:
 		_draw_waymark(sign)
 	if spread_guards > 0:
 		draw_rect(Rect2(SPREAD_CACHE_X - 15, 9, 30, 7), INK)
+		var lamp := Color("#f18c5c").lerp(GOLD, 0.5 - 0.5 * cos(_clock * TAU / 1.3))
 		for i in SPREAD_SQUAD.size():
 			draw_circle(Vector2(SPREAD_CACHE_X - 7 + i * 7, 12), 2,
-				Color("#f18c5c") if i < spread_guards else TEAL)
+				lamp if i < spread_guards else TEAL)
 	_draw_gate()
 	_draw_checkpoint()
 	_draw_station()

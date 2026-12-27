@@ -24,6 +24,7 @@ var pulse_active := false
 var pulse_reflected := false
 var pulse_position := RECEIVER
 var _cycle := 0.0
+var _missed := false
 var _step: CollisionShape2D
 var _case: Supplies
 
@@ -48,14 +49,20 @@ func _ready() -> void:
 	add_child(body)
 	if powered and not released:
 		add_to_group("lynx_target")
-	if powered:
+	if released:
 		set_physics_process(false)
 
 
 func _physics_process(delta: float) -> void:
+	if powered:
+		if absf(player.position.x - WINCH.x) < 300.0:
+			_cycle = fmod(_cycle + delta, PERIOD)
+			queue_redraw()
+		return
 	if absf(player.position.x - RECEIVER.x) > 270.0:
 		if pulse_active or _cycle > 0.0:
 			pulse_active = false
+			_missed = false
 			_cycle = 0.0
 			queue_redraw()
 		return
@@ -83,9 +90,10 @@ func _move_pulse(delta: float) -> void:
 		_step.set_deferred("disabled", false)
 		add_to_group("lynx_target")
 		player.play_pickup(true)
-		set_physics_process(false)
+		_cycle = 0.0
 	elif not pulse_reflected and pulse_position.x > MARK_X + 45.0:
 		pulse_active = false
+		_missed = true
 
 
 func lynx_target_center() -> Vector2:
@@ -100,6 +108,7 @@ func lynx_strike() -> bool:
 	if not powered or released:
 		return false
 	released = true
+	set_physics_process(false)
 	remove_from_group("lynx_target")
 	_case.hide()
 	case_released.emit()
@@ -127,7 +136,7 @@ func _draw() -> void:
 	draw_rect(Rect2(tower.position + Vector2(2, 2), Vector2(22, 2)), Color("#99888a"))
 	for y in range(0, 4):
 		draw_rect(Rect2(RECEIVER + Vector2(-20, y * 4 - 9), Vector2(7, 2)), INK)
-	var warning := pulse_active or _cycle > PERIOD - 0.5
+	var warning := not powered and (pulse_active or _cycle > PERIOD - 0.5)
 	draw_circle(RECEIVER + Vector2(-4, 0), 7, INK)
 	draw_circle(RECEIVER + Vector2(-4, 0), 5, GOLD if warning else color)
 	draw_circle(RECEIVER + Vector2(-4, 0), 2, Color("#ffebbe") if warning else INK)
@@ -136,8 +145,12 @@ func _draw() -> void:
 	draw_circle(WINCH - Vector2(0, 3), 5, INK)
 	draw_arc(WINCH - Vector2(0, 3), 6, -2.3, 0.5 if released else 3.8, 11, TEAL if powered else Color("#a28e79"), 2)
 	if powered and not released:
+		var travel := _cycle / PERIOD
+		var rung := Vector2(STEP.x, lerpf(30, STEP.y, minf(travel * 2, 1.0)))
+		if travel < 0.5:
+			draw_line(rung - Vector2(7, 0), rung + Vector2(7, 0), TEAL, 2)
 		for dx in [18, 25]:
-			var tip := WINCH + Vector2(dx, -3)
+			var tip := WINCH + Vector2(dx - floorf(8 * travel), -3)
 			draw_polyline(PackedVector2Array([tip + Vector2(4, -4), tip, tip + Vector2(4, 4)]), TEAL, 2)
 	if powered:
 		draw_rect(Rect2(STEP - Vector2(19, 1), Vector2(38, 4)), INK)
@@ -152,6 +165,14 @@ func _draw() -> void:
 		for i in 3:
 			var point := Vector2(MARK_X + 10 - i * 8, 32)
 			draw_polyline(PackedVector2Array([point + Vector2(4, -5), point - Vector2(0, 2), point + Vector2(4, 1)]), GOLD, 2)
+		if _missed and not pulse_active and _cycle < 0.85:
+			# Show a faint return path between attempts.
+			var mirror := Vector2(MARK_X - 14, RECEIVER.y)
+			var progress := _cycle / 0.85
+			var ghost := Color(TEAL, 0.75 * sin(PI * progress))
+			draw_arc(mirror + Vector2(10, 0), 10, PI - 1.1, PI + 1.1, 10, ghost, 2)
+			var glint := mirror.lerp(RECEIVER, progress)
+			draw_line(glint, glint + Vector2(8, 0), ghost, 2)
 		if warning and not pulse_active:
 			for x in range(int(RECEIVER.x) + 10, int(MARK_X) - 8, 11):
 				draw_line(Vector2(x, RECEIVER.y), Vector2(x + 6, RECEIVER.y), GOLD)

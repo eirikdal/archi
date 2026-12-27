@@ -21,6 +21,8 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 
 ## Make one change playable
 
+- Prefer subtle in-world animation, lighting and artwork for gameplay hints. Give players room to discover the solution without large written instructions.
+
 - Explain the player-visible outcome in one sentence. Inspect the live scene, scripts, Inspector values, input map and signals before coding. Older chats use speculative paths and an older engine.
 - Make the actual file edits, scene wiring, import and tests yourself when implementing. The owner should be able to press F5 and judge the result without assembling code snippets in the editor.
 - Use Godot 4.7 and typed GDScript. Keep tunable values near their owner. Prefer local signals for one encounter. Avoid new plugins, global managers and directory reorganizations unless the task needs them.
