@@ -7,6 +7,7 @@ const Gear := preload("res://scripts/Gear.gd")
 const Infantry := preload("res://scenes/enemies/ForestScout.gd")
 const Tracer := preload("res://scenes/enemies/ForestShot.gd")
 const Drone := preload("res://scenes/enemies/ForestDrone.gd")
+const DawnRescue := preload("res://scenes/DawnRescue.gd")
 const ForestRadio := preload("res://scenes/ForestRadio.gd")
 const BridgeEpilogue := preload("res://scenes/BridgeEpilogue.gd")
 
@@ -365,6 +366,11 @@ func _drive_rescue(rooftop: bool) -> void:
 		await physics_frame
 		if is_instance_valid(game._epilogue) or game.result.visible or player.health.current <= 0:
 			break
+		if is_instance_valid(route.helicopter) and not route.helicopter_defeated:
+			Input.action_release("move_left")
+			await _audit_extraction(route, player, rooftop)
+			Input.action_press("move_left")
+			continue
 		var x := -player.position.x
 		if not rooftop and not solved and x > 4000:
 			solved = true
@@ -481,6 +487,69 @@ func _drive_rescue(rooftop: bool) -> void:
 	_check(is_instance_valid(game._epilogue) and route.shortcut == rooftop
 		and game._epilogue.dialogue[0][1].contains("SHORTCUT") == rooftop,
 		"Rooftop strike opens the shortcut and changes the ending" if rooftop else "Street victory gets its own epilogue")
+
+
+func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> void:
+	var aircraft := route.helicopter
+	var start_health := hero.health.current
+	var phases := {}
+	var saw_missile := false
+	var saw_low := false
+	var reflected := false
+	var health_after_armor := aircraft.hull
+	_check(not aircraft.apply_damage(99) and aircraft.hull == health_after_armor,
+		"Extraction armor stops shots before the first opening")
+	_check(not route.helicopter_defeated and not route._extraction_gate.disabled,
+		"Olha's extraction stays closed until the aircraft is defeated")
+	hero._weapon.set_power("Rifle")
+	hero.switch_hero("Rys" if rooftop else "Sova")
+	Input.action_press("move_left")
+	for tick in 1800:
+		await physics_frame
+		if route.helicopter_defeated or hero.health.current <= 0:
+			break
+		phases[aircraft.phase] = true
+		if hero.position.x < -7333:
+			Input.action_release("move_left")
+		Input.action_release("crouch")
+		Input.action_release("signature")
+		var released_jump := hero.velocity.y >= 0 and Input.is_action_pressed("jump")
+		if released_jump:
+			Input.action_release("jump")
+		var low_due := false
+		var high_due := false
+		for child in route.get_children():
+			if not child is Tracer or child.shooter != aircraft:
+				continue
+			reflected = reflected or child.reflected
+			if child.reflected:
+				continue
+			var gap: float = hero.position.x - child.position.x
+			saw_low = saw_low or is_equal_approx(child.position.y, aircraft.LOW_Y)
+			low_due = low_due or (gap > 0 and gap < 50 and is_equal_approx(child.position.y, aircraft.LOW_Y))
+			high_due = high_due or (gap > 0 and gap < 75 and is_equal_approx(child.position.y, aircraft.HIGH_Y))
+		var missile_due := aircraft.phase == 2 and aircraft.state == DawnRescue.Helicopter.State.AIM
+		saw_missile = saw_missile or missile_due
+		if not rooftop and aircraft.phase == 1 and high_due and hero.signature_ready():
+			Input.action_press("signature")
+		elif high_due and not low_due:
+			Input.action_press("crouch")
+		if not released_jump and hero.is_on_floor() and (low_due or (missile_due and aircraft.remaining < 0.16)
+				or (aircraft.phase == 2 and aircraft.state == DawnRescue.Helicopter.State.RECOVER)):
+			Input.action_press("jump")
+	for action in ["move_left", "crouch", "jump", "signature"]:
+		Input.action_release(action)
+	await _frames(2)
+	_check(route._extraction_gate.disabled and route._extraction_rear.disabled
+		and route.get_children().all(func(child): return not child is Tracer or child.shooter != aircraft),
+		"Victory opens the extraction lane and clears remaining aircraft fire")
+	_check(route.helicopter_defeated and aircraft.hull == 0 and phases.size() == 3,
+		"Standard controls defeat all three helicopter phases")
+	_check(saw_missile and saw_low and (rooftop or reflected),
+		"Extraction plays the missile and low burst, and Sova can reflect the strafe")
+	_check(hero.health.current > 0, "Extraction leaves the crew alive on the %s route" % ("rooftop" if rooftop else "street"))
+	print("EXTRACTION rooftop=%s | phase %d | hull %d | HP %d -> %d" %
+		[rooftop, aircraft.phase, aircraft.hull, start_health, hero.health.current])
 
 
 func _solve_kyiv_relay(game: Node) -> void:

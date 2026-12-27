@@ -26,9 +26,14 @@ At full charge, a perfect combat reflection or a landed Lynx Strike opens the ma
 
 Playtest the first forest-to-bridge run and the final Kyiv station wave with standard gear. Watch how often the player earns a full meter, whether they find a setup before the fight ends, and whether a particular opening dominates.
 
+## 20 · Helicopter extraction
+
+After the station defense, Olha waits at the bus stop while the crew clears the extraction lane. The rotorcraft starts with high strafing fire. It climbs for marked missile strikes, then lands damaged and alternates high and low bursts. Short teal-lit recovery windows let both standard weapons make progress. Sova can return a tracer to force an opening. Rys can use a second jump to stay at hull height. A charged tag-team move opens the hull at close range.
+
+The signal box remains the retry point. Playtest both checkpoint routes on standard equipment and compare the available damage windows, the clarity of the high and low cues, and the health remaining at the bus.
+
 ## Next milestones
 
-- **20 · Helicopter.** Build the Kyiv extraction fight around strafing runs, missiles and a damaged landing phase. Give the new movement and team attacks openings while keeping standard equipment viable.
 - **21–22 · Campaign review.** Review pacing, audio and difficulty, then garage progression against the [character guide](characters.md).
 
 ## Earlier return-trip proposal

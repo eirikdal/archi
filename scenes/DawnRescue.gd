@@ -3,6 +3,7 @@ extends "res://scenes/ForestCrossing.gd"
 
 signal rescued
 
+const Helicopter := preload("res://scenes/enemies/ExtractionHelicopter.gd")
 const KyivArt := preload("res://scenes/KyivArt.gd")
 const FreezeRelay := preload("res://scenes/KyivFreezeRelay.gd")
 const INTRO := [
@@ -14,6 +15,8 @@ I CAN GIVE THEM ONE MORE WARNING.", 4.0],
 WE'LL GET YOU TO THE STOP.", 3.8],
 ]
 const STOP_X := -7380.0
+const HELICOPTER_X := -7430.0
+const HELICOPTER_TRIGGER_X := -7260.0
 const GATE_X := -2200.0
 const WINCH := Vector2(-1847, -61)
 const ROOFS := [Vector2(-1688, -9), Vector2(-1868, -48), Vector2(-2055, -42)]
@@ -38,7 +41,7 @@ const INCOMING := [
 	{-5880.0: "operator", -5585.0: "rifle"},
 	{-5920.0: "marksman", -5605.0: "shield"},
 ]
-const EXTRACTION := {-6425.0: "rifle", -6620.0: "operator", -7005.0: "heavy"}
+const EXTRACTION := {-6425.0: "rifle", -6620.0: "operator"}
 const FIRING_LANES := {
 	-475.0: ScoutScript.FiringLane.HIGH,
 	-2440.0: ScoutScript.FiringLane.LOW,
@@ -61,6 +64,10 @@ var freeze_relay: FreezeRelay
 var retry_state: Dictionary = {}
 var _gate: CollisionShape2D
 var _signal_gate: CollisionShape2D
+var _extraction_gate: CollisionShape2D
+var _extraction_rear: CollisionShape2D
+var helicopter: Helicopter
+var helicopter_defeated := false
 var _lift := 0.0
 var _clock := 0.0
 var _wave_gap := 0.0
@@ -90,8 +97,11 @@ func _ready() -> void:
 	_wall(STOP_X - 180, 235)
 	_gate = _wall(GATE_X, 235)
 	_signal_gate = _wall(SIGNAL_GATE_X, 235)
+	_extraction_gate = _wall(STOP_X + 8.0, 235)
+	_extraction_rear = _wall(HELICOPTER_TRIGGER_X + 38.0, 235)
+	_extraction_rear.disabled = true
 	_restore_route()
-	for x in [-728.0, -2255.0, -3660.0, -4788.0, -6180.0]:
+	for x in [-728.0, -2255.0, -3660.0, -4788.0, -6180.0, -7170.0]:
 		if not checkpoint_reached or x < CHECKPOINT_X:
 			_add_aid(x)
 	_add_shield(Vector2(-1990, -58))
@@ -271,6 +281,8 @@ func get_retry_state() -> Dictionary:
 
 
 func objective() -> String:
+	if is_instance_valid(helicopter) and not helicopter_defeated:
+		return "EXTRACTION   •   ROTORCRAFT   %d / 3" % helicopter.phase
 	if defense_wave > 0 and not defense_complete:
 		var direction := ""
 		for unit in _wave_units:
@@ -316,7 +328,9 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	if not defense_complete:
 		_update_defense(delta)
-	if defense_complete and player.position.x <= STOP_X + 22 and player.is_on_floor():
+	if defense_complete and player.position.x <= HELICOPTER_TRIGGER_X and not is_instance_valid(helicopter):
+		_start_extraction_fight()
+	if helicopter_defeated and player.position.x <= STOP_X + 22 and player.is_on_floor():
 		_olha.hide()
 		rescued.emit()
 		queue_redraw()
@@ -325,6 +339,27 @@ func _physics_process(delta: float) -> void:
 	elif absf(player.position.x - GATE_X) < 500 or absf(player.position.x - STATION_X) < 600:
 		queue_redraw()
 
+
+func _start_extraction_fight() -> void:
+	_extraction_rear.set_deferred("disabled", false)
+	_olha.hide()
+	helicopter = Helicopter.new()
+	helicopter.player = player
+	helicopter.position = Vector2(HELICOPTER_X, -98)
+	helicopter.defeated.connect(_open_extraction)
+	add_child(helicopter)
+
+func _open_extraction() -> void:
+	helicopter_defeated = true
+	_olha.show()
+	_extraction_gate.set_deferred("disabled", true)
+	_extraction_rear.set_deferred("disabled", true)
+	for child in get_children():
+		if child is ShotScript and child.shooter == helicopter:
+			child.set_physics_process(false)
+			child.queue_free()
+	player.play_pickup(true)
+	queue_redraw()
 
 func _update_defense(delta: float) -> void:
 	if defense_wave == 0:
@@ -362,6 +397,8 @@ func stop() -> void:
 	if is_in_group("lynx_target"):
 		remove_from_group("lynx_target")
 	freeze_relay.stop()
+	if is_instance_valid(helicopter):
+		helicopter.stop()
 	super.stop()
 	queue_redraw()
 
@@ -383,6 +420,11 @@ func _draw() -> void:
 	_draw_gate()
 	_draw_checkpoint()
 	_draw_station()
+	if defense_complete and not helicopter_defeated:
+		var edge := STOP_X + 8.0
+		draw_rect(Rect2(edge - 4, 5, 8, 30), INK)
+		draw_rect(Rect2(edge - 4, 7, 8, 4), GOLD)
+		draw_rect(Rect2(edge - 4, 17, 8, 4), GOLD)
 
 
 func _draw_scenery(canvas: Node2D) -> void:

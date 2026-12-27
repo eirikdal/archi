@@ -147,6 +147,12 @@ Watch the dashed firing line in Kyiv. Crouch under shoulder-high rifle fire and 
 
 Kyiv marksmen hold their aim before firing one fast shot. Watch for the long dashes to brighten, then jump or catch the shot with Sova. Shield carriers block ordinary shots and ice from the front. Flank them or dodge a shot, then switch from Sova to Rys while **Crossfire** is on screen. Rys drops nearby shields long enough for a burst. A perfect Mirror Wing catch also opens Crossfire, so this works while Q recharges.
 
+### Clear the extraction
+
+The rotorcraft blocks Olha’s bus stop. Crouch under the high strafing fire or catch a shot with Mirror Wing to expose the hull. The airborne missile phase marks the impact zone before striking. Move clear or jump over the blast, then fire into the lit hull while airborne. When the damaged aircraft lands, crouch under high bursts and jump over the low shots. Teal panels show when ordinary fire can damage it. A charged tag-team hit can force an opening at close range.
+
+Walk to Olha after the rotorcraft is down. A defeat still offers a retry from the signal box if you reached it.
+
 The current campaign ends in the garage after the rescue. Choose **Retry Mission** to try the other route, **Replay • KYIV** on the title to hear the call again, or **Start** to replay the first mission.
 
 ## Check a change

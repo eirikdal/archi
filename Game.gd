@@ -477,11 +477,20 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 				team_target = enemy
 				break
 	var tank_target := duel_started and is_instance_valid(tank) and tank.health.damage_enabled
+	var aircraft: DawnRescue.Helicopter = rescue.helicopter if rescue and not rescue.helicopter_defeated else null
+	var aircraft_in_reach := aircraft and origin.distance_to(aircraft.global_position) <= 205.0
 	var tank_in_reach := tank_target and origin.distance_to(tank.global_position) <= 225.0
-	var charged := can_spend and (is_instance_valid(team_target) or tank_in_reach)
+	var charged := can_spend and (is_instance_valid(team_target) or tank_in_reach or aircraft_in_reach)
 	if charged:
 		player.spend_teamwork()
-		var impact: Vector2 = team_target.lynx_target_center() if team_target else tank.global_position
+		var impact: Vector2
+		if team_target:
+			impact = team_target.lynx_target_center()
+		elif aircraft_in_reach:
+			impact = aircraft.lynx_target_center()
+			aircraft.charged_tag()
+		else:
+			impact = tank.global_position
 		_animate_team_attack(move, impact)
 	elif cleared_shot or not targets.is_empty() or tank_target:
 		player.earn_teamwork(PlayerBase.TEAMWORK_CROSSFIRE)
@@ -562,6 +571,9 @@ func _process(_delta: float) -> void:
 	if _round_state == RoundState.ACTIVE and rescue:
 		_mission_progress.max_value = -DawnRescue.STOP_X
 		_mission_progress.value = -player.position.x
+		if is_instance_valid(rescue.helicopter) and not rescue.helicopter_defeated:
+			_mission_progress.max_value = rescue.helicopter.MAX_HULL
+			_mission_progress.value = rescue.helicopter.hull
 		_mission_label.text = rescue.objective()
 	elif _round_state == RoundState.ACTIVE and not duel_started:
 		var distance := player.global_position.x
