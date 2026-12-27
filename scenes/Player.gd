@@ -159,12 +159,13 @@ func _set_guard_pose(active: bool) -> void:
 
 static func make_rys_frames(sova: SpriteFrames) -> SpriteFrames:
 	var sheet := preload("res://art/night/rys.png")
+	var crouch_sheet := preload("res://art/night/rys_crouch.png")
 	var frames := sova.duplicate() as SpriteFrames
 	for clip in frames.get_animation_names():
 		for index in frames.get_frame_count(clip):
 			var source := frames.get_frame_texture(clip, index) as AtlasTexture
 			var pose := source.duplicate() as AtlasTexture
-			pose.atlas = sheet
+			pose.atlas = crouch_sheet if clip == &"crouching" else sheet
 			frames.set_frame(clip, index, pose, frames.get_frame_duration(clip, index))
 	return frames
 
@@ -612,12 +613,8 @@ func handle_input(delta: float) -> void:
 
 func update_animation() -> void:
 	if crouching:
-		# Hold the planted low frame without the slide trail or immunity.
-		_play("sliding")
-		anim.frame = 2
-		anim.speed_scale = 0.0
+		_play("crouching")
 	elif _is_sliding:
-		anim.speed_scale = 1.0
 		_play("sliding")
 	elif not is_on_floor() or velocity.y < 0.0:
 		_play("jumping")
@@ -641,6 +638,8 @@ func _sync_weapon_visual() -> void:
 		&"running": column = 4 + anim.frame
 		&"jumping": column = 12 + (anim.frame >> 1)
 	var atlas_muzzle: Vector2 = RYS_MUZZLES[column] if hero_id == "Rys" else SOVA_MUZZLES[column]
+	if anim.animation == &"crouching":
+		atlas_muzzle = Vector2(315, 179)
 	var muzzle_position := anim.position + (atlas_muzzle - pose.region.position + pose.margin.position - pose.get_size() * 0.5) * anim.scale
 	_weapon.visual_offset = muzzle_position - _weapon.position - Vector2(_weapon.spawn_forward_px, 0)
 	_weapon.flash = maxf(_flash_time, 0.0)

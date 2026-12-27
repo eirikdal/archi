@@ -1067,6 +1067,8 @@ func _audit_heroes() -> void:
 	var atlas_ok := true
 	var regions: Array[Rect2] = []
 	for clip in original_frames.get_animation_names():
+		if clip == &"crouching":
+			continue
 		atlas_ok = atlas_ok and rys_frames.get_frame_count(clip) == 8
 		atlas_ok = atlas_ok and rys_frames.get_animation_speed(clip) == original_frames.get_animation_speed(clip)
 		for index in rys_frames.get_frame_count(clip):
@@ -1083,6 +1085,8 @@ func _audit_heroes() -> void:
 		"Rys's compact carbine sits above the original shot path at gameplay scale")
 	var muzzle_alignment_ok := true
 	for clip in original_frames.get_animation_names():
+		if clip == &"crouching":
+			continue
 		actor.play(clip)
 		for index in actor.sprite_frames.get_frame_count(clip):
 			actor.frame = index
@@ -1483,6 +1487,9 @@ func _audit_crouch() -> void:
 	for name in ["Sova", "Rys"]:
 		hero.switch_hero(name)
 		await _frames(16)
+		var pose := hero.anim.sprite_frames.get_frame_texture(hero.anim.animation, hero.anim.frame) as AtlasTexture
+		_check(hero.anim.animation == &"crouching" and pose.atlas.resource_path.ends_with(name.to_lower() + "_crouch.png"),
+			"%s uses a dedicated crouch sprite after switching" % name)
 		var tip := hero._weapon.to_global(hero._weapon._barrel_tip())
 		Input.action_press("shoot")
 		await _frames(1)
