@@ -133,6 +133,8 @@ Past the tracks, the signal box marks a retry point. If you fall after reaching 
 
 Hold the warning station against three waves from both directions while Olha broadcasts. Once the gate opens, head west to her bus stop. The last exchange reflects your checkpoint route.
 
+Watch the dashed firing line in Kyiv. Crouch under shoulder-high rifle fire and jump over shots aimed at your boots. The first station wave changes height between shots. On the west rail deck, drop through the planks to leave the sentry’s line of fire.
+
 Kyiv marksmen hold their aim before firing one fast shot. Watch for the long dashes to brighten, then jump or catch the shot with Sova. Shield carriers block ordinary shots and ice from the front. Flank them or dodge a shot, then switch from Sova to Rys while **Crossfire** is on screen. Rys drops nearby shields long enough for a burst. A perfect Mirror Wing catch also opens Crossfire, so this works while Q recharges.
 
 The current campaign ends in the garage after the rescue. Choose **Retry Mission** to try the other route, **Replay • KYIV** on the title to hear the call again, or **Start** to replay the first mission.

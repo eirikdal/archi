@@ -1498,8 +1498,60 @@ func _audit_crouch() -> void:
 	await _frames(32)
 	_check(hero.is_on_floor() and hero.position.y > 30 and hero._drop_floor == null,
 		"Dropping restores platform collision and lands on solid ground")
+	await _audit_firing_lanes(hero, crossing)
+
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
+
+
+func _audit_firing_lanes(hero: PlayerBase, crossing: Node2D) -> void:
+	# Isolate these hits from the live patrol under the lookout.
+	for child in crossing.get_children():
+		if child is Infantry or child is Tracer or child is Drone:
+			child.queue_free()
+	hero.position = Vector2(0, 30)
+	hero.velocity = Vector2.ZERO
+	await _frames(18)
+	var gunner := Infantry.new()
+	gunner.player = hero
+	gunner.position = hero.position + Vector2(85, 0)
+	gunner.firing_lane = Infantry.FiringLane.ALTERNATING
+	crossing.add_child(gunner)
+	gunner.set_physics_process(false)
+	gunner.state = "burst"
+	gunner._facing = -1.0
+
+	var health_before := hero.health.current
+	Input.action_press("crouch")
+	await _frames(2)
+	gunner._burst_left = 3
+	gunner._fire()
+	var high := crossing.get_child(-2) as Tracer
+	_check(high != null and high.visual_offset_y == 0.0 and high.position.y == gunner.position.y + Infantry.HIGH_LANE_Y,
+		"The mixed burst opens high and spawns on its telegraphed lane")
+	await _frames(16)
+	_check(hero.health.current == health_before, "Crouching avoids the high shot")
+
+	gunner._burst_left = 2
+	gunner._fire()
+	var low := crossing.get_child(-2) as Tracer
+	_check(low != null and low.position.y == gunner.position.y + Infantry.LOW_LANE_Y,
+		"The mixed burst switches to a low shot")
+	await _frames(18)
+	_check(hero.health.current == health_before - 12, "Staying crouched takes the low shot")
+
+	Input.action_release("crouch")
+	await _frames(16)
+	gunner._burst_left = 2
+	gunner._fire()
+	await _hold_jump(16)
+	_check(hero.health.current == health_before - 12, "Jumping clears the low shot")
+	await _frames(45)
+	gunner._burst_left = 1
+	gunner._fire()
+	await _frames(18)
+	_check(hero.health.current == health_before - 24, "The final high shot hits a standing hero")
+	gunner.queue_free()
 
 
 func _audit_high_routes() -> void:

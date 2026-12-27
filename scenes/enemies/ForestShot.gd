@@ -11,6 +11,7 @@ var shooter: Node2D:
 var reflected := false
 var attack_feedback := {}
 var overhead := false
+var lane_color := Color("#e45643")
 var direction := Vector2.LEFT
 var damage := 10
 var speed := 385.0
@@ -80,5 +81,5 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0.0, visual_offset_y))
-	draw_line(-direction * 11.0, Vector2.ZERO, Color("#f6c34e") if reflected else Color("#e45643"), 3.0)
+	draw_line(-direction * 11.0, Vector2.ZERO, Color("#f6c34e") if reflected else lane_color, 3.0)
 	draw_line(-direction * 7.0, Vector2.ZERO, Color("#fff8df") if reflected else Color("#fff1af"), 1.0)

@@ -13,10 +13,20 @@ const WALK_RATE := 8.0
 const MARKSMAN_AIM := 0.68
 const SHIELD_STAGGER := 2.8
 
+enum FiringLane { STANDARD, HIGH, LOW, ALTERNATING }
+const HIGH_LANE_Y := -15.5
+const LOW_LANE_Y := -3.0
+const LANE_WINDUP := 0.52
+const LANE_BURST_GAP := 0.43
+const HIGH_LANE_COLOR := Color("#ffb48b")
+const LOW_LANE_COLOR := Color("#ff7859")
+
 var player: PlayerBase
 var role := "rifle"
 var advance_direction := 1.0
 var split_burst := false
+var firing_lane := FiringLane.STANDARD
+var _last_lane_y := -13.0
 var state := "idle"
 var _timer := 0.0
 var _burst_left := 0
@@ -125,7 +135,7 @@ func _ground_process(delta: float) -> void:
 				return
 	match state:
 		"idle":
-			if along_route > REAR_DISTANCE or along_route < -WAKE_DISTANCE or player.position.y < -23.0:
+			if along_route > REAR_DISTANCE or along_route < -WAKE_DISTANCE or player.position.y < position.y - 58.0:
 				return
 			_facing = -1.0 if distance < 0.0 else 1.0
 			state = "windup"
@@ -142,7 +152,7 @@ func _ground_process(delta: float) -> void:
 				"assault": _timer = 0.40
 				# Launch the first drone before long-range freeze can lock us down.
 				"operator": _timer = 0.10 if _drones.is_empty() else 0.32
-				_: _timer = 0.24
+				_: _timer = 0.24 if firing_lane == FiringLane.STANDARD else LANE_WINDUP
 		"windup":
 			if _timer > 0.0:
 				return
@@ -182,7 +192,10 @@ func _ground_process(delta: float) -> void:
 			if _timer <= 0.0:
 				_fire()
 				_burst_left -= 1
-				_timer = 0.14 if role == "heavy" else 0.17
+				if firing_lane == FiringLane.ALTERNATING:
+					_timer = LANE_BURST_GAP
+				else:
+					_timer = 0.14 if role == "heavy" else 0.17
 				if _burst_left <= 0:
 					state = "recover"
 					match role:
@@ -192,6 +205,14 @@ func _ground_process(delta: float) -> void:
 		"recover":
 			if _timer <= 0.0:
 				state = "idle"
+
+func _lane_y() -> float:
+	match firing_lane:
+		FiringLane.HIGH: return HIGH_LANE_Y
+		FiringLane.LOW: return LOW_LANE_Y
+		FiringLane.ALTERNATING:
+			return LOW_LANE_Y if state == "burst" and _burst_left == 2 else HIGH_LANE_Y
+	return -13.0
 
 func _fire() -> void:
 	var shot := Shot.new()
@@ -211,6 +232,11 @@ func _fire() -> void:
 		shot.damage = 18
 		shot.speed = 520.0
 		shot.visual_offset_y = 0.0
+	if firing_lane != FiringLane.STANDARD:
+		_last_lane_y = _lane_y()
+		shot.position.y = position.y + _last_lane_y
+		shot.visual_offset_y = 0.0
+		shot.lane_color = HIGH_LANE_COLOR if _last_lane_y == HIGH_LANE_Y else LOW_LANE_COLOR
 	get_parent().add_child(shot)
 	_shot_flash = 0.095
 
@@ -301,8 +327,14 @@ func _draw() -> void:
 		draw_rect(plate, Color("#b8c9ce") if _guard_flash > 0.0 else Color("#394d58"))
 		draw_rect(Rect2(plate.position + Vector2(1, 1), Vector2(6, 2)), Color("#80a9ad"))
 		draw_rect(Rect2(plate.position + Vector2(2, 4), Vector2(4, 2)), Color("#172839"))
+	var muzzle := Art.muzzle_position(role, pose, lunge)
+	if firing_lane != FiringLane.STANDARD:
+		var aim_y := _last_lane_y if _shot_flash > 0.0 else _lane_y()
+		var barrel_tip := Vector2(-15, aim_y)
+		draw_line(muzzle + Vector2(6, 1), barrel_tip, Color("#27333e"), 3.0)
+		draw_line(barrel_tip, barrel_tip + Vector2(4, 0), Color("#9ea9ad"), 1.0)
+		muzzle = barrel_tip
 	if _shot_flash > 0.0:
-		var muzzle := Art.muzzle_position(role, pose, lunge)
 		var length := 8.0 if role == "heavy" else 6.0
 		draw_colored_polygon(PackedVector2Array([muzzle, muzzle + Vector2(-3, -3),
 			muzzle + Vector2(-length, 0), muzzle + Vector2(-3, 3)]), Color("#ff9b50"))
@@ -316,7 +348,13 @@ func _draw() -> void:
 		draw_rect(Rect2(-6, -27, 11, 2), Color("#b5f5ff"))
 
 	if not elevated and frost_remaining <= 0.0:
-		if state == "windup":
+		if firing_lane != FiringLane.STANDARD and (state == "windup" or state == "burst"):
+			var lane := _lane_y()
+			var color := HIGH_LANE_COLOR if lane == HIGH_LANE_Y else LOW_LANE_COLOR
+			color.a = lerpf(0.48, 1.0, 1.0 - clampf(_timer / LANE_WINDUP, 0.0, 1.0))
+			for offset in range(20, 240, 13):
+				draw_line(Vector2(-offset, lane), Vector2(-offset - 7, lane), color, 1.0)
+		elif state == "windup":
 			draw_arc(Vector2(0, -20), 20, 0, TAU, 24, Color("#ffd36d"), 1.5)
 			var lane := -13.0
 			if role == "assault":

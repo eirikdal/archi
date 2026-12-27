@@ -18,8 +18,10 @@ const GATE_X := -2200.0
 const WINCH := Vector2(-1847, -61)
 const ROOFS := [Vector2(-1688, -9), Vector2(-1868, -48), Vector2(-2055, -42)]
 const FOOTBRIDGE := Vector2(-2215, -42)
+const WEST_RAIL_DECK := Vector2(-4555, -20)
+const DECK_WATCH_X := -4530.0
 const RAIL_DECKS := [Vector2(-2912, -12), Vector2(-3102, -47), Vector2(-3300, -44),
-	FreezeRelay.ROOF, Vector2(-4555, -20)]
+	FreezeRelay.ROOF, WEST_RAIL_DECK]
 const BARRIERS := [Rect2(-872, 18, 30, 17), Rect2(-1409, 16, 33, 19),
 	Rect2(-2615, 22, 29, 13), Rect2(-4460, 18, 28, 17), Rect2(-6765, 20, 37, 15)]
 const SPREAD_CACHE_X := -3465.0
@@ -37,6 +39,12 @@ const INCOMING := [
 	{-5920.0: "marksman", -5605.0: "shield"},
 ]
 const EXTRACTION := {-6425.0: "rifle", -6620.0: "operator", -7005.0: "heavy"}
+const FIRING_LANES := {
+	-475.0: ScoutScript.FiringLane.HIGH,
+	-2440.0: ScoutScript.FiringLane.LOW,
+	DECK_WATCH_X: ScoutScript.FiringLane.HIGH,
+	-5855.0: ScoutScript.FiringLane.ALTERNATING,
+}
 const INK := Color("#192036")
 const TEAL := Color("#73f5d1")
 const GOLD := Color("#ffce71")
@@ -113,6 +121,7 @@ func _restore_route() -> void:
 		spread_guards = 0 if retry_state.spread_unlocked else SPREAD_SQUAD.size()
 	else:
 		_spawn_patrol(APPROACH)
+		_spawn_patrol({DECK_WATCH_X: "rifle"}, Callable(), WEST_RAIL_DECK.y)
 		_spawn_patrol(CHECKPOINT_GUARDS, _guard_down)
 		add_to_group("lynx_target")
 	if spread_guards > 0:
@@ -141,11 +150,12 @@ func _wall(x: float, height: float) -> CollisionShape2D:
 	return _solid(Rect2(x - 4, 35 - height, 8, height))
 
 
-func _spawn_patrol(lineup: Dictionary, on_defeat := Callable()) -> void:
+func _spawn_patrol(lineup: Dictionary, on_defeat := Callable(), feet_y := 35.0) -> void:
 	for x: float in lineup:
 		var unit := ScoutScript.new()
 		unit.player = player
-		unit.position = Vector2(x, 35)
+		unit.position = Vector2(x, feet_y)
+		unit.firing_lane = FIRING_LANES.get(x, ScoutScript.FiringLane.STANDARD)
 		unit.role = lineup[x]
 		unit._facing = 1.0
 		unit.advance_direction = -1.0

@@ -6,9 +6,14 @@ Hold S or Down to plant your feet and aim low. Turn, fire or switch partners in 
 
 Playtest the second lookout and Kyiv’s raised rail yard step. Can you drop onto the intended level, turn and fire immediately? On the bridge, try crouch fire during the high sweep, then dodge a shell. Check that players can tell when staying low is safe.
 
+## 19.2 · Vertical combat
+
+Kyiv opens with a high burst that crouch fire answers. A rifleman past the checkpoint shoots low, giving the player a reason to jump. The first station wave alternates high, low and high with time to read each new lane. The west rail deck has a sentry whose fire stays at deck height. Use the one-way deck to drop below it or take the street. The barrel points into the dashed warning line, and the tracer follows that line.
+
+Playtest the first defense wave with standard gear. Does the barrel and tracer height give you enough time to switch from crouch to jump and back? Evaluate Rys’s movement before prototyping an additional pounce.
+
 ## Next milestones
 
-- **19.2 · Vertical combat.** Teach high and low firing lanes separately, then alternate them. Telegraph height through muzzle pose and tracer paths. Test crouch, jump and drop as distinct responses. Try a crouched pounce for Rys if it gives players a useful landing choice.
 - **19.3 · Tag-team prototypes.** Stage both heroes together. Try Death From Above after Sova’s perfect reflection and The Alley-Oop after Rys lands Lynx Strike. Use the existing switch buttons. Preserve ordinary Crossfire outside these openings.
 - **19.4 · Teamwork and balance.** Test a shared meter earned through dodges, reflections, Crossfire and armor breaks. Compare charged moves with the same encounters using standard powers. Tune hit-stop, paired animations, audio and damage before expanding the roster.
 - **20 · Helicopter.** Build the Kyiv extraction fight around strafing runs, missiles and a damaged landing phase. Give the new movement and team attacks openings while keeping standard equipment viable.
