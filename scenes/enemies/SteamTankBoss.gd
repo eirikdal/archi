@@ -133,7 +133,7 @@ func _ready() -> void:
 	add_child(_warning_sound)
 	_warning_sound.stream = preload("res://art/effects/ng_lock.wav")
 	_sweep_sound = AudioStreamPlayer.new()
-	_sweep_sound.stream = preload("res://art/effects/ng_hostile.wav")
+	_sweep_sound.stream = preload("res://art/effects/ng_enemy_heavy.wav")
 	_sweep_sound.bus = &"Effects"
 	_sweep_sound.volume_db = -3.0
 	_sweep_sound.pitch_scale = 0.8
@@ -221,7 +221,8 @@ func _begin_windup() -> void:
 	_shot_target = target
 	var side := -1.0 if target.x < global_position.x else 1.0
 	sprite.flip_h = side < 0.0
-	_shot_origin = muzzle.global_position + Vector2(side * 20.0, 0.0)
+	var barrel_tip := to_global(Vector2(side * VISUAL_MUZZLE.x, VISUAL_MUZZLE.y))
+	_shot_origin = barrel_tip if (target.x - barrel_tip.x) * side > 0.0 else muzzle.global_position + Vector2(side * 20, 0)
 	_shot_dir = (target - _shot_origin).normalized()
 	if _shot_dir.is_zero_approx() or signf(_shot_dir.x) != side:
 		_shot_dir = Vector2(side, 0.0)
@@ -229,7 +230,7 @@ func _begin_windup() -> void:
 		_remaining = 1.0 if _phase < 3 else 0.85
 		if _attack == "explosive":
 			_shot_target.y = global_position.y + 18.0
-	_warning_sound.stream = preload("res://art/effects/ng_hostile.wav") if _attack == "sweep" else (preload("res://art/effects/ng_tank_hit.wav") if _attack == "explosive" else preload("res://art/effects/ng_lock.wav"))
+	_warning_sound.stream = preload("res://art/effects/ng_enemy_lock.wav") if _attack == "sweep" else (preload("res://art/effects/ng_tank_hit.wav") if _attack == "explosive" else preload("res://art/effects/ng_lock.wav"))
 	_warning_sound.pitch_scale = 0.78 if _attack == "explosive" else 1.0
 	_warning_sound.play()
 
@@ -469,7 +470,12 @@ func _draw_support_cue(unit: float) -> void:
 			if _state == "sweep":
 				for index in 6:
 					var x := fposmod(_visual_clock * 450.0 + index * 122.0, 700.0) - 350.0
-					draw_line(Vector2(x / unit, y), Vector2((x + 25.0) / unit, y), Color("#fff1af"), 3.0 / unit)
+					var tail := Vector2(x / unit, y)
+					var head := tail + Vector2(25.0 / unit, 0)
+					var width := Vector2(0, 1.6 / unit)
+					draw_colored_polygon(PackedVector2Array([tail, head - Vector2(6.0 / unit, 0) - width,
+						head, head - Vector2(6.0 / unit, 0) + width]), Color("#f79b60"))
+					draw_line(head - Vector2(12.0 / unit, 0), head, Color("#fff1af"), 1.0 / unit)
 		"explosive":
 			var center := to_local(_shot_target)
 			draw_arc(center, BLAST_RADIUS / unit, 0, TAU, 40, color, 2.0 / unit)

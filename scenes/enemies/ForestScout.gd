@@ -27,6 +27,8 @@ var advance_direction := 1.0
 var split_burst := false
 var firing_lane := FiringLane.STANDARD
 var _last_lane_y := -13.0
+var _last_overhead := false
+const HIGH_BURST_DIRECTION := Vector2(-0.9578263, -0.2873479)
 var state := "idle"
 var _timer := 0.0
 var _burst_left := 0
@@ -215,28 +217,32 @@ func _lane_y() -> float:
 			return LOW_LANE_Y if state == "burst" and _burst_left == 2 else HIGH_LANE_Y
 	return -13.0
 
+func _shot_tip(lane: float, overhead: bool) -> Vector2:
+	if overhead:
+		return Art.muzzle_position(role, 1, 0.0)
+	return Vector2(-24.0 if role == "heavy" else -21.0, lane)
+
 func _fire() -> void:
 	var shot := Shot.new()
 	shot.shooter = self
 	shot.player = player
 	shot.attack_feedback = _attack_feedback
-	shot.position = position + Vector2(_facing * (22.0 if role == "heavy" else 15.0), -13.0)
-	shot.direction = Vector2(_facing, 0.0)
-	shot.visual_offset_y = -11.0 if role == "heavy" else -9.0
-	if split_burst and _burst_left in [4, 3]:
-		shot.position.y = position.y - 55.0
-		shot.visual_offset_y = 31.0
-		shot.overhead = true
+	_last_overhead = split_burst and _burst_left in [4, 3]
+	_last_lane_y = _lane_y()
+	var tip := _shot_tip(_last_lane_y, _last_overhead)
+	var direction := HIGH_BURST_DIRECTION if _last_overhead else Vector2.LEFT
+	shot.position = position + Vector2(-_facing * tip.x, tip.y)
+	shot.direction = Vector2(-_facing * direction.x, direction.y)
+	shot.overhead = _last_overhead
 	shot.damage = 14 if role == "heavy" else 12
 	shot.speed = 435.0 if role == "heavy" else 385.0
-	if role == "marksman":
+	if role == "heavy":
+		shot.report = Shot.Report.HEAVY
+	elif role == "marksman":
+		shot.report = Shot.Report.MARKSMAN
 		shot.damage = 18
 		shot.speed = 520.0
-		shot.visual_offset_y = 0.0
 	if firing_lane != FiringLane.STANDARD:
-		_last_lane_y = _lane_y()
-		shot.position.y = position.y + _last_lane_y
-		shot.visual_offset_y = 0.0
 		shot.lane_color = HIGH_LANE_COLOR if _last_lane_y == HIGH_LANE_Y else LOW_LANE_COLOR
 	get_parent().add_child(shot)
 	_shot_flash = 0.095
@@ -337,18 +343,17 @@ func _draw() -> void:
 		draw_rect(plate, Color("#b8c9ce") if _guard_flash > 0.0 else Color("#394d58"))
 		draw_rect(Rect2(plate.position + Vector2(1, 1), Vector2(6, 2)), Color("#80a9ad"))
 		draw_rect(Rect2(plate.position + Vector2(2, 4), Vector2(4, 2)), Color("#172839"))
-	var muzzle := Art.muzzle_position(role, pose, lunge)
-	if firing_lane != FiringLane.STANDARD:
-		var aim_y := _last_lane_y if _shot_flash > 0.0 else _lane_y()
-		var barrel_tip := Vector2(-15, aim_y)
-		draw_line(muzzle + Vector2(6, 1), barrel_tip, Color("#27333e"), 3.0)
-		draw_line(barrel_tip, barrel_tip + Vector2(4, 0), Color("#9ea9ad"), 1.0)
-		muzzle = barrel_tip
-	if _shot_flash > 0.0:
-		var length := 8.0 if role == "heavy" else 6.0
-		draw_colored_polygon(PackedVector2Array([muzzle, muzzle + Vector2(-3, -3),
-			muzzle + Vector2(-length, 0), muzzle + Vector2(-3, 3)]), Color("#ff9b50"))
-		draw_line(muzzle, muzzle - Vector2(length, 0), Color("#fff0b5"), 1.0)
+	if role not in ["assault", "operator"]:
+		var overhead := _last_overhead if _shot_flash > 0.0 else (split_burst and state == "burst" and _burst_left in [4, 3])
+		var lane := _last_lane_y if _shot_flash > 0.0 else _lane_y()
+		var tip := _shot_tip(lane, overhead)
+		var muzzle := Art.muzzle_position(role, pose, lunge)
+		var forward := HIGH_BURST_DIRECTION if overhead else Vector2.LEFT
+		draw_line(muzzle + Vector2(7, 0), tip - forward * 5.0, Color("#27333e"), 3.0)
+		draw_line(tip - forward * 5.0, tip, Color("#9ea9ad"), 2.0)
+		if _shot_flash > 0.0:
+			var flash_color := LOW_LANE_COLOR if lane == LOW_LANE_Y else HIGH_LANE_COLOR
+			Shot.muzzle_flash(self, tip, forward, flash_color, _shot_flash / 0.095, 12.0 if role == "heavy" else 8.0)
 	var bar_y := -45 if role == "heavy" else -40
 	draw_rect(Rect2(-7, bar_y, 14, 2), Color("#392e37"))
 	draw_rect(Rect2(-7, bar_y, 14.0 * _hp / float(_max_hp), 2), Color("#f28a57"))
@@ -363,7 +368,8 @@ func _draw() -> void:
 			var color := HIGH_LANE_COLOR if lane == HIGH_LANE_Y else LOW_LANE_COLOR
 			color.a = lerpf(0.48, 1.0, 1.0 - clampf(_timer / LANE_WINDUP, 0.0, 1.0))
 			for offset in range(20, 240, 13):
-				draw_line(Vector2(-offset, lane), Vector2(-offset - 7, lane), color, 1.0)
+				var tip := _shot_tip(lane, false)
+				draw_line(tip - Vector2(offset, 0), tip - Vector2(offset + 7, 0), color, 1.0)
 		elif state == "windup":
 			draw_arc(Vector2(0, -20), 20, 0, TAU, 24, Color("#ffd36d"), 1.5)
 			var lane := -13.0
@@ -373,9 +379,12 @@ func _draw() -> void:
 				var aim_color := Color("#ffd2a2") if role == "marksman" and _timer < 0.18 else Color("#ffa05d")
 				var dash_length := 9 if role == "marksman" else 6
 				for offset in range(16, 240, 12):
-					draw_line(Vector2(-offset, lane), Vector2(-offset - dash_length, lane), aim_color, 1.0)
+					var tip := _shot_tip(lane, false)
+					draw_line(tip - Vector2(offset, 0), tip - Vector2(offset + dash_length, 0), aim_color, 1.0)
 					if split_burst:
-						draw_line(Vector2(-offset, -55), Vector2(-offset - 6, -55), Color("#ff7752"), 1.5)
+						var raised_tip := _shot_tip(lane, true)
+						draw_line(raised_tip + HIGH_BURST_DIRECTION * offset,
+							raised_tip + HIGH_BURST_DIRECTION * (offset + 6), Color("#ff7752"), 1.5)
 			else:
 				draw_line(Vector2(-4,-43), Vector2(-16,-55), Color("#ffd36d"), 2.0)
 				draw_line(Vector2(-16,-55), Vector2(-11,-54), Color("#ffd36d"), 2.0)

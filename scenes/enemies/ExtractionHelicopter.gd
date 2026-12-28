@@ -140,6 +140,7 @@ func _fire() -> void:
 	shot.shooter = self
 	shot.position = Vector2(position.x + 30.0, _lane)
 	shot.direction = Vector2.RIGHT
+	shot.report = Shot.Report.ROTORCRAFT
 	shot.speed = 360.0
 	shot.damage = 13 if phase == 3 else 10
 	shot.attack_feedback = _burst_feedback
@@ -309,8 +310,7 @@ func _draw() -> void:
 	if _muzzle_flash > 0:
 		var muzzle := Vector2(30, _fired_lane - global_position.y)
 		draw_line(Vector2(25, 12), muzzle, INK, 3)
-		draw_line(muzzle, muzzle + Vector2(9, 0), AMBER, 3)
-		draw_line(muzzle, muzzle + Vector2(5, 0), Color("#fff6cf"), 1)
+		Shot.muzzle_flash(self, muzzle, Vector2.RIGHT, AMBER if _fired_lane == HIGH_Y else RED, _muzzle_flash / 0.09, 13.0)
 	if _blast > 0:
 		var ground := Vector2(strike_x - global_position.x, 34.0 - global_position.y)
 		var spread := BLAST_RADIUS * (1.0 - _blast / 0.30)

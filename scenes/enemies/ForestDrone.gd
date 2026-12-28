@@ -13,6 +13,7 @@ var frost_remaining := 0.0
 var state := "approach"
 var _timer := 0.0
 var _flash := 0.0
+var _muzzle_flash := 0.0
 var _facing := -1.0
 var _age := 0.0
 var _rotor: AudioStreamPlayer2D
@@ -73,6 +74,7 @@ func _physics_process(delta: float) -> void:
 		return
 	frost_remaining = maxf(0.0, frost_remaining - delta)
 	_flash = maxf(0.0, _flash - delta)
+	_muzzle_flash = maxf(0.0, _muzzle_flash - delta)
 	queue_redraw()
 	if frost_remaining > 0.0:
 		_rotor.pitch_scale = 0.76
@@ -94,11 +96,13 @@ func _physics_process(delta: float) -> void:
 				var shot := Shot.new()
 				shot.shooter = self
 				shot.player = player
-				shot.position = position + Vector2(_facing * 9.0, 0.0)
+				shot.position = position + _gun_tip()
+				shot.report = Shot.Report.DRONE
 				shot.direction = Vector2(_facing, 0.0)
 				shot.damage = 12
 				shot.speed = 410.0
 				get_parent().add_child(shot)
+				_muzzle_flash = 0.085
 				state = "dive"
 				_timer = 0.28
 		"dive":
@@ -111,13 +115,21 @@ func _physics_process(delta: float) -> void:
 			if _timer <= 0.0:
 				state = "approach"
 
+func _gun_tip() -> Vector2:
+	return Vector2(_facing * 12.0, 0.0)
+
 func _draw() -> void:
 	var tint := Color("#a0e8ff") if frost_remaining > 0.0 else (Color(1.4, 1.2, 0.9) if _flash > 0.0 else Color.WHITE)
 	Art.draw_drone(self, tint, _age)
+	var tip := _gun_tip()
+	draw_line(Vector2(_facing * 5.0, 0), tip, Color("#263441"), 3)
+	draw_rect(Rect2(tip - Vector2(1, 1), Vector2(2, 2)), Color("#84928b"))
+	if _muzzle_flash > 0.0:
+		Shot.muzzle_flash(self, tip, Vector2(_facing, 0), Color("#ffb66d"), _muzzle_flash / 0.085, 8.0)
 	draw_rect(Rect2(-8, -10, 16, 2), Color("#392e37"))
 	draw_rect(Rect2(-8, -10, 16.0 * _hp / 8.0, 2), Color("#f28a57"))
 	if state == "windup" and frost_remaining <= 0.0:
-		var start := Vector2(0, FIRE_Y - position.y)
+		var start := tip + Vector2(0, FIRE_Y - position.y)
 		for offset in range(12, 160, 12):
 			draw_line(start + Vector2(_facing * offset, 0), start + Vector2(_facing * (offset + 6), 0), Color("#ffa85a"), 1.0)
 		draw_arc(Vector2.ZERO, 16, 0, TAU, 20, Color("#ffe394"), 1.0)

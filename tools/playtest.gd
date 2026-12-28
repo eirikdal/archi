@@ -1654,7 +1654,7 @@ func _audit_firing_lanes(hero: PlayerBase, crossing: Node2D) -> void:
 	gunner._burst_left = 3
 	gunner._fire()
 	var high := crossing.get_child(-2) as Tracer
-	_check(high != null and high.visual_offset_y == 0.0 and high.position.y == gunner.position.y + Infantry.HIGH_LANE_Y,
+	_check(high != null and high.direction == Vector2.LEFT and high.position.y == gunner.position.y + Infantry.HIGH_LANE_Y,
 		"The mixed burst opens high and spawns on its telegraphed lane")
 	await _frames(16)
 	_check(hero.health.current == health_before, "Crouching avoids the high shot")
@@ -1678,6 +1678,20 @@ func _audit_firing_lanes(hero: PlayerBase, crossing: Node2D) -> void:
 	gunner._fire()
 	await _frames(18)
 	_check(hero.health.current == health_before - 24, "The final high shot hits a standing hero")
+	gunner.firing_lane = Infantry.FiringLane.STANDARD
+	gunner.role = "heavy"
+	gunner.split_burst = true
+	gunner._burst_left = 4
+	gunner._fire()
+	var raised := crossing.get_child(-2) as Tracer
+	var launch := raised.position
+	var barrel := gunner._shot_tip(-13.0, true)
+	_check(launch.is_equal_approx(gunner.position + barrel) and raised.report == Tracer.Report.HEAVY,
+		"The heavy gunner's raised shot starts at the barrel and uses its own report")
+	await _frames(6)
+	var travel := raised.position - launch
+	_check(travel.length() > 20.0 and travel.normalized().is_equal_approx(Infantry.HIGH_BURST_DIRECTION),
+		"The raised shot follows one straight trajectory after firing")
 	gunner.queue_free()
 
 
@@ -1979,13 +1993,15 @@ func _audit_fight() -> void:
 	await _start_round()
 	var distant_player := current_scene.player as PlayerBase
 	var distant_tank := current_scene.tank as SteamTankBoss
-	distant_player.position.x = distant_tank.position.x - 200.0
+	distant_player.position.x = distant_tank.position.x - 250.0
 	for tick in 200:
 		if distant_tank._urgent:
 			break
 		await physics_frame
 	_check(distant_tank._state == "flight" and distant_tank._urgent,
 		"A distant shot gives its urgent cue during flight")
+	var barrel_tip := distant_tank.to_global(Vector2(-distant_tank.VISUAL_MUZZLE.x, distant_tank.VISUAL_MUZZLE.y))
+	_check(distant_tank._shot_origin.is_equal_approx(barrel_tip), "The tank launches its distant shot from the visible barrel")
 	await _frames(9)
 	await _hold_jump(18)
 	for tick in 90:
