@@ -31,6 +31,7 @@ var firing_lane := FiringLane.STANDARD
 var _last_lane_y := -13.0
 var state := "idle"
 var _timer := 0.0
+var _windup_total := 0.0
 var _burst_left := 0
 var _attack_feedback := {}
 var _max_hp := 8
@@ -165,6 +166,7 @@ func _ground_process(delta: float) -> void:
 				# Launch the first drone before long-range freeze can lock us down.
 				"operator": _timer = 0.10 if _drones.is_empty() else 0.32
 				_: _timer = 0.24 if firing_lane == FiringLane.STANDARD else LANE_WINDUP
+			_windup_total = _timer
 		"windup":
 			if distance * _facing < -12.0:
 				state = "idle"
@@ -247,6 +249,8 @@ func _fire() -> void:
 	shot.player = player
 	shot.attack_feedback = _attack_feedback
 	var muzzle := Art.muzzle_position(role, 1, 2.0)
+	if role == "marksman":
+		muzzle.x -= 8.0
 	shot.position = position + Vector2(-_facing * muzzle.x, -FIRE_HEIGHT)
 	shot.infantry_lane = true
 	shot.direction = Vector2(_facing, 0.0)
@@ -344,6 +348,25 @@ func apply_damage(amount: int, pierce := false) -> bool:
 		queue_free()
 	return true
 
+# Offset the upper body around the planted boots. The movement is visual only,
+# keeping collision and the established attack timings consistent.
+func _body_angle() -> float:
+	if frost_remaining > 0.0:
+		return 0.0
+	if state == "windup" and _windup_total > 0.0:
+		var readiness := 1.0 - clampf(_timer / _windup_total, 0.0, 1.0)
+		match role:
+			"assault": return -0.14 * readiness
+			"shield": return -0.07 * readiness
+			"heavy": return 0.06 * readiness
+			"marksman": return 0.035 * readiness
+			"operator": return 0.05 * readiness
+	if state == "charge":
+		return -0.14
+	if _shot_flash > 0.0:
+		return 0.08 * clampf(_shot_flash / 0.095, 0.0, 1.0)
+	return 0.0
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-_facing, 1))
 	var tint := Color.WHITE
@@ -355,33 +378,52 @@ func _draw() -> void:
 	var lunge := -roundf(_lunge / 0.17 * 4.0)
 	if _shot_flash > 0.06:
 		lunge += 2.0
+	# The sprites share a boot anchor at the origin. Lean into an attack and
+	# settle back after the shot without moving the gameplay collision shape.
+	var body_angle := _body_angle() * -_facing
+	draw_set_transform(Vector2.ZERO, body_angle, Vector2(-_facing, 1))
 	Art.draw_soldier(self, role, pose, tint, lunge)
 	if role == "marksman":
 		var scope := Art.muzzle_position(role, pose, lunge) + Vector2(6, -3)
 		draw_rect(Rect2(scope, Vector2(7, 3)), Color("#313448"))
 		draw_rect(Rect2(scope, Vector2(2, 2)), Color("#ffc186"))
+		# A longer barrel sets the marksman apart at a glance.
+		var barrel := Art.muzzle_position(role, pose, lunge)
+		draw_line(barrel, barrel + Vector2(-8, 0), Color("#202e36"), 2.0)
+		draw_line(barrel + Vector2(-8, -1), barrel + Vector2(-8, 1), Color("#a0a89b"), 1.0)
+		if state == "windup" and _timer < 0.18:
+			draw_line(scope + Vector2(1, -2), scope + Vector2(1, 3), Color("#ffe5a4"), 1.0)
+			draw_line(scope + Vector2(-1, 0), scope + Vector2(3, 0), Color("#ffe5a4"), 1.0)
 	elif role == "shield":
 		var lowered := _shield_stagger > 0.0
 		var plate := Rect2(-15, -14 if lowered else -30, 8, 13 if lowered else 24)
 		draw_rect(plate, Color("#b8c9ce") if _guard_flash > 0.0 else Color("#394d58"))
 		draw_rect(Rect2(plate.position + Vector2(1, 1), Vector2(6, 2)), Color("#80a9ad"))
 		draw_rect(Rect2(plate.position + Vector2(2, 4), Vector2(4, 2)), Color("#172839"))
+		# Broad rim and viewport stay visible against the dark street.
+		draw_line(plate.position, plate.position + Vector2(0, plate.size.y), Color("#90a6a4"), 1.0)
+		draw_line(plate.position + Vector2(1, plate.size.y - 2), plate.position + Vector2(7, plate.size.y - 2), Color("#738b88"), 1.0)
 	var muzzle := Art.muzzle_position(role, pose, lunge)
+	if role == "marksman":
+		muzzle.x -= 8.0
 	if firing_lane != FiringLane.STANDARD:
 		var aim_y := _last_lane_y if _shot_flash > 0.0 else _lane_y()
 		var barrel_tip := Vector2(-15, aim_y)
 		draw_line(muzzle + Vector2(6, 1), barrel_tip, Color("#27333e"), 3.0)
 		draw_line(barrel_tip, barrel_tip + Vector2(4, 0), Color("#9ea9ad"), 1.0)
 		muzzle = barrel_tip
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-_facing, 1))
 	if state == "charge" and frost_remaining <= 0.0:
 		for i in 3:
 			var tail := Vector2(9, -7 - i * 8)
 			draw_line(tail, tail + Vector2(12 + (i % 2) * 8, 0), Color("#ffab62"), 1.5)
 	if _shot_flash > 0.0:
+		draw_set_transform(Vector2.ZERO, body_angle, Vector2(-_facing, 1))
 		var length := 8.0 if role == "heavy" else 6.0
 		draw_colored_polygon(PackedVector2Array([muzzle, muzzle + Vector2(-3, -3),
 			muzzle + Vector2(-length, 0), muzzle + Vector2(-3, 3)]), Color("#ff9b50"))
 		draw_line(muzzle, muzzle - Vector2(length, 0), Color("#fff0b5"), 1.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-_facing, 1))
 	var bar_y := -45 if role == "heavy" else -40
 	draw_rect(Rect2(-7, bar_y, 14, 2), Color("#392e37"))
 	draw_rect(Rect2(-7, bar_y, 14.0 * _hp / float(_max_hp), 2), Color("#f28a57"))

@@ -809,6 +809,7 @@ func _audit_infantry() -> void:
 	_check(is_instance_valid(runner) and runner._hp == 9, "A distant rifle hit chips the charging soldier")
 	await _frames(6)
 	_check(runner.state == "windup" and player.health.current == 100, "Red beret warns before rushing")
+	_check(runner._body_angle() < 0.0, "The rusher leans into the charge while preparing")
 	await _frames(58)
 	_check(runner.state == "recover" and player.health.current == 81, "Full-distance rush connects once beyond the old travel limit")
 	var contact_x := runner.position.x
@@ -817,6 +818,7 @@ func _audit_infantry() -> void:
 	runner.queue_free()
 	player.position.x = heavy.position.x - 145.0
 	await _frames(5)
+	_check(heavy._body_angle() > 0.0, "The heavy braces while preparing a burst")
 	var armor_hp := heavy._hp
 	heavy.freeze()
 	_check(not heavy.apply_damage(4) and heavy._hp == armor_hp and heavy.frost_remaining == 0,

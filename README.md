@@ -64,6 +64,8 @@ Orange dashes show where the next attack will travel. A shot stays dangerous aft
 | Red beret | A straight rush for 19 HP | Jump over the charge or slide past and turn to fire. |
 | Antenna pack | Up to two drones, each firing for 12 HP | Drop the operator to stop replacements. Shoot the drones when they dip to rifle height. |
 | Gold visor and ammunition belt | Five shots, 14 HP per hit | Front armor blocks fire and ice. Dodge the burst, then fire when the ring turns teal, or attack from behind. |
+| Long rifle and scope | One fast shot, 18 HP | Watch the scope catch the light as the shot approaches. Move or use Sova’s Mirror Wing. |
+| Tall shield | Two shots behind frontal armor | Flank the carrier or use Rys’s Crossfire to lower the shield. |
 
 Close contact can cost 10 HP. Watch for a second enemy behind the first gunner just past the log near 30%. Rys's second jump can keep you above a whole burst.
 
