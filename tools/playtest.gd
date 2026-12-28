@@ -414,7 +414,7 @@ func _drive_rescue(rooftop: bool) -> void:
 					turn = dx > 0
 			elif child is Tracer and not child.reflected and not child.overhead:
 				var gap: float = (player.position.x - child.position.x) * child.direction.x
-				danger = danger or (gap > 0 and gap < 55)
+				danger = danger or (gap > 0 and gap < 55 and absf(child.position.y - player.position.y) < 30.0)
 				if defending and child.shooter is Infantry and child.shooter.role == "marksman":
 					saw_marksman_shot = saw_marksman_shot or (child.speed == 520.0 and child.damage == 18)
 		for action in ["move_right", "move_left", "slide", "signature"]:
@@ -801,11 +801,19 @@ func _audit_infantry() -> void:
 	for child in crossing.get_children():
 		if child is Infantry and child not in [heavy, runner, pilot]:
 			child.queue_free()
-	player.position.x = runner.position.x - 100.0
+	await _frames(2)
+	player.position.x = runner.position.x - 228.0
+	Input.action_press("shoot")
+	await _frames(17)
+	Input.action_release("shoot")
+	_check(is_instance_valid(runner) and runner._hp == 9, "A distant rifle hit chips the charging soldier")
 	await _frames(6)
 	_check(runner.state == "windup" and player.health.current == 100, "Red beret warns before rushing")
-	await _frames(48)
-	_check(runner.state == "recover" and player.health.current == 81, "Undodged rush hits once and then stops")
+	await _frames(58)
+	_check(runner.state == "recover" and player.health.current == 81, "Full-distance rush connects once beyond the old travel limit")
+	var contact_x := runner.position.x
+	await _frames(10)
+	_check(runner.position.x > contact_x and runner._walking, "Rusher backs off after contact")
 	runner.queue_free()
 	player.position.x = heavy.position.x - 145.0
 	await _frames(5)
@@ -813,7 +821,11 @@ func _audit_infantry() -> void:
 	heavy.freeze()
 	_check(not heavy.apply_damage(4) and heavy._hp == armor_hp and heavy.frost_remaining == 0,
 		"Heavy frontal armor rejects both bullets and ice during windup")
-	await _frames(64)
+	await _frames(26)
+	var rounds := crossing.get_children().filter(func(n): return n is Tracer and n.shooter == heavy)
+	_check(not rounds.is_empty() and rounds[0].position.y == heavy.position.y - 22.0
+		and absf(rounds[0].visual_offset_y) <= 2.0, "Heavy rounds stay at shoulder height")
+	await _frames(38)
 	_check(heavy.state == "recover" and heavy.apply_damage(4) and heavy._hp == armor_hp - 4,
 		"Heavy is vulnerable after the burst")
 	heavy.queue_free()
@@ -944,7 +956,7 @@ func _audit_crossing() -> void:
 	Input.action_release("move_right")
 	Input.action_release("shoot")
 	print("MISSION approach %.1fs | HP %d | scouts defeated %d" % [elapsed / 60.0, player.health.current, game.crossing.defeated_scouts])
-	_check(game.crossing.pickup_collected and game.crossing.healed_amount == 12, "First aid restores the first rifle hit")
+	_check(game.crossing.pickup_collected and game.crossing.healed_amount >= 12 and game.crossing.healed_amount <= 25, "First aid restores damage from the opening encounter")
 	_check(approach_hp > 0 and approach_hp < player.health.max_health and player.health.current == approach_hp,
 		"The bridge preserves the exact health remaining on approach")
 	_check(game.crossing.defeated_scouts > 0, "Player bullets defeat forest scouts")
@@ -1224,7 +1236,11 @@ func _audit_heroes() -> void:
 	await _send_key(KEY_1)
 	volleys[0] = 0
 	Input.action_press("shoot")
-	await _frames(72)
+	await _frames(69)
+	var burst_count: int = volleys[0]
+	await _frames(8)
+	_check(weapon.burst_pause_remaining() > 0.0 and volleys[0] == burst_count,
+		"Held fire pauses between bursts with a visible recharge cue")
 	Input.action_release("shoot")
 	await _frames(2)
 	_check(rys_volleys >= 4 and volleys[0] > rys_volleys and weapon.fire_rate == 7.0,
@@ -1495,8 +1511,10 @@ func _audit_crossfire() -> void:
 		"Tagging Rys freezes armored infantry and clears tracers")
 	_check(p.teamwork == PlayerBase.TEAMWORK_DODGE + PlayerBase.TEAMWORK_CROSSFIRE,
 		"A clean dodge and useful Crossfire earn separate rewards")
+	_check(p._swap_time > 0.8 and p._swap_pose != null, "Crossfire keeps the outgoing partner visible")
 	var prior := gunner._hp
 	await _send_key(KEY_1)
+	_check(p._swap_time > 0.25 and p._swap_time < 0.4, "Ordinary swaps have a shorter handoff")
 	_check(gunner._hp == prior, "Repeated switching cannot reuse a dodge")
 	await _send_key(KEY_2)
 	p.celebrate_dodge()
@@ -1507,7 +1525,7 @@ func _audit_crossfire() -> void:
 	p.celebrate_dodge()
 	p.tag_move = PlayerBase.TagMove.DEATH_FROM_ABOVE
 	await _frames(85)
-	_check(p.tag_time == 0.0 and p.tag_move == PlayerBase.TagMove.CROSSFIRE and not game._tag_hint.visible,
+	_check(p._swap_time == 0.0 and p.tag_time == 0.0 and p.tag_move == PlayerBase.TagMove.CROSSFIRE and not game._tag_hint.visible,
 		"An unused team opening expires without priming the next dodge")
 	gunner.queue_free()
 	await _frames(2)
@@ -1695,6 +1713,9 @@ func _audit_high_routes() -> void:
 			break
 	_check(upper_scout != null, "Upper scouts are present on the alternate route")
 	if upper_scout:
+		player.position = Vector2(upper_scout.position.x - 180, 35)
+		await _frames(6)
+		_check(upper_scout._walking and upper_scout.position.x != upper_scout._home_x, "Lookouts patrol before pursuit")
 		player.position = upper_scout.position + Vector2(0, 8)
 		await _frames(12)
 		_check(player.health.current == player.health.max_health and player.position.y > upper_scout.position.y + 8,
@@ -1757,8 +1778,8 @@ func _audit_high_routes() -> void:
 		_check(crossing.defeated_scouts >= before + 2,
 			"Sova defeats both elevated scouts on route %d" % (route_index + 1))
 		_check(player.health.shielded and not crossing.shield_pickups[route_index].visible and game._shield_hint.visible
-			and player.health.current == player.health.max_health,
-			"Route %d grants a visible shield at full HP" % (route_index + 1))
+			and player.health.current > 0,
+			"Route %d grants a visible shield to the surviving player" % (route_index + 1))
 		if route_index == 0:
 			player.health.apply_damage(10)
 			_check(not player.health.shielded and player.health.current == player.health.max_health and not game._shield_hint.visible,

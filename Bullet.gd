@@ -12,6 +12,7 @@ var _slug := false
 var _passed_target := false
 var _volley_hits: Dictionary = {}
 var _dir := Vector2.RIGHT
+const EFFECTIVE_RANGE := 145.0
 var _remaining_lifetime: float
 var _launch := Vector2.ZERO
 
@@ -88,6 +89,8 @@ func _on_hit(col: KinematicCollision2D) -> void:
 				# Lower scout damage leaves enough time to read the ice effect.
 				target.freeze()
 				amount = 2
+			elif target.is_in_group("infantry") and global_position.distance_to(_launch) > EFFECTIVE_RANGE:
+				amount = 3
 			if _slug:
 				amount += 3
 			var armored: bool = target.has_method("impact_armored") and target.impact_armored()

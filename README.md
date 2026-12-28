@@ -54,6 +54,8 @@ The original Oak Forest theme plays in the menu. Pine Watch runs for 96 seconds 
 
 ### Read the ambush
 
+Rifle and Spread hits deal reduced damage to infantry beyond 145 pixels of bullet travel. Close the distance for full damage. Holding fire gives you a 1.10-second burst followed by a 0.38-second pause. The small bar over your hero fills during the pause.
+
 Orange dashes show where the next attack will travel. A shot stays dangerous after its shooter goes down.
 
 | Look for | Attack | Response |
@@ -106,6 +108,8 @@ Face left on the painted marks and reflect a test pulse with Sova. A missed puls
 </details>
 
 ### Trigger Crossfire
+
+A regular switch leaves a brief partner silhouette. Crossfire keeps both partners visible longer, with gold arcs for Sova or ice blue for Rys. You can move immediately.
 
 Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press **1** to bring in Sova for a piercing shot or **2** to bring in Rys to freeze nearby enemies and clear tracers. Taking damage closes the window. When heavy gunners split their fire across two heights, try sliding into a swap.
 
@@ -170,7 +174,7 @@ On Linux, run the checks from the repository root. The first run imports the pro
 ./tools/check.sh --audit
 ```
 
-Set `GODOT_BIN` to choose a Godot executable, and add `--import` after changing imported assets. Test saves and settings are isolated under `.godot/check-user`.
+The script looks for `GODOT_BIN`, the workspace Godot 4.8 installation, then `godot` on PATH. Add `--import` after changing imported assets. Test saves and settings are isolated under `.godot/check-user`.
 
 On Windows, use PowerShell 7 from the repository root.
 

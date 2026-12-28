@@ -545,11 +545,12 @@ func _tag_line(start: Vector2, end: Vector2, color: Color) -> void:
 	var streak := Line2D.new()
 	streak.points = PackedVector2Array([start, end])
 	streak.default_color = color
-	streak.width = 3
+	streak.width = 5
 	streak.z_index = 5
 	add_child(streak)
 	var fade := streak.create_tween()
-	fade.tween_property(streak, "width", 0.0, 0.22)
+	fade.tween_property(streak, "width", 1.5, 0.16)
+	fade.tween_property(streak, "modulate:a", 0.0, 0.44)
 	fade.tween_callback(streak.queue_free)
 
 func _process(_delta: float) -> void:

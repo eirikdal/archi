@@ -12,8 +12,8 @@ signal power_changed(power: String)
 @export var shooter_root_path: NodePath    # optional: set to Player in Inspector
 
 # --- Burst timing ---
-@export var burst_on: float = 1.4
-@export var burst_off: float = 0.2
+@export var burst_on: float = 1.10
+@export var burst_off: float = 0.38
 
 var power := "Rifle"
 var slug := false
@@ -65,6 +65,11 @@ func set_trigger(held: bool) -> void:
 		return
 	_trigger_held = held
 	_burst_phase = 0.0
+
+func burst_pause_remaining() -> float:
+	if not _trigger_held or _burst_phase < burst_on or burst_off <= 0.0:
+		return 0.0
+	return 1.0 - (_burst_phase - burst_on) / burst_off
 
 func _in_burst_window() -> bool:
 	if not _trigger_held:

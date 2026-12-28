@@ -16,6 +16,12 @@ var teamwork := 0
 var _reflection_rewarded := false
 const TAG_WINDOW := 1.35
 var tag_time := 0.0
+const SWAP_DURATION := 0.38
+const CROSSFIRE_DURATION := 0.92
+var _swap_time := 0.0
+var _swap_duration := SWAP_DURATION
+var _swap_pose: Texture2D
+var _swap_facing := 1.0
 
 ## -- Tweakables -------------------------------------------------------------
 @export var move_speed: float = 140.0
@@ -188,19 +194,11 @@ func switch_hero(hero: String) -> void:
 	tag_move = TagMove.CROSSFIRE
 	if tagging:
 		tag_time = 0.0
-		# Leave the outgoing partner in place for the follow-up.
-		var echo := Sprite2D.new()
-		echo.texture = anim.sprite_frames.get_frame_texture(clip, frame)
-		echo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if move == TagMove.CROSSFIRE:
-			echo.modulate = Color(0.75, 0.96, 1.0, 0.85)
-		get_tree().current_scene.add_child(echo)
-		echo.global_transform = anim.global_transform
-		echo.z_index = 2
-		var fade := echo.create_tween().set_parallel()
-		fade.tween_property(echo, "position:x", echo.position.x - gfx.scale.x * 32.0, 0.4)
-		fade.tween_property(echo, "modulate:a", 0.0, 0.48)
-		fade.chain().tween_callback(echo.queue_free)
+	_swap_pose = anim.sprite_frames.get_frame_texture(clip, frame)
+	_swap_facing = gfx.scale.x
+	_swap_duration = CROSSFIRE_DURATION if tagging else SWAP_DURATION
+	_swap_time = _swap_duration
+	queue_redraw()
 	hero_id = hero
 	anim.sprite_frames = _rys_frames if hero == "Rys" else _sova_frames
 	_play(clip)
@@ -454,7 +452,39 @@ func _draw_guard() -> void:
 	var light := 1.0 + 0.18 * perfect + 0.85 * flash
 	_guard.draw_texture_rect_region(Weapon.GEAR, plate, region, Color(light, light, 1.0 + flash))
 
+func _draw_swap() -> void:
+	var special := _swap_duration == CROSSFIRE_DURATION
+	var t := 1.0 - _swap_time / _swap_duration
+	var sweep := 1.0 - pow(1.0 - t, 3.0)
+	var center := Vector2(0, -16)
+	var color := Color("#72f7ff") if hero_id == "Rys" else Color("#ffce64")
+	color.a = 1.0 - smoothstep(0.35, 1.0, t)
+	# Keep the outgoing partner alongside a moving player, even mid-jump.
+	var offset := Vector2(-_swap_facing * sweep * (42.0 if special else 25.0), -sin(PI * t) * (13.0 if special else 6.0))
+	draw_set_transform(center + offset, 0.0, anim.scale * Vector2(_swap_facing, 1))
+	draw_texture(_swap_pose, -_swap_pose.get_size() * 0.5, Color(0.95, 1.05, 1.2, color.a * 0.82))
+	draw_set_transform(Vector2.ZERO)
+	var radius := 10.0 + sweep * (29.0 if special else 15.0)
+	for side in 2:
+		var angle := side * PI + _swap_facing * t * TAU
+		draw_arc(center, radius, angle, angle + 2.15, 24, color, 2.0)
+		var tip := center + Vector2.from_angle(angle + 2.15) * radius
+		draw_circle(tip, 2.2, Color(1, 1, 1, color.a))
+	if special:
+		for i in 12:
+			var ray := Vector2.from_angle(i * TAU / 12.0 + PI / 12.0)
+			var start := center + ray * (radius + 4.0)
+			var end := start + ray * (1.0 - t) * (24 if i % 2 else 13)
+			draw_line(start, end, color, 2.0)
+			draw_line(start, start.lerp(end, 0.55), Color(1, 1, 1, color.a), 1.0)
+
 func _draw() -> void:
+	if _swap_time > 0.0:
+		_draw_swap()
+	var pause := _weapon.burst_pause_remaining()
+	if pause > 0.0:
+		draw_rect(Rect2(-10, -43, 20, 4), Color("#101b32"))
+		draw_rect(Rect2(-9, -42, 18 * (1.0 - pause), 2), Weapon.power_color(_weapon.power))
 	if _dash_remaining > 0.0:
 		var landing := to_local(_dash_landing)
 		draw_line(landing + Vector2(-8, 2), landing + Vector2(8, 2), Color("#72e1de"), 1.5)
@@ -491,6 +521,7 @@ func _physics_process(delta: float) -> void:
 	if _flash_time > 0.0:
 		_flash_time -= delta
 		queue_redraw()
+	_swap_time = maxf(0.0, _swap_time - delta)
 	_hurt_time = maxf(0.0, _hurt_time - delta)
 	_dodge_time = maxf(0.0, _dodge_time - delta)
 	_air_jump_effect = maxf(0.0, _air_jump_effect - delta)

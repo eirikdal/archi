@@ -9,6 +9,8 @@ const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const Art := preload("res://scenes/enemies/InfantryArt.gd")
 const Shot := preload("res://scenes/enemies/ForestShot.gd")
 const Drone := preload("res://scenes/enemies/ForestDrone.gd")
+const FIRE_HEIGHT := 22.0
+const CHARGE_SPEED := 260.0
 const WALK_RATE := 8.0
 const MARKSMAN_AIM := 0.68
 const SHIELD_STAGGER := 2.8
@@ -44,6 +46,7 @@ var _flash := 0.0
 var _hp := 8
 var frost_remaining := 0.0
 var _facing := -1.0
+var _patrol_direction := -1.0
 var _walking := false
 var _walk_clock := 0.0
 var _lunge := 0.0
@@ -52,6 +55,7 @@ var _lock_sound: AudioStreamPlayer2D
 
 func _ready() -> void:
 	add_to_group("lynx_target")
+	add_to_group("infantry")
 	_home_x = position.x
 	match role:
 		"assault": _max_hp = 12
@@ -107,6 +111,14 @@ func _physics_process(delta: float) -> void:
 				_cooldown = 0.75
 				_flash = 0.17
 				_lunge = 0.17
+	else:
+		var edge := _home_x + _patrol_direction * patrol_radius
+		_facing = _patrol_direction
+		position.x = move_toward(position.x, edge, 24.0 * delta)
+		_walking = true
+		_walk_clock += delta
+		if is_equal_approx(position.x, edge):
+			_patrol_direction *= -1.0
 	queue_redraw()
 
 func _ground_process(delta: float) -> void:
@@ -123,8 +135,9 @@ func _ground_process(delta: float) -> void:
 	var distance := player.position.x - position.x
 	var along_route := distance * advance_direction
 	# Do not start or continue a burst from behind the camera.
-	if state in ["burst", "windup"] and (along_route > REAR_DISTANCE or along_route < -WAKE_DISTANCE):
+	if along_route > REAR_DISTANCE or along_route < -WAKE_DISTANCE:
 		state = "idle"
+		return
 	_timer -= delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if role not in ["assault", "shield"] and _cooldown <= 0.0 and absf(distance) < 20.0 and absf(player.position.y - position.y) < 15.0:
@@ -136,8 +149,6 @@ func _ground_process(delta: float) -> void:
 				return
 	match state:
 		"idle":
-			if along_route > REAR_DISTANCE or along_route < -WAKE_DISTANCE or player.position.y < position.y - 58.0:
-				return
 			_facing = -1.0 if distance < 0.0 else 1.0
 			state = "windup"
 			_attack_feedback = {}
@@ -155,12 +166,16 @@ func _ground_process(delta: float) -> void:
 				"operator": _timer = 0.10 if _drones.is_empty() else 0.32
 				_: _timer = 0.24 if firing_lane == FiringLane.STANDARD else LANE_WINDUP
 		"windup":
+			if distance * _facing < -12.0:
+				state = "idle"
+				return
 			if _timer > 0.0:
 				return
 			match role:
 				"assault":
 					state = "charge"
-					_timer = 0.85
+					# Commit through the target, then skid past a successful dodge.
+					_timer = (absf(distance) + 46.0) / CHARGE_SPEED
 				"operator":
 					_launch_drone()
 					state = "recover"
@@ -174,7 +189,7 @@ func _ground_process(delta: float) -> void:
 						_: _burst_left = 3
 					_timer = 0.0
 		"charge":
-			var next_x := clampf(position.x + _facing * 245.0 * delta, _home_x - 205.0, _home_x + 205.0)
+			var next_x := position.x + _facing * CHARGE_SPEED * delta
 			_walking = true
 			_walk_clock += delta * 1.8
 			if absf(distance) < 20.0 and absf(player.position.y - position.y) < 15.0:
@@ -186,9 +201,9 @@ func _ground_process(delta: float) -> void:
 			if absf(distance) <= absf(next_x - position.x) + 3.0 and absf(player.position.y - position.y) >= 15.0 and absf(player.position.y - position.y) <= 70.0:
 				player.forest_dodge(_attack_feedback)
 			position.x = next_x
-			if _timer <= 0.0:
+			if _timer <= 0.0 and state == "charge":
 				state = "recover"
-				_timer = 0.85
+				_timer = 0.48
 		"burst":
 			if _timer <= 0.0:
 				_fire()
@@ -204,6 +219,17 @@ func _ground_process(delta: float) -> void:
 						"heavy": _timer = 1.20
 						_: _timer = 0.9
 		"recover":
+			if role == "assault":
+				_facing = -1.0 if distance < 0.0 else 1.0
+				position.x -= _facing * 42.0 * delta
+				_walking = true
+			elif role != "heavy":
+				_facing = -1.0 if distance < 0.0 else 1.0
+				var goal := clampf(player.position.x - _facing * 110.0, _home_x - 38.0, _home_x + 38.0)
+				_walking = absf(goal - position.x) > 1.0
+				position.x = move_toward(position.x, goal, 45.0 * delta)
+			if _walking:
+				_walk_clock += delta
 			if _timer <= 0.0:
 				state = "idle"
 
@@ -220,9 +246,11 @@ func _fire() -> void:
 	shot.shooter = self
 	shot.player = player
 	shot.attack_feedback = _attack_feedback
-	shot.position = position + Vector2(_facing * (22.0 if role == "heavy" else 15.0), -13.0)
+	var muzzle := Art.muzzle_position(role, 1, 2.0)
+	shot.position = position + Vector2(-_facing * muzzle.x, -FIRE_HEIGHT)
+	shot.infantry_lane = true
 	shot.direction = Vector2(_facing, 0.0)
-	shot.visual_offset_y = -11.0 if role == "heavy" else -9.0
+	shot.visual_offset_y = muzzle.y + FIRE_HEIGHT
 	if split_burst and _burst_left in [4, 3]:
 		shot.position.y = position.y - 55.0
 		shot.visual_offset_y = 31.0
@@ -234,6 +262,7 @@ func _fire() -> void:
 		shot.speed = 520.0
 		shot.visual_offset_y = 0.0
 	if firing_lane != FiringLane.STANDARD:
+		shot.infantry_lane = false
 		_last_lane_y = _lane_y()
 		shot.position.y = position.y + _last_lane_y
 		shot.visual_offset_y = 0.0
@@ -344,6 +373,10 @@ func _draw() -> void:
 		draw_line(muzzle + Vector2(6, 1), barrel_tip, Color("#27333e"), 3.0)
 		draw_line(barrel_tip, barrel_tip + Vector2(4, 0), Color("#9ea9ad"), 1.0)
 		muzzle = barrel_tip
+	if state == "charge" and frost_remaining <= 0.0:
+		for i in 3:
+			var tail := Vector2(9, -7 - i * 8)
+			draw_line(tail, tail + Vector2(12 + (i % 2) * 8, 0), Color("#ffab62"), 1.5)
 	if _shot_flash > 0.0:
 		var length := 8.0 if role == "heavy" else 6.0
 		draw_colored_polygon(PackedVector2Array([muzzle, muzzle + Vector2(-3, -3),
@@ -366,7 +399,7 @@ func _draw() -> void:
 				draw_line(Vector2(-offset, lane), Vector2(-offset - 7, lane), color, 1.0)
 		elif state == "windup":
 			draw_arc(Vector2(0, -20), 20, 0, TAU, 24, Color("#ffd36d"), 1.5)
-			var lane := -13.0
+			var lane := -FIRE_HEIGHT
 			if role == "assault":
 				lane = -3.0
 			if role != "operator":

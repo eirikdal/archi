@@ -10,6 +10,7 @@ var shooter: Node2D:
 		return _shooter.get_ref() as Node2D if _shooter else null
 var reflected := false
 var attack_feedback := {}
+var infantry_lane := false
 var overhead := false
 var lane_color := Color("#e45643")
 var direction := Vector2.LEFT
@@ -62,6 +63,8 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	var center := player.body_shape.global_position
+	if infantry_lane and not overhead:
+		center.y -= 9.0
 	# Lower the top of the hurt area while keeping foot-level shots dangerous.
 	if player.crouching:
 		center.y += 2.0
