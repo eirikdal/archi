@@ -43,6 +43,7 @@ var _rotor := 0.0
 var _flash := 0.0
 var _blast := 0.0
 var _muzzle_flash := 0.0
+var _vent_open := 0.0
 var _fired_lane := HIGH_Y
 var _sound: AudioStreamPlayer2D
 
@@ -68,6 +69,9 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	_blast = maxf(0.0, _blast - delta)
 	_muzzle_flash = maxf(0.0, _muzzle_flash - delta)
+	# The visible shutters track the actual damage window and its budget.
+	var vent_target := 1.0 if state == State.RECOVER and _exposure_left > 0 else 0.0
+	_vent_open = move_toward(_vent_open, vent_target, delta * 9.0)
 	_rotor += delta * (23.0 if phase < 3 else 13.0)
 	remaining -= delta
 	match state:
@@ -252,11 +256,16 @@ func _update_crash() -> void:
 		defeated.emit()
 
 func stop() -> void:
+	_vent_open = 0.0
 	set_physics_process(false)
 	_sound.stop()
 	if is_in_group("lynx_target"):
 		remove_from_group("lynx_target")
 	queue_redraw()
+
+func _missile_warning_progress() -> float:
+	var duration := 0.88 if _missiles_left == 2 else 0.68
+	return 1.0 - clampf(remaining / duration, 0.0, 1.0)
 
 func _draw() -> void:
 	var wreck := state == State.WRECK
@@ -284,6 +293,19 @@ func _draw() -> void:
 			draw_circle(Vector2(8, 14) + offset, 3 + impact_age * 7, dust)
 	if wreck or state == State.CRASH:
 		return
+	# The intake sits over the artwork's engine vent. Its plates separate when
+	# the damage window opens and close when the current budget is spent.
+	var vent := Vector2(-27, -9)
+	draw_rect(Rect2(vent + Vector2(-9, -5), Vector2(18, 10)), INK)
+	draw_rect(Rect2(vent + Vector2(-7, -3), Vector2(14, 6)), Color("#32494a"))
+	if _vent_open > 0.0:
+		var glow := Color(TEAL, 0.35 + 0.6 * _vent_open)
+		draw_rect(Rect2(vent + Vector2(-6, -2), Vector2(12, 4)), glow)
+	var gap := 4.0 * _vent_open
+	for side: float in [-1.0, 1.0]:
+		var shutter := vent + Vector2(side * (3.5 + gap), 0)
+		draw_rect(Rect2(shutter + Vector2(-3, -4), Vector2(6, 8)), Color("#57625b"))
+		draw_line(shutter + Vector2(-2, -2), shutter + Vector2(2, -2), Color("#a7b1a0"), 1.0)
 	draw_rect(Rect2(-11, -5, 15, 3), light)
 	if not impact_armored():
 		draw_rect(Rect2(-12, 0, 17, 2), INK)
@@ -297,6 +319,11 @@ func _draw() -> void:
 		draw_line(Vector2(x, ground - 6), Vector2(x, ground), AMBER, 2)
 		for i in _missiles_left:
 			draw_rect(Rect2(x - 4 + i * 7, ground + 4, 5, 2), AMBER)
+		# A narrowing ground bracket makes the timing visible without text.
+		var progress := _missile_warning_progress()
+		for side: float in [-1.0, 1.0]:
+			var bracket_x := x + side * lerpf(BLAST_RADIUS, 5.0, progress)
+			draw_line(Vector2(bracket_x, ground - 7), Vector2(bracket_x, ground + 1), AMBER, 2)
 		if remaining < 0.37:
 			var fall := clampf(remaining / 0.37, 0.0, 1.0)
 			var tip := Vector2(x, ground - fall * 122)

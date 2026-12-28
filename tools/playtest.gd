@@ -495,8 +495,11 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 	var phases := {}
 	var saw_missile := false
 	var saw_second_missile := false
+	var saw_missile_warning_close := false
 	var saw_crash := false
 	var exposure_capped := false
+	var saw_open_vent := false
+	var saw_closed_vent := false
 	var saw_low := false
 	var reflected := false
 	var health_after_armor := aircraft.hull
@@ -519,6 +522,8 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 			await _frames(ceili(aircraft.CRASH_DURATION * 60))
 			break
 		exposure_capped = exposure_capped or (aircraft.state == DawnRescue.Helicopter.State.RECOVER and aircraft.impact_armored())
+		saw_open_vent = saw_open_vent or (aircraft.state == DawnRescue.Helicopter.State.RECOVER and not aircraft.impact_armored() and aircraft._vent_open > 0.0)
+		saw_closed_vent = saw_closed_vent or (saw_open_vent and aircraft.impact_armored() and aircraft._vent_open < 0.05)
 		if hero.position.x < -7333:
 			Input.action_release("move_left")
 		Input.action_release("signature")
@@ -540,6 +545,7 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 		var missile_due := aircraft.phase == 2 and aircraft.state == DawnRescue.Helicopter.State.AIM
 		saw_missile = saw_missile or (missile_due and aircraft._missiles_left == 2)
 		saw_second_missile = saw_second_missile or (missile_due and aircraft._missiles_left == 1)
+		saw_missile_warning_close = saw_missile_warning_close or (missile_due and aircraft.remaining < 0.2 and aircraft._missile_warning_progress() > 0.7)
 		var reflect_now := not rooftop and aircraft.phase == 1 and high_due and hero.signature_ready()
 		if reflect_now:
 			Input.action_press("signature")
@@ -561,6 +567,8 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 		"Standard controls defeat all three helicopter phases")
 	_check(saw_missile and saw_second_missile and saw_low and (rooftop or reflected),
 		"Extraction plays both marked missiles and the low burst, and Sova can reflect the strafe")
+	_check(saw_missile_warning_close, "Missile warning brackets converge before impact")
+	_check(saw_open_vent and saw_closed_vent, "Aircraft shutters open during a damage window and close again")
 	_check(saw_crash and aircraft.state == DawnRescue.Helicopter.State.WRECK and exposure_capped,
 		"Full bursts exhaust an opening and the downed aircraft settles as a wreck")
 	_check(hero.health.current > 0, "Extraction leaves the crew alive on the %s route" % ("rooftop" if rooftop else "street"))
@@ -1999,6 +2007,9 @@ func _audit_fight() -> void:
 			break
 	_check(tank._state == "counter" and slide_hp.current == prior_hp
 		and player.position.x < tank.position.x, "Timed Shift dodges the right-side lane")
+	await _frames(4)
+	_check(tank._vent_open > 0.0 and tank._vent_layer.z_index > tank.sprite.z_index,
+		"Tank engine vents open visibly above the hull during a counter")
 	var counter_hp := tank.health.current
 	tank.apply_damage(1)
 	_check(tank.health.current == counter_hp - tank.opening_damage and not tank._first_counter_hit,
@@ -2006,6 +2017,10 @@ func _audit_fight() -> void:
 	tank.apply_damage(1)
 	_check(tank.health.current == counter_hp - tank.opening_damage - tank.counter_damage,
 		"Follow-up counter volleys use normal counter damage")
+	tank.apply_damage(1)
+	await _frames(10)
+	_check(tank.impact_armored() and tank._vent_open < 0.05,
+		"Tank engine vents close once the counter budget is spent")
 	_check(tank._shot_origin == locked_origin and tank._shot_dir == locked_dir,
 		"Crossing the tank leaves the committed ray unchanged")
 	await _send_key(KEY_ESCAPE)

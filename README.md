@@ -133,7 +133,7 @@ During the high sweep, crouch to keep firing or stay grounded and release fire. 
 
 The dashed line shows where the tank will fire. When it brightens and the pitch rises, press **Space** to jump or **Shift** to slide. The cue follows the shell's expected arrival, so use the same cue up close and at a distance. If you slide through the tank, release the movement keys to turn back toward it automatically. You can press jump or slide up to 0.12 seconds before landing.
 
-A teal ring and chime mark a clean dodge. The hull turns gold and two brackets open above it. The shrinking gold bar shows how much time you have to fire. The first volley deals 10 damage and the rest deal 7 for the remainder of the 1.55-second opening. Armor reduces each volley to 1 damage outside that window. The tank resists freezing. A hit from a shell costs Sova 25 HP and causes a red flash.
+A teal ring and chime mark a clean dodge. The hull turns gold, its engine vent opens and two brackets open above it. The shrinking gold bar shows how much time you have to fire. The first volley deals 10 damage and the rest deal 7 for the remainder of the 1.55-second opening. Armor reduces each volley to 1 damage outside that window. The tank resists freezing. A hit from a shell costs Sova 25 HP and causes a red flash.
 
 ### See the last bus home
 
@@ -155,10 +155,10 @@ Kyiv marksmen hold their aim before firing one fast shot. Watch for the long das
 
 ### Clear the extraction
 
-The rotorcraft blocks Olha’s bus stop. Its teal vents show when the hull is vulnerable. The small bar under the vents shows how much damage the current opening can take.
+The rotorcraft blocks Olha’s bus stop. Its engine shutters pull apart around a teal glow when the hull is vulnerable. The small bar under the vents shows how much damage the current opening can take.
 
 - **Strafing run.** Duck the high burst, then fire as the rotorcraft dips. Reflecting a shot opens the hull early.
-- **Missile pair.** Clear each marked impact zone. The second blast exposes the airborne vents. Jump and fire while the light is teal.
+- **Missile pair.** Clear each marked impact zone before its brackets converge. The second blast exposes the airborne vents. Jump and fire while the light is teal.
 - **Grounded.** Alternate crouching and jumping through four shots, then use the short opening. A charged tag-team hit can force the hull open at close range.
 
 The lane opens after the wreck slides to a stop. Walk up to Olha to board the bus. A defeat still offers a retry from the signal box if you reached it.
