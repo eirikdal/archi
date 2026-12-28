@@ -50,10 +50,18 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _cooldown > 0.0:
 		_cooldown -= delta
-	if _trigger_held:
-		var cycle := burst_on + burst_off
-		if cycle > 0.0:
-			_burst_phase = fmod(_burst_phase + delta, cycle)
+	if burst_on <= 0.0 or burst_off <= 0.0:
+		_burst_phase = 0.0
+	elif _burst_phase >= burst_on:
+		# Once overheated, the full pause runs even if the trigger is released.
+		_burst_phase += delta
+		if _burst_phase >= burst_on + burst_off:
+			_burst_phase = 0.0
+	elif _trigger_held:
+		_burst_phase = minf(burst_on, _burst_phase + delta)
+	else:
+		# Brief releases cannot reset a nearly exhausted burst for free.
+		_burst_phase = maxf(0.0, _burst_phase - delta * burst_on / burst_off)
 
 func set_shooter(node: Node) -> void:
 	# Call this from Player.gd for 100% correctness
@@ -64,10 +72,9 @@ func set_trigger(held: bool) -> void:
 	if held == _trigger_held:
 		return
 	_trigger_held = held
-	_burst_phase = 0.0
 
 func burst_pause_remaining() -> float:
-	if not _trigger_held or _burst_phase < burst_on or burst_off <= 0.0:
+	if _burst_phase < burst_on or burst_off <= 0.0:
 		return 0.0
 	return 1.0 - (_burst_phase - burst_on) / burst_off
 

@@ -1243,18 +1243,38 @@ func _audit_heroes() -> void:
 	Input.action_release("shoot")
 	await _frames(2)
 	var rys_volleys: int = volleys[0]
+	# Let the shared pause finish before comparing a fresh Sova burst.
+	await _frames(25)
 	await _send_key(KEY_1)
 	volleys[0] = 0
 	Input.action_press("shoot")
 	await _frames(69)
 	var burst_count: int = volleys[0]
+	var sova_volleys: int = burst_count
 	await _frames(8)
 	_check(weapon.burst_pause_remaining() > 0.0 and volleys[0] == burst_count,
 		"Held fire pauses between bursts with a visible recharge cue")
 	Input.action_release("shoot")
-	await _frames(2)
-	_check(rys_volleys >= 4 and volleys[0] > rys_volleys and weapon.fire_rate == 7.0,
-		"Actual held fire delivers fewer volleys as Rys (%d) than as Sova (%d)" % [rys_volleys, volleys[0]])
+	await _frames(1)
+	Input.action_press("shoot")
+	await _send_key(KEY_2)
+	await _frames(3)
+	_check(weapon.burst_pause_remaining() > 0.0 and volleys[0] == burst_count,
+		"Releasing fire and switching heroes cannot skip the burst pause")
+	await _frames(25)
+	_check(volleys[0] > burst_count, "Holding fire resumes once the burst pause expires")
+	Input.action_release("shoot")
+	await _frames(25)
+	await _send_key(KEY_1)
+	_check(rys_volleys >= 4 and sova_volleys > rys_volleys and weapon.fire_rate == 7.0,
+		"Actual held fire delivers fewer volleys as Rys (%d) than as Sova (%d)" % [rys_volleys, sova_volleys])
+	Input.action_press("shoot")
+	await _frames(30)
+	Input.action_release("shoot")
+	await _frames(1)
+	_check(weapon._burst_phase > 0.3, "A brief release preserves accumulated burst heat")
+	await _frames(25)
+	_check(is_zero_approx(weapon._burst_phase), "Releasing fire long enough restores a full burst")
 	await _send_key(KEY_SHIFT)
 	await _frames(2)
 	await _send_key(KEY_2)
@@ -1544,6 +1564,20 @@ func _audit_crossfire() -> void:
 	await _send_key(KEY_2)
 	_check(p.teamwork == PlayerBase.TEAMWORK_MAX and p.tag_time == 0.0,
 		"An opening without any target keeps the full meter")
+	game._begin_duel()
+	p.position.x = game.tank.position.x - 450.0
+	var boss_health: int = game.tank.health.current
+	var saved_teamwork: int = p.teamwork
+	p.tag_time = 1.0
+	p.switch_hero("Sova")
+	_check(game.tank.health.current == boss_health and game.tank._state != "counter" and p.teamwork == saved_teamwork,
+		"Crossfire cannot hit, interrupt, or reward teamwork for an out-of-range tank")
+	p.position.x = game.tank.position.x - 150.0
+	p.tag_time = 1.0
+	p.tag_move = PlayerBase.TagMove.DEATH_FROM_ABOVE
+	p.switch_hero("Rys")
+	_check(game.tank.health.current < boss_health and game.tank._state == "counter" and p.teamwork == 0,
+		"Charged Crossfire still spends the meter and opens the tank within reach")
 
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
