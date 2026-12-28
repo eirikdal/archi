@@ -28,7 +28,9 @@ Playtest the first forest-to-bridge run and the final Kyiv station wave with sta
 
 ## 20 · Helicopter extraction
 
-After the station defense, Olha waits at the bus stop while the crew clears the extraction lane. The rotorcraft starts with high strafing fire. It climbs for marked missile strikes, then lands damaged and alternates high and low bursts. Short teal-lit recovery windows let both standard weapons make progress. Sova can return a tracer to force an opening. Rys can use a second jump to stay at hull height. A charged tag-team move opens the hull at close range.
+After the station defense, Olha waits at the bus stop while the crew clears the extraction lane. The rotorcraft passes low with three high shots, climbs for two separately marked missile strikes, then lands damaged and fires four alternating shots. Each opening has a visible damage budget. The grounded phase gives the shortest opening. Sova can return a tracer to open the hull early. Rys can use a second jump to stay at vent height. A charged tag-team hit can open the hull at close range.
+
+On defeat, the rotorcraft loses power, skids west and comes to rest before the lane opens. The epilogue holds on the smoky stop as Olha and the crew board the bus and she calls in from aboard.
 
 The signal box remains the retry point. Playtest both checkpoint routes on standard equipment and compare the available damage windows, the clarity of the high and low cues, and the health remaining at the bus.
 

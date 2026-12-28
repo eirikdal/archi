@@ -494,6 +494,9 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 	var start_health := hero.health.current
 	var phases := {}
 	var saw_missile := false
+	var saw_second_missile := false
+	var saw_crash := false
+	var exposure_capped := false
 	var saw_low := false
 	var reflected := false
 	var health_after_armor := aircraft.hull
@@ -509,9 +512,15 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 		if route.helicopter_defeated or hero.health.current <= 0:
 			break
 		phases[aircraft.phase] = true
+		if aircraft.state == DawnRescue.Helicopter.State.CRASH:
+			saw_crash = true
+			_check(not route._extraction_gate.disabled and not route._olha.visible,
+				"The crash holds the gate closed and Olha in cover")
+			await _frames(ceili(aircraft.CRASH_DURATION * 60))
+			break
+		exposure_capped = exposure_capped or (aircraft.state == DawnRescue.Helicopter.State.RECOVER and aircraft.impact_armored())
 		if hero.position.x < -7333:
 			Input.action_release("move_left")
-		Input.action_release("crouch")
 		Input.action_release("signature")
 		var released_jump := hero.velocity.y >= 0 and Input.is_action_pressed("jump")
 		if released_jump:
@@ -529,11 +538,16 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 			low_due = low_due or (gap > 0 and gap < 50 and is_equal_approx(child.position.y, aircraft.LOW_Y))
 			high_due = high_due or (gap > 0 and gap < 75 and is_equal_approx(child.position.y, aircraft.HIGH_Y))
 		var missile_due := aircraft.phase == 2 and aircraft.state == DawnRescue.Helicopter.State.AIM
-		saw_missile = saw_missile or missile_due
-		if not rooftop and aircraft.phase == 1 and high_due and hero.signature_ready():
+		saw_missile = saw_missile or (missile_due and aircraft._missiles_left == 2)
+		saw_second_missile = saw_second_missile or (missile_due and aircraft._missiles_left == 1)
+		var reflect_now := not rooftop and aircraft.phase == 1 and high_due and hero.signature_ready()
+		if reflect_now:
 			Input.action_press("signature")
-		elif high_due and not low_due:
+		var duck := high_due and not low_due and not reflect_now
+		if duck and not Input.is_action_pressed("crouch"):
 			Input.action_press("crouch")
+		elif not duck and Input.is_action_pressed("crouch"):
+			Input.action_release("crouch")
 		if not released_jump and hero.is_on_floor() and (low_due or (missile_due and aircraft.remaining < 0.16)
 				or (aircraft.phase == 2 and aircraft.state == DawnRescue.Helicopter.State.RECOVER)):
 			Input.action_press("jump")
@@ -545,8 +559,10 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 		"Victory opens the extraction lane and clears remaining aircraft fire")
 	_check(route.helicopter_defeated and aircraft.hull == 0 and phases.size() == 3,
 		"Standard controls defeat all three helicopter phases")
-	_check(saw_missile and saw_low and (rooftop or reflected),
-		"Extraction plays the missile and low burst, and Sova can reflect the strafe")
+	_check(saw_missile and saw_second_missile and saw_low and (rooftop or reflected),
+		"Extraction plays both marked missiles and the low burst, and Sova can reflect the strafe")
+	_check(saw_crash and aircraft.state == DawnRescue.Helicopter.State.WRECK and exposure_capped,
+		"Full bursts exhaust an opening and the downed aircraft settles as a wreck")
 	_check(hero.health.current > 0, "Extraction leaves the crew alive on the %s route" % ("rooftop" if rooftop else "street"))
 	print("EXTRACTION rooftop=%s | phase %d | hull %d | HP %d -> %d" %
 		[rooftop, aircraft.phase, aircraft.hull, start_health, hero.health.current])

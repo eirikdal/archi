@@ -149,9 +149,13 @@ Kyiv marksmen hold their aim before firing one fast shot. Watch for the long das
 
 ### Clear the extraction
 
-The rotorcraft blocks Olha’s bus stop. Crouch under the high strafing fire or catch a shot with Mirror Wing to expose the hull. The airborne missile phase marks the impact zone before striking. Move clear or jump over the blast, then fire into the lit hull while airborne. When the damaged aircraft lands, crouch under high bursts and jump over the low shots. Teal panels show when ordinary fire can damage it. A charged tag-team hit can force an opening at close range.
+The rotorcraft blocks Olha’s bus stop. Its teal vents show when the hull is vulnerable. The small bar under the vents shows how much damage the current opening can take.
 
-Walk to Olha after the rotorcraft is down. A defeat still offers a retry from the signal box if you reached it.
+- **Strafing run.** Duck the high burst, then fire as the rotorcraft dips. Reflecting a shot opens the hull early.
+- **Missile pair.** Clear each marked impact zone. The second blast exposes the airborne vents. Jump and fire while the light is teal.
+- **Grounded.** Alternate crouching and jumping through four shots, then use the short opening. A charged tag-team hit can force the hull open at close range.
+
+The lane opens after the wreck slides to a stop. Walk up to Olha to board the bus. A defeat still offers a retry from the signal box if you reached it.
 
 The current campaign ends in the garage after the rescue. Choose **Retry Mission** to try the other route, **Replay • KYIV** on the title to hear the call again, or **Start** to replay the first mission.
 

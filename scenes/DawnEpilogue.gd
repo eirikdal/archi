@@ -3,6 +3,7 @@ extends "res://scenes/BridgeEpilogue.gd"
 const Rescue := preload("res://scenes/DawnRescue.gd")
 
 
+var wreck_x := 0.0
 var _olha: Sprite2D
 
 
@@ -17,10 +18,11 @@ func begin(player: PlayerBase, camera: Camera2D, stop_x: float, shortcut: bool) 
 	_sova.flip_h = true
 	_rys.flip_h = true
 	dialogue = [
-		["PETRO", "NICE SHORTCUT. WHO OPENED THE GATE?" if shortcut else "STREET IS CLEAR. ONE PASSENGER?", 0.6],
-		["OLHA", "LYNX. CAME THROUGH THE ROOF." if shortcut else "TWO. RADIO GETS WINDOW SEAT.", 3.2],
-		["PETRO", "ANY MORE CALLS?", 5.9],
-		["OLHA", "GIVE ME A MINUTE. I'M ON THE BUS.", 7.9],
+		["PETRO", "THAT SHORTCUT STILL OPEN?" if shortcut else "YOU CLEAR THE STREET?", 0.60],
+		["RYS", "ROOF'S CLEAR. SKY TOO." if shortcut else "STREET'S CLEAR. SKY TOO.", 2.35],
+		["OLHA", "KEEP A SEAT FOR THE RADIO.", 4.25],
+		["PETRO", "WINDOW SEAT. IT CAN MAKE THE NEXT CALL.", 6.70],
+		["OLHA", "KYIV, THIS IS OLHA. WE'RE MOVING.", 8.25],
 	]
 
 
@@ -46,6 +48,11 @@ func _bus_x() -> float:
 func _draw() -> void:
 	if not active:
 		return
+	var source := wreck_x - global_position.x
+	for i in 5:
+		var rise := fmod(elapsed * 0.48 + float(i) / 5.0, 1.0)
+		var tint := Color(0.24, 0.24, 0.29, (1.0 - rise) * 0.18)
+		draw_circle(Vector2(source - 18.0 - rise * 18.0, -28.0 - rise * 36.0), 2.0 + rise * 7.0, tint)
 	_draw_coach(_bus_x())
 	_draw_dialogue()
 

@@ -282,7 +282,10 @@ func get_retry_state() -> Dictionary:
 
 func objective() -> String:
 	if is_instance_valid(helicopter) and not helicopter_defeated:
-		return "EXTRACTION   •   ROTORCRAFT   %d / 3" % helicopter.phase
+		if helicopter.state == Helicopter.State.CRASH:
+			return "EXTRACTION   •   ROTORCRAFT DOWN"
+		var phase_name := ["", "STRAFING RUN", "MISSILE PAIR", "GROUNDED"][helicopter.phase] as String
+		return "EXTRACTION   •   %s   %d / 3" % [phase_name, helicopter.phase]
 	if defense_wave > 0 and not defense_complete:
 		var direction := ""
 		for unit in _wave_units:
@@ -346,6 +349,7 @@ func _start_extraction_fight() -> void:
 	helicopter = Helicopter.new()
 	helicopter.player = player
 	helicopter.position = Vector2(HELICOPTER_X, -98)
+	helicopter.crashing.connect(_clear_aircraft_fire)
 	helicopter.defeated.connect(_open_extraction)
 	add_child(helicopter)
 
@@ -354,12 +358,15 @@ func _open_extraction() -> void:
 	_olha.show()
 	_extraction_gate.set_deferred("disabled", true)
 	_extraction_rear.set_deferred("disabled", true)
+	player.play_pickup(true)
+	queue_redraw()
+
+func _clear_aircraft_fire() -> void:
+	player.clear_tag()
 	for child in get_children():
 		if child is ShotScript and child.shooter == helicopter:
 			child.set_physics_process(false)
 			child.queue_free()
-	player.play_pickup(true)
-	queue_redraw()
 
 func _update_defense(delta: float) -> void:
 	if defense_wave == 0:

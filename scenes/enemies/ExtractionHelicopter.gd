@@ -1,8 +1,9 @@
 extends StaticBody2D
 
+signal crashing
 signal defeated
 
-enum State { ARRIVAL, AIM, BURST, RECOVER, WRECK }
+enum State { ARRIVAL, AIM, BURST, MISSILE_GAP, RECOVER, CRASH, WRECK }
 
 const ART := preload("res://art/night/extraction_helicopter.png")
 const Shot := preload("res://scenes/enemies/ForestShot.gd")
@@ -10,6 +11,10 @@ const LOCK := preload("res://art/effects/ng_enemy_lock.wav")
 const IMPACT := preload("res://art/effects/ng_tank_hit.wav")
 const MAX_HULL := 100
 const PHASE_FLOORS := [0, 68, 34, 0]
+const EXPOSURE_BUDGET := [0, 16, 15, 14]
+const EXPOSURE_TIME := [0.0, 1.32, 1.48, 1.15]
+const CRASH_DURATION := 1.40
+const CRASH_IMPACT := 0.58
 const HIGH_Y := 19.0
 const LOW_Y := 32.0
 const BLAST_RADIUS := 34.0
@@ -26,6 +31,11 @@ var remaining := 1.05
 var strike_x := 0.0
 
 var _lane := HIGH_Y
+var _missiles_left := 0
+var _exposure_left := 0
+var _crash_start := Vector2.ZERO
+var _crash_angle := 0.0
+var _crash_landed := false
 var _shots_left := 0
 var _burst_feedback := {}
 var _home_x := 0.0
@@ -69,7 +79,12 @@ func _physics_process(delta: float) -> void:
 		State.AIM:
 			if remaining <= 0:
 				if phase == 2:
-					_open_hull()
+					_missiles_left -= 1
+					if _missiles_left > 0:
+						state = State.MISSILE_GAP
+						remaining = 0.31
+					else:
+						_open_hull()
 					_resolve_missile()
 				else:
 					state = State.BURST
@@ -82,14 +97,15 @@ func _physics_process(delta: float) -> void:
 					_open_hull()
 				else:
 					_fire()
+		State.MISSILE_GAP:
+			if remaining <= 0:
+				_mark_missile(0.68)
 		State.RECOVER:
 			_home_in(delta, [-34.0, 2.0, -33.0, 17.0][phase], 150.0)
 			if remaining <= 0:
 				_aim()
-		State.WRECK:
-			_home_in(delta, 20.0, 92.0)
-			if position.y >= 20.0:
-				set_physics_process(false)
+		State.CRASH:
+			_update_crash()
 	queue_redraw()
 
 func _home_in(delta: float, height: float, speed: float) -> void:
@@ -98,12 +114,24 @@ func _home_in(delta: float, height: float, speed: float) -> void:
 func _aim() -> void:
 	state = State.AIM
 	remaining = 0.86 if phase < 3 else 0.68
-	strike_x = player.global_position.x
 	_lane = HIGH_Y
-	_shots_left = 2 if phase == 1 else 3
+	_shots_left = 3 if phase == 1 else 4
+	_burst_feedback = {}
+	if phase == 2:
+		_missiles_left = 2
+		_mark_missile(0.88)
+	else:
+		_sound.stream = LOCK
+		_sound.pitch_scale = 1.1
+		_sound.play()
+
+func _mark_missile(warning_time: float) -> void:
+	state = State.AIM
+	remaining = warning_time
+	strike_x = player.global_position.x
 	_burst_feedback = {}
 	_sound.stream = LOCK
-	_sound.pitch_scale = 0.77 if phase == 2 else 1.1
+	_sound.pitch_scale = 0.77 if _missiles_left == 2 else 1.05
 	_sound.play()
 
 func _fire() -> void:
@@ -113,14 +141,14 @@ func _fire() -> void:
 	shot.position = Vector2(position.x + 30.0, _lane)
 	shot.direction = Vector2.RIGHT
 	shot.speed = 360.0
-	shot.damage = 10
+	shot.damage = 13 if phase == 3 else 10
 	shot.attack_feedback = _burst_feedback
 	shot.lane_color = AMBER if _lane == HIGH_Y else RED
 	get_parent().add_child(shot)
 	_fired_lane = _lane
 	_muzzle_flash = 0.09
 	_shots_left -= 1
-	remaining = 0.30 if phase == 1 else 0.48
+	remaining = 0.30 if phase == 1 else 0.43
 	if phase == 3:
 		_lane = LOW_Y if _lane == HIGH_Y else HIGH_Y
 
@@ -134,36 +162,41 @@ func _resolve_missile() -> void:
 		return
 	if player.global_position.y < 11.0 or player.is_evading():
 		player.forest_dodge(_burst_feedback)
-	elif player.health.apply_damage(16):
+	elif player.health.apply_damage(20):
 		player.health.set_invulnerable(0.20)
 
 func _open_hull() -> void:
 	state = State.RECOVER
-	remaining = [0.0, 1.82, 1.70, 1.48][phase]
+	remaining = EXPOSURE_TIME[phase]
+	_exposure_left = EXPOSURE_BUDGET[phase]
 	_sound.stream = LOCK
 	_sound.pitch_scale = 1.65
 	_sound.play()
 
 func impact_armored() -> bool:
-	return state != State.RECOVER
+	return state != State.RECOVER or _exposure_left <= 0
 
 func apply_damage(amount: int) -> bool:
-	if amount <= 0 or state != State.RECOVER or not is_physics_processing():
+	if amount <= 0 or impact_armored() or not is_physics_processing():
 		return false
 	_damage_hull(clampi(amount, 3, 7))
 	return true
 
 func reflected_hit(_amount: int) -> bool:
-	if state == State.WRECK or not is_physics_processing():
-		return false
-	_open_hull()
-	_damage_hull(9)
-	return true
+	return _force_opening(9)
 
 func lynx_strike() -> bool:
 	if impact_armored() or not is_physics_processing():
 		return false
 	_damage_hull(11)
+	return true
+
+func _force_opening(amount: int) -> bool:
+	if hull == 0 or not is_physics_processing() or (state == State.RECOVER and _exposure_left <= 0):
+		return false
+	if state != State.RECOVER:
+		_open_hull()
+	_damage_hull(amount)
 	return true
 
 func lynx_target_center() -> Vector2:
@@ -172,27 +205,50 @@ func lynx_target_center() -> Vector2:
 func lynx_target_radius() -> float:
 	return 34.0
 
+func can_receive_charged_tag() -> bool:
+	return hull > 0 and is_physics_processing() and (state != State.RECOVER or _exposure_left > 0)
+
 func charged_tag() -> bool:
-	if not is_physics_processing() or state == State.WRECK:
-		return false
-	_open_hull()
-	_damage_hull(12)
-	return true
+	return _force_opening(12)
 
 func _damage_hull(amount: int) -> void:
-	hull = maxi(PHASE_FLOORS[phase], hull - amount)
+	var damage := mini(amount, _exposure_left)
+	_exposure_left -= damage
+	hull = maxi(PHASE_FLOORS[phase], hull - damage)
 	_flash = 0.12
 	if hull == 0:
-		state = State.WRECK
+		state = State.CRASH
+		remaining = CRASH_DURATION
+		_crash_start = position
+		_muzzle_flash = 0.0
+		_blast = 0.0
 		remove_from_group("lynx_target")
 		set_deferred("collision_layer", 0)
-		_sound.stream = IMPACT
-		_sound.play()
-		defeated.emit()
+		_sound.stop()
+		crashing.emit()
 	elif hull == PHASE_FLOORS[phase]:
 		phase += 1
 		state = State.ARRIVAL
 		remaining = 1.0
+	elif _exposure_left <= 0:
+		remaining = minf(remaining, 0.34)
+
+func _update_crash() -> void:
+	var elapsed := CRASH_DURATION - remaining
+	var fall := clampf(elapsed / CRASH_IMPACT, 0.0, 1.0)
+	position = _crash_start.lerp(Vector2(_home_x - 65.0, 4.0), fall)
+	position.y -= sin(fall * PI) * 20.0
+	_crash_angle = -0.32 * sin(fall * PI * 0.68)
+	if fall >= 1.0 and not _crash_landed:
+		_crash_landed = true
+		_sound.stream = IMPACT
+		_sound.pitch_scale = 0.66
+		_sound.play()
+		player.Feedback.burst(self, global_position + Vector2(8, 13), Vector2.LEFT, "death")
+	if remaining <= 0.0:
+		state = State.WRECK
+		set_physics_process(false)
+		defeated.emit()
 
 func stop() -> void:
 	set_physics_process(false)
@@ -204,22 +260,33 @@ func stop() -> void:
 func _draw() -> void:
 	var wreck := state == State.WRECK
 	var tint := Color("#777d78") if wreck else Color.WHITE
-	var light := TEAL if state == State.RECOVER else AMBER
+	var light := AMBER if impact_armored() else TEAL
 	if _flash > 0:
 		tint = Color(1.35, 1.24, 1.05)
+	draw_set_transform(Vector2.ZERO, _crash_angle)
 	var size := ART.get_size() * 0.25
 	draw_texture_rect(ART, Rect2(Vector2(-76, 20.0 - size.y), size), false, tint)
 	var mast_y := 21.0 - size.y
-	var rotor_span := 13.0 if wreck else 28.0 + absf(sin(_rotor)) * 31.0
+	var rotor_span := 13.0 if _crash_landed else 28.0 + absf(sin(_rotor)) * 31.0
 	draw_line(Vector2(-13 - rotor_span, mast_y), Vector2(-13 + rotor_span, mast_y), INK, 3)
 	draw_line(Vector2(-13 - rotor_span, mast_y - 1), Vector2(-13 + rotor_span, mast_y - 1), Color("#a2a99b"), 1)
 	if phase == 3:
 		for i in 3:
 			var drift := fmod(_rotor * 0.7 + i * 5.0, 15.0)
 			draw_circle(Vector2(-24 - drift, -15 - drift), 2.0 + drift * 0.15, Color(INK, 0.45 * (1.0 - drift / 15.0)))
-	if wreck:
+	draw_set_transform(Vector2.ZERO)
+	if state == State.CRASH and _crash_landed:
+		var impact_age := CRASH_DURATION - remaining - CRASH_IMPACT
+		for i in 6:
+			var offset := Vector2((i - 2.5) * impact_age * 72, -impact_age * (17 + i * 4))
+			var dust := Color("#a8917755").lerp(Color("#675b4b00"), clampf(impact_age, 0.0, 1.0))
+			draw_circle(Vector2(8, 14) + offset, 3 + impact_age * 7, dust)
+	if wreck or state == State.CRASH:
 		return
 	draw_rect(Rect2(-11, -5, 15, 3), light)
+	if not impact_armored():
+		draw_rect(Rect2(-12, 0, 17, 2), INK)
+		draw_rect(Rect2(-12, 0, 17.0 * _exposure_left / EXPOSURE_BUDGET[phase], 2), TEAL)
 	if not is_physics_processing():
 		return
 	if state == State.AIM and phase == 2:
@@ -227,6 +294,8 @@ func _draw() -> void:
 		var ground := 35.0 - global_position.y
 		draw_line(Vector2(x - BLAST_RADIUS, ground), Vector2(x + BLAST_RADIUS, ground), RED, 3)
 		draw_line(Vector2(x, ground - 6), Vector2(x, ground), AMBER, 2)
+		for i in _missiles_left:
+			draw_rect(Rect2(x - 4 + i * 7, ground + 4, 5, 2), AMBER)
 		if remaining < 0.37:
 			var fall := clampf(remaining / 0.37, 0.0, 1.0)
 			var tip := Vector2(x, ground - fall * 122)

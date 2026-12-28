@@ -368,7 +368,9 @@ func _on_rescued() -> void:
 	if _round_state != RoundState.ACTIVE:
 		return
 	_stop_combat(true)
-	_epilogue = DawnEpilogue.new()
+	var pickup := DawnEpilogue.new()
+	pickup.wreck_x = rescue.helicopter.global_position.x
+	_epilogue = pickup
 	_begin_epilogue(DawnRescue.STOP_X, rescue.shortcut)
 
 
@@ -478,7 +480,8 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 				break
 	var tank_target := duel_started and is_instance_valid(tank) and tank.health.damage_enabled
 	var aircraft: DawnRescue.Helicopter = rescue.helicopter if rescue and not rescue.helicopter_defeated else null
-	var aircraft_in_reach := aircraft and origin.distance_to(aircraft.global_position) <= 205.0
+	var aircraft_in_reach := aircraft and aircraft.can_receive_charged_tag() \
+		and origin.distance_to(aircraft.global_position) <= 205.0
 	var tank_in_reach := tank_target and origin.distance_to(tank.global_position) <= 225.0
 	var charged := can_spend and (is_instance_valid(team_target) or tank_in_reach or aircraft_in_reach)
 	if charged:
