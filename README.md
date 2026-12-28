@@ -54,6 +54,8 @@ The original Oak Forest theme plays in the menu. Pine Watch runs for 96 seconds 
 
 ### Read the ambush
 
+Rifle and Spread hits deal reduced damage to infantry beyond 145 pixels of bullet travel. Close the distance for full damage. Holding fire gives you a 1.10-second burst followed by a 0.38-second pause. The small bar over your hero fills during the pause.
+
 Orange dashes show where the next attack will travel. A shot stays dangerous after its shooter goes down.
 
 | Look for | Attack | Response |
@@ -62,6 +64,8 @@ Orange dashes show where the next attack will travel. A shot stays dangerous aft
 | Red beret | A straight rush for 19 HP | Jump over the charge or slide past and turn to fire. |
 | Antenna pack | Up to two drones, each firing for 12 HP | Drop the operator to stop replacements. Shoot the drones when they dip to rifle height. |
 | Gold visor and ammunition belt | Five shots, 14 HP per hit | Front armor blocks fire and ice. Dodge the burst, then fire when the ring turns teal, or attack from behind. |
+| Long rifle and scope | One fast shot, 18 HP | Watch the scope catch the light as the shot approaches. Move or use Sova’s Mirror Wing. |
+| Tall shield | Two shots behind frontal armor | Flank the carrier or use Rys’s Crossfire to lower the shield. |
 
 Close contact can cost 10 HP. Watch for a second enemy behind the first gunner just past the log near 30%. Rys's second jump can keep you above a whole burst.
 
@@ -106,6 +110,8 @@ Face left on the painted marks and reflect a test pulse with Sova. A missed puls
 </details>
 
 ### Trigger Crossfire
+
+A regular switch leaves a brief partner silhouette. Crossfire keeps both partners visible longer, with gold arcs for Sova or ice blue for Rys. You can move immediately.
 
 Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press **1** to bring in Sova for a piercing shot or **2** to bring in Rys to freeze nearby enemies and clear tracers. Taking damage closes the window. When heavy gunners split their fire across two heights, try sliding into a swap.
 
@@ -170,7 +176,7 @@ On Linux, run the checks from the repository root. The first run imports the pro
 ./tools/check.sh --audit
 ```
 
-Set `GODOT_BIN` to choose a Godot executable, and add `--import` after changing imported assets. Test saves and settings are isolated under `.godot/check-user`.
+The script looks for `GODOT_BIN`, the workspace Godot 4.8 installation, then `godot` on PATH. Add `--import` after changing imported assets. Test saves and settings are isolated under `.godot/check-user`.
 
 On Windows, use PowerShell 7 from the repository root.
 
