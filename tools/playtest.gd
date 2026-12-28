@@ -521,8 +521,11 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 	var phases := {}
 	var saw_missile := false
 	var saw_second_missile := false
+	var saw_missile_warning_close := false
 	var saw_crash := false
 	var exposure_capped := false
+	var saw_open_vent := false
+	var saw_closed_vent := false
 	var saw_low := false
 	var reflected := false
 	var health_after_armor := aircraft.hull
@@ -545,6 +548,8 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 			await _frames(ceili(aircraft.CRASH_DURATION * 60))
 			break
 		exposure_capped = exposure_capped or (aircraft.state == DawnRescue.Helicopter.State.RECOVER and aircraft.impact_armored())
+		saw_open_vent = saw_open_vent or (aircraft.state == DawnRescue.Helicopter.State.RECOVER and not aircraft.impact_armored() and aircraft._vent_open > 0.0)
+		saw_closed_vent = saw_closed_vent or (saw_open_vent and aircraft.impact_armored() and aircraft._vent_open < 0.05)
 		if hero.position.x < -7333:
 			Input.action_release("move_left")
 		Input.action_release("signature")
@@ -566,6 +571,7 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 		var missile_due := aircraft.phase == 2 and aircraft.state == DawnRescue.Helicopter.State.AIM
 		saw_missile = saw_missile or (missile_due and aircraft._missiles_left == 2)
 		saw_second_missile = saw_second_missile or (missile_due and aircraft._missiles_left == 1)
+		saw_missile_warning_close = saw_missile_warning_close or (missile_due and aircraft.remaining < 0.2 and aircraft._missile_warning_progress() > 0.7)
 		var reflect_now := not rooftop and aircraft.phase == 1 and high_due and hero.signature_ready()
 		if reflect_now:
 			Input.action_press("signature")
@@ -587,6 +593,8 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 		"Standard controls defeat all three helicopter phases")
 	_check(saw_missile and saw_second_missile and saw_low and (rooftop or reflected),
 		"Extraction plays both marked missiles and the low burst, and Sova can reflect the strafe")
+	_check(saw_missile_warning_close, "Missile warning brackets converge before impact")
+	_check(saw_open_vent and saw_closed_vent, "Aircraft shutters open during a damage window and close again")
 	_check(saw_crash and aircraft.state == DawnRescue.Helicopter.State.WRECK and exposure_capped,
 		"Full bursts exhaust an opening and the downed aircraft settles as a wreck")
 	_check(hero.health.current > 0, "Extraction leaves the crew alive on the %s route" % ("rooftop" if rooftop else "street"))
@@ -1264,18 +1272,38 @@ func _audit_heroes() -> void:
 	Input.action_release("shoot")
 	await _frames(2)
 	var rys_volleys: int = volleys[0]
+	# Let the shared pause finish before comparing a fresh Sova burst.
+	await _frames(25)
 	await _send_key(KEY_1)
 	volleys[0] = 0
 	Input.action_press("shoot")
 	await _frames(69)
 	var burst_count: int = volleys[0]
+	var sova_volleys: int = burst_count
 	await _frames(8)
 	_check(weapon.burst_pause_remaining() > 0.0 and volleys[0] == burst_count,
 		"Held fire pauses between bursts with a visible recharge cue")
 	Input.action_release("shoot")
-	await _frames(2)
-	_check(rys_volleys >= 4 and volleys[0] > rys_volleys and weapon.fire_rate == 7.0,
-		"Actual held fire delivers fewer volleys as Rys (%d) than as Sova (%d)" % [rys_volleys, volleys[0]])
+	await _frames(1)
+	Input.action_press("shoot")
+	await _send_key(KEY_2)
+	await _frames(3)
+	_check(weapon.burst_pause_remaining() > 0.0 and volleys[0] == burst_count,
+		"Releasing fire and switching heroes cannot skip the burst pause")
+	await _frames(25)
+	_check(volleys[0] > burst_count, "Holding fire resumes once the burst pause expires")
+	Input.action_release("shoot")
+	await _frames(25)
+	await _send_key(KEY_1)
+	_check(rys_volleys >= 4 and sova_volleys > rys_volleys and weapon.fire_rate == 7.0,
+		"Actual held fire delivers fewer volleys as Rys (%d) than as Sova (%d)" % [rys_volleys, sova_volleys])
+	Input.action_press("shoot")
+	await _frames(30)
+	Input.action_release("shoot")
+	await _frames(1)
+	_check(weapon._burst_phase > 0.3, "A brief release preserves accumulated burst heat")
+	await _frames(25)
+	_check(is_zero_approx(weapon._burst_phase), "Releasing fire long enough restores a full burst")
 	await _send_key(KEY_SHIFT)
 	await _frames(2)
 	await _send_key(KEY_2)
@@ -1565,6 +1593,20 @@ func _audit_crossfire() -> void:
 	await _send_key(KEY_2)
 	_check(p.teamwork == PlayerBase.TEAMWORK_MAX and p.tag_time == 0.0,
 		"An opening without any target keeps the full meter")
+	game._begin_duel()
+	p.position.x = game.tank.position.x - 450.0
+	var boss_health: int = game.tank.health.current
+	var saved_teamwork: int = p.teamwork
+	p.tag_time = 1.0
+	p.switch_hero("Sova")
+	_check(game.tank.health.current == boss_health and game.tank._state != "counter" and p.teamwork == saved_teamwork,
+		"Crossfire cannot hit, interrupt, or reward teamwork for an out-of-range tank")
+	p.position.x = game.tank.position.x - 150.0
+	p.tag_time = 1.0
+	p.tag_move = PlayerBase.TagMove.DEATH_FROM_ABOVE
+	p.switch_hero("Rys")
+	_check(game.tank.health.current < boss_health and game.tank._state == "counter" and p.teamwork == 0,
+		"Charged Crossfire still spends the meter and opens the tank within reach")
 
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
@@ -2028,6 +2070,9 @@ func _audit_fight() -> void:
 			break
 	_check(tank._state == "counter" and slide_hp.current == prior_hp
 		and player.position.x < tank.position.x, "Timed Shift dodges the right-side lane")
+	await _frames(4)
+	_check(tank._vent_open > 0.0 and tank._vent_layer.z_index > tank.sprite.z_index,
+		"Tank engine vents open visibly above the hull during a counter")
 	var counter_hp := tank.health.current
 	tank.apply_damage(1)
 	_check(tank.health.current == counter_hp - tank.opening_damage and not tank._first_counter_hit,
@@ -2035,6 +2080,10 @@ func _audit_fight() -> void:
 	tank.apply_damage(1)
 	_check(tank.health.current == counter_hp - tank.opening_damage - tank.counter_damage,
 		"Follow-up counter volleys use normal counter damage")
+	tank.apply_damage(1)
+	await _frames(10)
+	_check(tank.impact_armored() and tank._vent_open < 0.05,
+		"Tank engine vents close once the counter budget is spent")
 	_check(tank._shot_origin == locked_origin and tank._shot_dir == locked_dir,
 		"Crossing the tank leaves the committed ray unchanged")
 	await _send_key(KEY_ESCAPE)

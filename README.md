@@ -6,7 +6,7 @@ A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead,
 
 ## Try it
 
-Open `project.godot` in **Godot 4.7 stable**, press **F5** and select **Start**. Stay by the radio for the opening exchange, or run ahead or switch to Rys to cut it short. Retry Mission skips the call.
+Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Stay by the radio for the opening exchange, or run ahead or switch to Rys to cut it short. Retry Mission skips the call.
 
 Open **Options** for controls. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Kyiv offers retries at the rail signal and at extraction once you reach them.
 
@@ -54,7 +54,7 @@ The original Oak Forest theme plays in the menu. Pine Watch runs for 96 seconds 
 
 ### Read the ambush
 
-Rifle and Spread hits deal reduced damage to infantry beyond 145 pixels of bullet travel. Close the distance for full damage. Holding fire gives you a 1.10-second burst followed by a 0.38-second pause. The small bar over your hero fills during the pause.
+Rifle and Spread hits deal reduced damage to infantry beyond 145 pixels of bullet travel. Close the distance for full damage. Holding fire gives you a 1.10-second burst followed by a 0.38-second pause. Releasing the trigger lets the rifle cool, and an exhausted burst must finish its pause. The small bar over your hero fills during the pause.
 
 Orange dashes show where the next attack will travel. A shot stays dangerous after its shooter goes down.
 
@@ -133,7 +133,7 @@ During the high sweep, crouch to keep firing or stay grounded and release fire. 
 
 The dashed line shows where the tank will fire. When it brightens and the pitch rises, press **Space** to jump or **Shift** to slide. The cue follows the shell's expected arrival, so use the same cue up close and at a distance. If you slide through the tank, release the movement keys to turn back toward it automatically. You can press jump or slide up to 0.12 seconds before landing.
 
-A teal ring and chime mark a clean dodge. The hull turns gold and two brackets open above it. The shrinking gold bar shows how much time you have to fire. The first volley deals 10 damage and the rest deal 7 for the remainder of the 1.55-second opening. Armor reduces each volley to 1 damage outside that window. The tank resists freezing. A hit from a shell costs Sova 25 HP and causes a red flash.
+A teal ring and chime mark a clean dodge. The hull turns gold, its engine vent opens and two brackets open above it. The shrinking gold bar shows how much time you have to fire. The first volley deals 10 damage and the rest deal 7 for the remainder of the 1.55-second opening. Armor reduces each volley to 1 damage outside that window. The tank resists freezing. A hit from a shell costs Sova 25 HP and causes a red flash.
 
 ### See the last bus home
 
@@ -155,10 +155,10 @@ Kyiv marksmen hold their aim before firing one fast shot. Watch for the long das
 
 ### Clear the extraction
 
-The rotorcraft blocks Olha’s bus stop. Its teal vents show when the hull is vulnerable. The small bar under the vents shows how much damage the current opening can take.
+The rotorcraft blocks Olha’s bus stop. Its engine shutters pull apart around a teal glow when the hull is vulnerable. The small bar under the vents shows how much damage the current opening can take.
 
 - **Strafing run.** Duck the high burst, then fire as the rotorcraft dips. Reflecting a shot opens the hull early.
-- **Missile pair.** Clear each marked impact zone. The second blast exposes the airborne vents. Jump and fire while the light is teal.
+- **Missile pair.** Clear each marked impact zone before its brackets converge. The second blast exposes the airborne vents. Jump and fire while the light is teal.
 - **Grounded.** Alternate crouching and jumping through four shots, then use the short opening. A charged tag-team hit can force the hull open at close range.
 
 The lane opens after the wreck slides to a stop. Walk up to Olha to board the bus. Once the rotorcraft arrives, **Retry Extraction** starts the fight from phase one with full health and your earned field weapon. Olha’s station defense stays cleared.
@@ -188,6 +188,6 @@ pwsh -File tools/check-web-host.ps1
 
 The short check drives the menu, movement, combat, health display and return to menu. The audit plays the ground route through victory and retry. Separate trials start near each lookout and use movement, jump and fire inputs to reach both shields. The audit also checks both heroes' sprites, switching, jump recharge, firing rates, fusion, shield absorption, bridge rematches, repeated retries and interrupted slow motion. Both commands fail on Godot errors or incomplete runs. See `.godot/check-playtest.log`.
 
-The script looks for `GODOT_BIN`, `godot` on PATH or the Godot 4.7 console executable on the Windows desktop. Pass `-Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'` to override. Add `-Import` after changing imported assets. Use a windowed playtest for visuals, audio, keyboard focus and game feel.
+The script looks for `GODOT_BIN`, `godot` on PATH or the Godot 4.8 console executable on the Windows desktop. Pass `-Godot 'C:\path\to\Godot_v4.8-stable_win64_console.exe'` to override. Add `-Import` after changing imported assets. Use a windowed playtest for visuals, audio, keyboard focus and game feel.
 
 The Web host check uses Microsoft Edge and a simulated Godot loader to verify canvas proportions at three browser sizes and focus after clicking or requesting fullscreen. A real Web export requires export templates that match the exact Godot release. During a browser playtest, use the page's Fullscreen button or press F while the game is focused.

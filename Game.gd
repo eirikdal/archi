@@ -496,7 +496,7 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 		else:
 			impact = tank.global_position
 		_animate_team_attack(move, impact)
-	elif cleared_shot or not targets.is_empty() or tank_target:
+	elif cleared_shot or not targets.is_empty() or tank_in_reach:
 		player.earn_teamwork(PlayerBase.TEAMWORK_CROSSFIRE)
 	var focused := move == PlayerBase.TagMove.ALLEY_OOP and is_instance_valid(team_target)
 	if focused:
@@ -515,7 +515,7 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 			enemy.apply_damage(18)
 	if move == PlayerBase.TagMove.DEATH_FROM_ABOVE and is_instance_valid(team_target):
 		team_target.reflected_hit(10)
-	if duel_started and is_instance_valid(tank):
+	if tank_in_reach:
 		_tag_line(origin, tank.global_position, color)
 		tank.relay_strike(4 if charged and not team_target else 0)
 	player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")

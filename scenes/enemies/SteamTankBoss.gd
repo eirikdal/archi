@@ -48,6 +48,8 @@ var _sweep_sound: AudioStreamPlayer
 var _player: PlayerBase
 var _visual_clock := 0.0
 var _recoil := 0.0
+var _vent_open := 0.0
+var _vent_layer: Node2D
 var _phase := 1
 var _pattern_index := 0
 var _attack := "cannon"
@@ -100,6 +102,10 @@ var _owns_timescale: bool = false
 
 func _ready() -> void:
 	add_to_group("lynx_target")
+	_vent_layer = Node2D.new()
+	_vent_layer.z_index = 1
+	_vent_layer.draw.connect(_draw_engine_vent)
+	add_child(_vent_layer)
 	_hit_stop_timer = Timer.new()
 	_hit_stop_timer.one_shot = true
 	_hit_stop_timer.ignore_time_scale = true
@@ -155,6 +161,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_visual_clock += delta
 	_recoil = maxf(0.0, _recoil - delta)
+	var vent_target := 1.0 if _state == "counter" and not impact_armored() else 0.0
+	_vent_open = move_toward(_vent_open, vent_target, delta * 8.0)
 	_remaining -= delta
 	_armor_notice = maxf(0.0, _armor_notice - delta)
 	if _state == "idle" or _state == "counter":
@@ -185,6 +193,7 @@ func _physics_process(delta: float) -> void:
 	elif _state == "blast" and _remaining <= 0.0:
 		_resolve_attack(_attack_hit, not _attack_hit)
 	_update_visual()
+	_vent_layer.queue_redraw()
 	queue_redraw()
 
 func _check_urgent(origin: Vector2, delay: float, speed: float) -> void:
@@ -447,6 +456,21 @@ func _draw() -> void:
 		_draw_armor()
 
 
+# A physical opening on the hull follows the counter's remaining damage
+# budget. The gold brackets remain visible above it as a timing cue.
+func _draw_engine_vent() -> void:
+	if _state in ["dead", "stopped"] or not health.damage_enabled or _vent_open <= 0.0:
+		return
+	var unit := global_scale.abs().x
+	var vent := Vector2(0, -9) / unit
+	var glow := Color(1.0, 0.72, 0.30, 0.72 * _vent_open)
+	_vent_layer.draw_rect(Rect2(vent + Vector2(-10, -3) / unit, Vector2(20, 6) / unit), Color("#222b32"))
+	_vent_layer.draw_rect(Rect2(vent + Vector2(-7, -1) / unit, Vector2(14, 2) / unit), glow)
+	for side: float in [-1.0, 1.0]:
+		var x := side * (4.0 + 4.0 * _vent_open)
+		_vent_layer.draw_line(vent + Vector2(x, -5) / unit, vent + Vector2(x, 3) / unit, Color("#b9ad86"), 2.0 / unit)
+
+
 func _draw_armor() -> void:
 	var plate := PackedVector2Array([Vector2(-6,-49), Vector2(6,-49), Vector2(5,-41), Vector2(0,-37), Vector2(-5,-41), Vector2(-6,-49)])
 	draw_colored_polygon(plate, Color("#223049"))
@@ -623,6 +647,7 @@ func stop_combat() -> void:
 	if _state == "dead":
 		return
 	_state = "stopped"
+	_vent_layer.queue_redraw()
 	_cancel_attack()
 	_warning_sound.stop()
 	_sweep_sound.stop()
@@ -643,6 +668,7 @@ func _die() -> void:
 		return
 	# stop combat/ai
 	_state = "dead"
+	_vent_layer.queue_redraw()
 	_cancel_attack()
 	_warning_sound.stop()
 	_sweep_sound.stop()
