@@ -32,11 +32,19 @@ After the station defense, Olha waits at the bus stop while the crew clears the 
 
 On defeat, the rotorcraft loses power, skids west and comes to rest before the lane opens. The epilogue holds on the smoky stop as Olha and the crew board the bus and she calls in from aboard.
 
-The signal box remains the retry point. Playtest both checkpoint routes on standard equipment and compare the available damage windows, the clarity of the high and low cues, and the health remaining at the bus.
+The signal box is the retry point before extraction. Once the rotorcraft arrives, a defeat offers a fresh attempt from the bus stop.
 
-## Next milestones
+## 21 · Campaign pacing, audio and difficulty
 
-- **21–22 · Campaign review.** Review pacing, audio and difficulty, then garage progression against the [character guide](characters.md).
+Standard-garage-gear runs cover Lviv through the bridge and Kyiv through both checkpoint routes. The helicopter trials use the basic weapons. Lviv reached the bridge in about 59 simulated seconds. The full run took about 96 seconds including the pickup scene.
+
+Extraction now has its own retry. It preserves the checkpoint route and field weapon, starts the rotorcraft at full hull, and skips the station defense and westbound patrols. The grounded helicopter leaves more time to land after a low shot and gives both basic weapons a slightly longer opening.
+
+Combat music sits 3 dB lower. The new Warnings bus routes raised windup and lock cues through Effects. The two missile marks use the brighter lock sound at different pitches. In a captured overlap test with music and two weapons firing, the tuned mix peaked at −6.6 dBFS with no clipped samples. Check cue recognition and overall balance by ear during a full playthrough.
+
+## Next milestone
+
+- **22 · Garage progression.** Review equipment choices against the [character guide](characters.md).
 
 ## Earlier return-trip proposal
 

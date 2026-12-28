@@ -8,11 +8,12 @@ enum State { ARRIVAL, AIM, BURST, MISSILE_GAP, RECOVER, CRASH, WRECK }
 const ART := preload("res://art/night/extraction_helicopter.png")
 const Shot := preload("res://scenes/enemies/ForestShot.gd")
 const LOCK := preload("res://art/effects/ng_enemy_lock.wav")
+const MISSILE_MARK := preload("res://art/effects/ng_lock.wav")
 const IMPACT := preload("res://art/effects/ng_tank_hit.wav")
 const MAX_HULL := 100
 const PHASE_FLOORS := [0, 68, 34, 0]
 const EXPOSURE_BUDGET := [0, 16, 15, 14]
-const EXPOSURE_TIME := [0.0, 1.32, 1.48, 1.15]
+const EXPOSURE_TIME := [0.0, 1.32, 1.48, 1.28]
 const CRASH_DURATION := 1.40
 const CRASH_IMPACT := 0.58
 const HIGH_Y := 19.0
@@ -45,6 +46,7 @@ var _blast := 0.0
 var _muzzle_flash := 0.0
 var _fired_lane := HIGH_Y
 var _sound: AudioStreamPlayer2D
+var _cue: AudioStreamPlayer2D
 
 func _ready() -> void:
 	_home_x = position.x
@@ -63,6 +65,11 @@ func _ready() -> void:
 	_sound.bus = &"Effects"
 	_sound.volume_db = -5.0
 	add_child(_sound)
+	_cue = AudioStreamPlayer2D.new()
+	_cue.bus = &"Warnings"
+	_cue.volume_db = -2.0
+	_cue.max_distance = 425.0
+	add_child(_cue)
 
 func _physics_process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
@@ -121,18 +128,19 @@ func _aim() -> void:
 		_missiles_left = 2
 		_mark_missile(0.88)
 	else:
-		_sound.stream = LOCK
-		_sound.pitch_scale = 1.1
-		_sound.play()
+		_play_cue(LOCK, 1.1)
 
 func _mark_missile(warning_time: float) -> void:
 	state = State.AIM
 	remaining = warning_time
 	strike_x = player.global_position.x
 	_burst_feedback = {}
-	_sound.stream = LOCK
-	_sound.pitch_scale = 0.77 if _missiles_left == 2 else 1.05
-	_sound.play()
+	_play_cue(MISSILE_MARK, 0.85 if _missiles_left == 2 else 1.10)
+
+func _play_cue(stream: AudioStream, pitch: float) -> void:
+	_cue.stream = stream
+	_cue.pitch_scale = pitch
+	_cue.play()
 
 func _fire() -> void:
 	var shot := Shot.new()
@@ -149,7 +157,7 @@ func _fire() -> void:
 	_fired_lane = _lane
 	_muzzle_flash = 0.09
 	_shots_left -= 1
-	remaining = 0.30 if phase == 1 else 0.43
+	remaining = 0.30 if phase == 1 else (0.53 if _lane == LOW_Y else 0.45)
 	if phase == 3:
 		_lane = LOW_Y if _lane == HIGH_Y else HIGH_Y
 
@@ -170,9 +178,7 @@ func _open_hull() -> void:
 	state = State.RECOVER
 	remaining = EXPOSURE_TIME[phase]
 	_exposure_left = EXPOSURE_BUDGET[phase]
-	_sound.stream = LOCK
-	_sound.pitch_scale = 1.65
-	_sound.play()
+	_play_cue(LOCK, 1.65)
 
 func impact_armored() -> bool:
 	return state != State.RECOVER or _exposure_left <= 0
@@ -226,6 +232,7 @@ func _damage_hull(amount: int) -> void:
 		remove_from_group("lynx_target")
 		set_deferred("collision_layer", 0)
 		_sound.stop()
+		_cue.stop()
 		crashing.emit()
 	elif hull == PHASE_FLOORS[phase]:
 		phase += 1
@@ -254,6 +261,7 @@ func _update_crash() -> void:
 func stop() -> void:
 	set_physics_process(false)
 	_sound.stop()
+	_cue.stop()
 	if is_in_group("lynx_target"):
 		remove_from_group("lynx_target")
 	queue_redraw()

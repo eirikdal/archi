@@ -114,8 +114,11 @@ func _ready() -> void:
 	add_child(freeze_relay)
 	if freeze_relay.released and "Freeze" not in collected_modules:
 		_add_module("Freeze", FreezeRelay.CASE_X)
-	_spawn_patrol(STATION_APPROACH)
-	_spawn_patrol(EXTRACTION)
+	if defense_complete:
+		_olha.position = Vector2(STOP_X - 20, 35)
+	else:
+		_spawn_patrol(STATION_APPROACH)
+		_spawn_patrol(EXTRACTION)
 
 
 func _restore_route() -> void:
@@ -125,6 +128,10 @@ func _restore_route() -> void:
 		guards = 0
 		_gate.disabled = true
 		_lift = 1.0
+		if retry_state.get("extraction", false):
+			defense_complete = true
+			defense_wave = INCOMING.size()
+			_signal_gate.disabled = true
 		if shortcut:
 			_add_platform(FOOTBRIDGE)
 		collected_modules.assign(retry_state.modules)
@@ -272,6 +279,7 @@ func _collect_supplies() -> void:
 func get_retry_state() -> Dictionary:
 	return {
 		"shortcut": shortcut,
+		"extraction": is_instance_valid(helicopter),
 		"power": player._weapon.power,
 		"modules": collected_modules.duplicate(),
 		"spread_unlocked": spread_guards == 0,

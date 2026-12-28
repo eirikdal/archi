@@ -80,7 +80,7 @@ func _ready() -> void:
 	player.add_collision_exception_with(self)
 	_lock_sound = AudioStreamPlayer2D.new()
 	_lock_sound.stream = preload("res://art/effects/ng_enemy_lock.wav")
-	_lock_sound.bus = &"Effects"
+	_lock_sound.bus = &"Warnings"
 	_lock_sound.volume_db = -4.0
 	_lock_sound.max_distance = 270.0
 	add_child(_lock_sound)

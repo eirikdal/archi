@@ -317,6 +317,8 @@ func _audit_campaign() -> void:
 	game.player.health.apply_damage(999)
 	await _frames(45)
 	_check(game.result.visible and not game.next_button.visible, "Failed rescue offers no onward trip")
+	Gear.equip("Rys", "standard")
+	Gear.equip("Sova", "standard")
 	await _send_key(KEY_R)
 	await _frames(8)
 	_check(current_scene.mission_index == 1 and current_scene._radio == null,
@@ -357,6 +359,9 @@ func _drive_rescue(rooftop: bool) -> void:
 		"Kyiv starts with a guarded case and an unpowered relay")
 	var solved := false
 	var retried := false
+	var retried_extraction := false
+	_check(player.sova_gear == "standard" and player.rys_gear == "standard",
+		"Kyiv playthrough uses both standard garage kits")
 	var saw_marksman_shot := false
 	var dropped_shield := false
 	var step := 0
@@ -367,6 +372,26 @@ func _drive_rescue(rooftop: bool) -> void:
 		if is_instance_valid(game._epilogue) or game.result.visible or player.health.current <= 0:
 			break
 		if is_instance_valid(route.helicopter) and not route.helicopter_defeated:
+			if not rooftop and not retried_extraction:
+				Input.action_release("move_left")
+				Input.action_release("shoot")
+				player.health.apply_damage(999)
+				await _frames(45)
+				_check(game.result.visible and game.retry_button.text.contains("Extraction"),
+					"Extraction defeat offers a local retry")
+				await _send_key(KEY_R)
+				await _frames(8)
+				game = current_scene
+				route = game.rescue
+				player = game.player
+				_check(route.defense_complete and is_instance_valid(route.helicopter)
+					and route.helicopter.hull == route.helicopter.MAX_HULL and route.helicopter.phase == 1
+					and player.health.current == player.health.max_health and player.teamwork == 0
+					and route.shortcut == rooftop and player._weapon.power == "PermaFrostFan",
+					"Extraction retry preserves the route and field gear and resets the fight")
+				retried_extraction = true
+				Input.action_press("shoot")
+				continue
 			Input.action_release("move_left")
 			await _audit_extraction(route, player, rooftop)
 			Input.action_press("move_left")
@@ -492,6 +517,7 @@ func _drive_rescue(rooftop: bool) -> void:
 func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> void:
 	var aircraft := route.helicopter
 	var start_health := hero.health.current
+	var start_frame := Engine.get_physics_frames()
 	var phases := {}
 	var saw_missile := false
 	var saw_second_missile := false
@@ -536,7 +562,7 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 			var gap: float = hero.position.x - child.position.x
 			saw_low = saw_low or is_equal_approx(child.position.y, aircraft.LOW_Y)
 			low_due = low_due or (gap > 0 and gap < 50 and is_equal_approx(child.position.y, aircraft.LOW_Y))
-			high_due = high_due or (gap > 0 and gap < 75 and is_equal_approx(child.position.y, aircraft.HIGH_Y))
+			high_due = high_due or (gap > -12 and gap < 75 and is_equal_approx(child.position.y, aircraft.HIGH_Y))
 		var missile_due := aircraft.phase == 2 and aircraft.state == DawnRescue.Helicopter.State.AIM
 		saw_missile = saw_missile or (missile_due and aircraft._missiles_left == 2)
 		saw_second_missile = saw_second_missile or (missile_due and aircraft._missiles_left == 1)
@@ -564,8 +590,9 @@ func _audit_extraction(route: DawnRescue, hero: PlayerBase, rooftop: bool) -> vo
 	_check(saw_crash and aircraft.state == DawnRescue.Helicopter.State.WRECK and exposure_capped,
 		"Full bursts exhaust an opening and the downed aircraft settles as a wreck")
 	_check(hero.health.current > 0, "Extraction leaves the crew alive on the %s route" % ("rooftop" if rooftop else "street"))
-	print("EXTRACTION rooftop=%s | phase %d | hull %d | HP %d -> %d" %
-		[rooftop, aircraft.phase, aircraft.hull, start_health, hero.health.current])
+	print("EXTRACTION rooftop=%s | %.1fs | phase %d | hull %d | HP %d -> %d" %
+		[rooftop, (Engine.get_physics_frames() - start_frame) / 60.0,
+			aircraft.phase, aircraft.hull, start_health, hero.health.current])
 
 
 func _solve_kyiv_relay(game: Node) -> void:
@@ -863,6 +890,8 @@ func _audit_crossing() -> void:
 	await _start_round(false)
 	var game := current_scene
 	var player := game.get_node("Player") as PlayerBase
+	_check(player.sova_gear == "standard" and player.rys_gear == "standard",
+		"Lviv playthrough uses both standard garage kits")
 	var boss := game.get_node("SteamTankBoss") as SteamTankBoss
 	_check(not game.duel_started and player.position.x < 10.0, "Mission opens on the forest trail")
 	_check(game.get_node("Music") is AudioStreamPlayer, "Music stays audible away from the start")

@@ -128,7 +128,7 @@ func _ready() -> void:
 	_player = get_tree().get_first_node_in_group("player") as PlayerBase
 	_warning_sound = AudioStreamPlayer.new()
 	_warning_sound.name = "WindupSound"
-	_warning_sound.bus = &"Effects"
+	_warning_sound.bus = &"Warnings"
 	_warning_sound.volume_db = 0.0
 	add_child(_warning_sound)
 	_warning_sound.stream = preload("res://art/effects/ng_lock.wav")

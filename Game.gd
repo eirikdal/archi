@@ -89,7 +89,8 @@ func _ready() -> void:
 		camera.set("travel_lead", -32.0)
 		if not _rescue_retry.is_empty():
 			rescue.retry_state = _rescue_retry
-			player.position.x = DawnRescue.CHECKPOINT_X
+			var at_extraction: bool = _rescue_retry.get("extraction", false)
+			player.position.x = DawnRescue.HELICOPTER_TRIGGER_X if at_extraction else DawnRescue.CHECKPOINT_X
 			camera.global_position.x = player.global_position.x
 			player._weapon.set_power(_rescue_retry.power)
 			_rescue_retry = {}
@@ -135,7 +136,7 @@ func _ready() -> void:
 		_retrying = false
 
 
-func _change_score(track: AudioStream, offset := 0.0) -> void:
+func _change_score(track: AudioStream, offset := 0.0, level_db := -14.0) -> void:
 	var outgoing := music
 	music = AudioStreamPlayer.new()
 	music.bus = outgoing.bus
@@ -145,7 +146,7 @@ func _change_score(track: AudioStream, offset := 0.0) -> void:
 	music.play(offset)
 	var fade := create_tween().set_parallel().set_ignore_time_scale(true)
 	fade.tween_property(outgoing, "volume_linear", 0.0, 0.45)
-	fade.tween_property(music, "volume_linear", db_to_linear(-14.0), 0.26)
+	fade.tween_property(music, "volume_linear", db_to_linear(level_db), 0.26)
 	fade.chain().tween_callback(outgoing.queue_free)
 
 
@@ -308,7 +309,7 @@ func _begin_duel() -> void:
 	if _radio:
 		_radio.finish()
 	player.clear_tag()
-	_change_score(BRIDGE_SCORE, _bridge_phrase * 8.0 * 4.0 * 60.0 / 144.0)
+	_change_score(BRIDGE_SCORE, _bridge_phrase * 8.0 * 4.0 * 60.0 / 144.0, -17.0)
 	_bridge_phrase = (_bridge_phrase + 1) % 3
 	crossing.finish()
 	tank.show()
@@ -437,7 +438,7 @@ func _show_result(won: bool) -> void:
 	var can_travel := won and not _is_rematch and mission_index + 1 < Campaign.STOPS.size()
 	garage.open(Campaign.STOPS[mission_index + 1].city if can_travel else "")
 	if rescue and rescue.checkpoint_reached and not won:
-		retry_button.text = "Retry at Signal   [R]"
+		retry_button.text = "Retry Extraction   [R]" if is_instance_valid(rescue.helicopter) else "Retry at Signal   [R]"
 	next_button.disabled = true
 	retry_button.disabled = true
 	menu_button.disabled = true

@@ -57,7 +57,7 @@ ground_y = 30.0
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("12_mcffj")
-volume_db = -14.0
+volume_db = -17.0
 bus = &"Music"
 
 [node name="RoundResult" parent="." instance=ExtResource("15_result")]
