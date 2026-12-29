@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [7fdcd80](https://github.com/eirikdal/archi/commit/7fdcd80) includes the first playable 21.3 pass.
+Last reviewed 29 December 2026. Reviewed implementation [d660789](https://github.com/eirikdal/archi/commit/d660789) includes the first playable 21.4 pass.
 
 ## Direction
 
@@ -10,8 +10,16 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 - Lviv (Oak Forest and bridge) and Kyiv (defense and extraction) have playable routes, retries, garage progression and standard-gear testing.
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
-- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web controls footer omits E. The active hero name and HP use separate areas above the health bar.
+- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists C and E. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.4 · Rys claws and pounce
+
+- With either kit, tap **C** to swipe in front of Rys or dive diagonally once per landing. One exposed soldier or drone takes 8 damage within 34 px. A hit opens ordinary Crossfire for 1.35 s. A pounce hit also rebounds, preserving any unused air jump. The 0.36 s claw cooldown is independent of Q and E. There is no invulnerability. Armor can block the hit. Bosses and winches still use their existing rules.
+- Godot 4.8 stable on Linux. Baseline `bash tools/check.sh --import` passed. Final `bash tools/check.sh` passed 37 checks, including 11 new checks covering armor, held input, Sova follow-up, air jump, a miss against the first log and switching. The first audit hit the 38,000-frame cap at the street epilogue and reported resources in use on forced exit. Increased both runners to 39,000 frames. `bash tools/check.sh --audit` passed all 511 checks with no engine errors, including standard kits, both Kyiv routes, assists and finishers. Windows runner untested.
+- Re-exported Web with writable XDG config after the first editor settings errors. Clean export. Chromium/SwiftShader at 1152×648 via Enter → Oak Forest with keyboard input, no staged enemies. Switched to Rys, saw the three teal arcs on a grounded C, jumped the log, pounced on the first rifleman and saw the rebound, air jump ready, gold Crossfire countdown and switch to Sova on 1. The C hint fits in Options and the footer. Existing arrow glyphs in Options appeared as boxes in Chromium. Software rendering sampled only a few frames of the sweep.
+- [CI](https://github.com/eirikdal/archi/actions/runs/52493799251) and [Pages](https://github.com/eirikdal/archi/actions/runs/52494060774) passed. CI logged missing fontconfig support during export. The [served build](https://eirikdal.github.io/archi/) returned the new footer and an `index.pck` matching Git blob `c2bd80a` in [gh-pages cf7f2f0](https://github.com/eirikdal/archi/commit/cf7f2f0) from `d660789`. Repeated Enter, 2, grounded C, run, jump, pounce, rebound and 1 for Sova on Pages. The isolated Chromium test ignored certificate errors after a local trust failure. The separate pack check used curl with normal TLS verification.
+- Human feel tests for 21.2–21.4 are deferred. Audio, crowded fights and whether players choose this over held fire remain unverified. No known blocker.
 
 ## 21.3 · Light infantry reactions
 
@@ -56,7 +64,7 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-At the first rifleman past the log in Oak Forest, watch whether a player calls Rys and fires while the target is airborne. Check the 21.2 cue in Kyiv before expanding to 21.4. Before their first gold E, ask “What will happen if you press E now?” Listen for both a spent meter and control of the named partner without prompting. After trying both moves, ask which hero they could steer during impact and whether they could still track incoming fire.
+Playtest just the first Oak Forest patrol with standard gear. Compare holding fire with jumping toward the rifleman, tapping C near the apex and choosing between Space and 1 after impact. Ask “What did the bounce let you do next?” Check whether the opening is visible before tuning the timing. Keep 21.5 separate.
 
 ## Start the next chat
 
