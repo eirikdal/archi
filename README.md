@@ -21,6 +21,7 @@ Open **Options** for controls. Follow the arrows to the right and jump over logs
 | Drop through a one-way platform | Hold S or ↓ and tap Space. On solid ground this jumps normally. |
 | Slide on the ground | Shift. Hold crouch to finish low. |
 | Use the current hero's signature move | Q |
+| Call your partner or spend full Teamwork | E |
 | Replay the current mission after victory or defeat | R or select Retry Mission |
 | Take the next call after a win | Select Next Call in the garage |
 | Skip the current epilogue, call or map | Enter |
@@ -115,15 +116,21 @@ A regular switch leaves a brief partner silhouette. Crossfire keeps both partner
 
 Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press **1** to bring in Sova for a piercing shot or **2** to bring in Rys to freeze nearby enemies and clear tracers. Taking damage closes the window. When heavy gunners split their fire across two heights, try sliding into a swap.
 
-### Tag-team moves
+### Call your partner with E
 
-Fill the shared **Teamwork** bar with clean dodges, perfect reflections, useful Crossfire and armor breaks. When it turns gold, look for one of these openings.
+Tap **E** near a patrol. You keep moving and shooting as your current hero. The partner name and five-second cooldown appear under Teamwork. Q recharges separately.
 
+- As **Sova**, call Rys to freeze up to three enemies and lower carrier shields. Fire into the opening.
+- As **Rys**, call Sova to clear nearby hostile tracers and fire covering shots at up to two enemies. Use the gap to close in.
 
-- **Death From Above.** Perfectly reflect hostile fire as Sova, then press **2** during the tag window. Rys dives at a nearby enemy ahead, cuts through armor and clears the lane with his usual freezing Crossfire. The reflected shot keeps traveling.
-- **The Alley-Oop.** Connect with Lynx Strike as Rys, then press **1** during the tag window. Sova puts a concentrated burst into one nearby enemy. Switch before the opening expires or taking damage closes it.
+Each successful assist adds 20 Teamwork. Clean dodges, perfect reflections, useful Crossfire and armor breaks also build charge. A perfect catch or connected Lynx Strike still opens ordinary Crossfire. Switching with **1 / 2** always saves your meter.
 
-A clean dodge still opens ordinary Crossfire. If the team move has no target in reach, ordinary Crossfire keeps the charge available for the next opening. On the bridge, a charged move can add up to four damage within the tank’s normal counter limit. Teamwork carries onto the bridge and resets on mission start or retry.
+When the bar turns gold, **E** immediately calls a finisher, even during assist cooldown. No timed switch is needed. A missed call costs nothing.
+
+- **Death From Above** brings in Rys to dive through armor and freeze the surrounding patrol. You take control of Rys.
+- **The Alley-Oop** brings in Sova to concentrate fire on the nearest reachable enemy. You take control of Sova.
+
+Ordinary assists target patrols and hostile tracers. Save a gold meter to force a boss opening at close range. On the bridge, a charged move can add up to four damage within the tank’s normal counter limit. Teamwork carries onto the bridge and resets on mission start or retry.
 
 ### Fight the tank
 

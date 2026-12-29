@@ -80,6 +80,11 @@ signature={
 "events": [Object(InputEventKey,"physical_keycode":81)]
 }
 
+assist={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":69)]
+}
+
 [layer_names]
 
 2d_physics/layer_1="Player"

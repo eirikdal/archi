@@ -1369,13 +1369,14 @@ func _audit_signatures() -> void:
 	incoming.position = p.body_shape.global_position + Vector2(32, 0)
 	game.crossing.add_child(incoming)
 	await _frames(5)
-	_check(p.tag_time > 0.0 and p.tag_move == PlayerBase.TagMove.DEATH_FROM_ABOVE
+	_check(p.tag_time > 0.0
 		and p.teamwork == PlayerBase.TEAMWORK_REFLECTION
-		and p.health.current == p.health.max_health, "A perfect combat catch primes Death From Above and earns charge")
+		and p.health.current == p.health.max_health, "A perfect combat catch opens Crossfire and earns charge")
 	p.perfect_combat_reflection()
 	_check(p.teamwork == PlayerBase.TEAMWORK_REFLECTION, "One guard earns a single reflection reward")
 	p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
-	await _send_key(KEY_2)
+	p.clear_tag()
+	await _send_key(KEY_E)
 	_check(is_instance_valid(source) and source._hp == 14 and source.frost_remaining > 1.0
 		and p.tag_time == 0.0 and p.teamwork == 0, "Death From Above breaks through armor and spends the meter")
 	await _send_key(KEY_Q)
@@ -1415,8 +1416,8 @@ func _audit_signatures() -> void:
 	await _send_key(KEY_SPACE)
 	await _frames(2)
 	_check(p.velocity.y < 0.0 and not p.air_jump_available(), "Rys can double jump after an air dash")
-	_check(p.tag_time > 0.0 and p.tag_move == PlayerBase.TagMove.ALLEY_OOP,
-		"Connecting with Lynx Strike primes The Alley-Oop")
+	_check(p.tag_time > 0.0,
+		"Connecting with Lynx Strike opens Crossfire")
 	var follow_up := Infantry.new()
 	follow_up.player = p
 	follow_up.role = "heavy"
@@ -1425,9 +1426,10 @@ func _audit_signatures() -> void:
 	follow_up.set_physics_process(false)
 	follow_up.collision_layer = 2
 	p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
-	await _send_key(KEY_1)
+	p.clear_tag()
+	await _send_key(KEY_E)
 	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0 and p.teamwork == 0,
-		"The Alley-Oop concentrates the switch attack on one armored target")
+		"The Alley-Oop concentrates the partner attack on one armored target")
 	await _send_key(KEY_2)
 	await _frames(370)
 	p.position = Vector2(170, 34.7)
@@ -1557,6 +1559,9 @@ func _audit_crossfire() -> void:
 	_check(gunner != null, "Late squads cover both jump and ground lanes")
 	if gunner == null:
 		return
+	await _send_key(KEY_E)
+	_check(p.assist_cooldown == 0.0 and p.teamwork == 0 and game._missed_call > 0.0,
+		"An empty assist call gives feedback without charging or starting cooldown")
 	p.position.x = gunner.position.x - 143.0
 	for child in game.crossing.get_children():
 		if child is Infantry and child != gunner:
@@ -1577,21 +1582,39 @@ func _audit_crossfire() -> void:
 	_check(gunner._hp == prior, "Repeated switching cannot reuse a dodge")
 	await _send_key(KEY_2)
 	p.celebrate_dodge()
-	p.tag_move = PlayerBase.TagMove.ALLEY_OOP
 	await _send_key(KEY_1)
 	_check(gunner._hp == prior - 18 and p.teamwork < PlayerBase.TEAMWORK_MAX,
-		"An uncharged Alley-Oop opening still fires ordinary armor-piercing Crossfire")
+		"A dodge still fires ordinary armor-piercing Crossfire")
 	p.celebrate_dodge()
-	p.tag_move = PlayerBase.TagMove.DEATH_FROM_ABOVE
 	await _frames(85)
-	_check(p._swap_time == 0.0 and p.tag_time == 0.0 and p.tag_move == PlayerBase.TagMove.CROSSFIRE and not game._tag_hint.visible,
+	_check(p._swap_time == 0.0 and p.tag_time == 0.0 and not game._tag_hint.visible,
 		"An unused team opening expires without priming the next dodge")
+	gunner.frost_remaining = 0.0
+	p.signature_cooldown = 3.0
+	await _send_key(KEY_E)
+	_check(gunner.frost_remaining > 1.0 and p.hero_id == "Sova" and p.assist_cooldown > 4.5 and p.signature_cooldown > 2.5,
+		"E calls Rys without switching or waiting for Q")
+	var charge := p.teamwork
+	await _send_key(KEY_E)
+	_check(p.teamwork == charge, "Assist cooldown blocks repeated calls")
+	p.switch_hero("Rys")
+	p.assist_cooldown = 0.0
+	var shot := Tracer.new()
+	shot.player = p
+	shot.position = p.position + Vector2(64, -16)
+	game.crossing.add_child(shot)
+	shot.set_physics_process(false)
+	await _send_key(KEY_E)
+	_check(not is_instance_valid(shot) and p.hero_id == "Rys" and p.assist_cooldown > 4.5,
+		"Sova intercepts hostile fire without taking control")
+	p.switch_hero("Sova")
 	gunner.queue_free()
 	await _frames(2)
 	p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
 	p.perfect_combat_reflection()
 	await _send_key(KEY_2)
-	_check(p.teamwork == PlayerBase.TEAMWORK_MAX and p.tag_time == 0.0,
+	await _send_key(KEY_E)
+	_check(p.hero_id == "Rys" and p.teamwork == PlayerBase.TEAMWORK_MAX and p.tag_time == 0.0,
 		"An opening without any target keeps the full meter")
 	game._begin_duel()
 	p.position.x = game.tank.position.x - 450.0
@@ -1602,11 +1625,11 @@ func _audit_crossfire() -> void:
 	_check(game.tank.health.current == boss_health and game.tank._state != "counter" and p.teamwork == saved_teamwork,
 		"Crossfire cannot hit, interrupt, or reward teamwork for an out-of-range tank")
 	p.position.x = game.tank.position.x - 150.0
-	p.tag_time = 1.0
-	p.tag_move = PlayerBase.TagMove.DEATH_FROM_ABOVE
-	p.switch_hero("Rys")
-	_check(game.tank.health.current < boss_health and game.tank._state == "counter" and p.teamwork == 0,
-		"Charged Crossfire still spends the meter and opens the tank within reach")
+	p.clear_tag()
+	p.assist_cooldown = 4.0
+	await _send_key(KEY_E)
+	_check(p.hero_id == "Rys" and game.tank.health.current < boss_health and game.tank._state == "counter" and p.teamwork == 0,
+		"Full Teamwork bypasses assist cooldown and opens the tank without a tag window")
 
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
@@ -1630,7 +1653,7 @@ func _audit_relay() -> void:
 		await physics_frame
 	await _send_key(KEY_Q)
 	await _frames(70)
-	_check(relay.powered and not relay.released and player.tag_time == 0 and player.tag_move == PlayerBase.TagMove.CROSSFIRE,
+	_check(relay.powered and not relay.released and player.tag_time == 0,
 		"An ordinary Mirror Wing reflection powers the relay without spending Crossfire")
 	await _send_key(KEY_2)
 	Input.action_press("move_right")

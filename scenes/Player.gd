@@ -3,10 +3,11 @@ class_name PlayerBase
 
 signal hero_changed(hero: String)
 signal air_jump_changed
-signal crossfire(move: TagMove)
+signal crossfire(partner_call: bool)
 
 enum TagMove { CROSSFIRE, DEATH_FROM_ABOVE, ALLEY_OOP }
-var tag_move := TagMove.CROSSFIRE
+const ASSIST_COOLDOWN := 5.0
+var assist_cooldown := 0.0
 const TEAMWORK_MAX := 100
 const TEAMWORK_DODGE := 10
 const TEAMWORK_REFLECTION := 15
@@ -190,8 +191,6 @@ func switch_hero(hero: String) -> void:
 	var frame := anim.frame
 	var progress := anim.frame_progress
 	var tagging := tag_time > 0.0
-	var move := tag_move
-	tag_move = TagMove.CROSSFIRE
 	if tagging:
 		tag_time = 0.0
 	_swap_pose = anim.sprite_frames.get_frame_texture(clip, frame)
@@ -209,7 +208,15 @@ func switch_hero(hero: String) -> void:
 	hero_changed.emit(hero_id)
 	if tagging:
 		_play_feedback(FUSION_SOUND)
-		crossfire.emit(move)
+		crossfire.emit(false)
+
+func partner_frames() -> SpriteFrames:
+	return _rys_frames if hero_id == "Sova" else _sova_frames
+
+func begin_assist() -> void:
+	assist_cooldown = ASSIST_COOLDOWN
+	_play_feedback(FUSION_SOUND)
+	earn_teamwork(TEAMWORK_CROSSFIRE)
 
 func air_jump_available() -> bool:
 	return not _air_jump_used
@@ -373,7 +380,6 @@ func _strike_along(start: Vector2, end: Vector2, extra_reach := 0.0) -> void:
 			if not _dash_tagged and hero_id == "Rys" and (enemy.has_method("reflected_hit") or enemy.is_in_group("steam_tank")):
 				_dash_tagged = true
 				tag_time = TAG_WINDOW
-				tag_move = TagMove.ALLEY_OOP
 			Feedback.burst(self, point, Vector2(_dash_direction, 0), "claw_snap")
 		if not _combat_enabled:
 			return
@@ -398,7 +404,6 @@ func _kick_camera() -> void:
 
 func clear_tag() -> void:
 	tag_time = 0.0
-	tag_move = TagMove.CROSSFIRE
 
 func earn_teamwork(amount: int) -> void:
 	if _combat_enabled:
@@ -406,6 +411,8 @@ func earn_teamwork(amount: int) -> void:
 
 func spend_teamwork() -> void:
 	teamwork = 0
+	clear_tag()
+	switch_hero("Rys" if hero_id == "Sova" else "Sova")
 	_pause_impact(0.085)
 	var sound := $CombatFeedback as AudioStreamPlayer2D
 	sound.stream = FUSION_SOUND
@@ -415,7 +422,6 @@ func spend_teamwork() -> void:
 func perfect_combat_reflection() -> void:
 	if hero_id == "Sova" and _combat_enabled:
 		tag_time = TAG_WINDOW
-		tag_move = TagMove.DEATH_FROM_ABOVE
 		if not _reflection_rewarded:
 			_reflection_rewarded = true
 			earn_teamwork(TEAMWORK_REFLECTION)
@@ -532,8 +538,7 @@ func _physics_process(delta: float) -> void:
 	_mirror_remaining = maxf(0.0, _mirror_remaining - delta)
 	_guard_flash = maxf(0.0, _guard_flash - delta)
 	tag_time = maxf(0.0, tag_time - delta)
-	if tag_time == 0.0:
-		tag_move = TagMove.CROSSFIRE
+	assist_cooldown = maxf(0.0, assist_cooldown - delta)
 	apply_gravity(delta)
 	handle_input(delta)
 	if _dash_remaining > 0.0:
@@ -652,6 +657,8 @@ func handle_input(delta: float) -> void:
 		_slide_buffer = 0.0
 		start_slide()
 
+	if _combat_enabled and Input.is_action_just_pressed("assist") and (assist_cooldown <= 0.0 or teamwork == TEAMWORK_MAX):
+		crossfire.emit(true)
 	if Input.is_action_just_pressed("signature"):
 		try_signature()
 	var low := down and is_on_floor() and is_zero_approx(velocity.y) and not is_evading() and not mirror_active()

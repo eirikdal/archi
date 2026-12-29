@@ -55,6 +55,8 @@ var _shield_hint: Label
 var _signature_hint: Label
 var _charge: ColorRect
 var _was_ready := true
+var _assist_hint: Label
+var _missed_call := 0.0
 var _tag_hint: Label
 var _teamwork_meter: ProgressBar
 
@@ -253,8 +255,13 @@ func _create_mission_hud() -> CanvasLayer:
 	_teamwork_meter.add_theme_stylebox_override("background", track)
 	teamwork.add_child(_teamwork_meter)
 	_teamwork_meter.size = Vector2(103, 5)
+	_assist_hint = Label.new()
+	_assist_hint.position = Vector2(0, 16)
+	_assist_hint.add_theme_font_size_override("font_size", 14)
+	_assist_hint.add_theme_color_override("font_shadow_color", Color("#091021"))
+	teamwork.add_child(_assist_hint)
 	_tag_hint = Label.new()
-	_tag_hint.position = Vector2(20, 194)
+	_tag_hint.position = Vector2(20, 214)
 	_tag_hint.add_theme_font_size_override("font_size", 18)
 	_tag_hint.add_theme_color_override("font_shadow_color", Color("#091021"))
 	_tag_hint.add_theme_constant_override("shadow_offset_y", 2)
@@ -445,15 +452,17 @@ func _show_result(won: bool) -> void:
 	_enable_result_input_if_released()
 
 
-func _crossfire(move: PlayerBase.TagMove) -> void:
-	var ice := player.hero_id == "Rys"
+func _crossfire(partner_call: bool) -> void:
+	var ice := player.hero_id == ("Sova" if partner_call else "Rys")
+	var can_spend := partner_call and player.teamwork == PlayerBase.TEAMWORK_MAX
+	var assist := partner_call and not can_spend
+	var intercept := not ice if assist else ice
+	var move := PlayerBase.TagMove.CROSSFIRE
+	var shots: Array[Node2D] = []
 	var color := Color("#72f7ff") if ice else Color("#ffce64")
 	var origin := player.global_position + Vector2(0, -16)
 	var targets: Array[Node2D] = []
 	var team_target: Node2D
-	var team_range := 140.0
-	var can_spend := move != PlayerBase.TagMove.CROSSFIRE and player.teamwork == PlayerBase.TEAMWORK_MAX
-	var cleared_shot := false
 	var arena: Node = get_node_or_null("TankSupport") if duel_started else crossing
 	for unit in (arena.get_children() if arena else []):
 		if not (unit is ForestCrossing.ScoutScript or unit is ForestCrossing.DroneScript or unit is ForestCrossing.ShotScript):
@@ -461,31 +470,37 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 		if unit.is_queued_for_deletion() or origin.distance_to(unit.global_position) > 225.0:
 			continue
 		if unit is ForestCrossing.ShotScript:
-			if ice and not unit.reflected:
-				cleared_shot = true
-				unit.set_physics_process(false)
-				unit.queue_free()
+			if intercept and not unit.reflected:
+				shots.append(unit)
 		elif unit.collision_layer != 0:
+			if partner_call:
+				var point: Vector2 = unit.lynx_target_center()
+				var ray := PhysicsRayQueryParameters2D.create(origin, point, 1, [player.get_rid()])
+				if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+					continue
 			targets.append(unit)
-	targets.sort_custom(func(a, b): return origin.distance_squared_to(a.position) < origin.distance_squared_to(b.position))
-	if can_spend:
-		for enemy in targets:
-			var offset := enemy.lynx_target_center() as Vector2 - origin
-			if offset.length() > team_range or absf(offset.y) > 54.0:
-				continue
-			if ice and offset.x * player.gfx.scale.x < 0.0:
-				continue
-			var ray := PhysicsRayQueryParameters2D.create(origin, origin + offset, 1, [player.get_rid()])
-			if get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
-				team_target = enemy
-				break
+	targets.sort_custom(func(a, b): return origin.distance_squared_to(a.global_position) < origin.distance_squared_to(b.global_position))
+	if can_spend and not targets.is_empty():
+		team_target = targets[0]
 	var tank_target := duel_started and is_instance_valid(tank) and tank.health.damage_enabled
 	var aircraft: DawnRescue.Helicopter = rescue.helicopter if rescue and not rescue.helicopter_defeated else null
 	var aircraft_in_reach := aircraft and aircraft.can_receive_charged_tag() \
 		and origin.distance_to(aircraft.global_position) <= 205.0
 	var tank_in_reach := tank_target and origin.distance_to(tank.global_position) <= 225.0
 	var charged := can_spend and (is_instance_valid(team_target) or tank_in_reach or aircraft_in_reach)
+	if (can_spend and not charged) or (assist and targets.is_empty() and shots.is_empty()):
+		_missed_call = 0.65
+		return
+	if partner_call:
+		_missed_call = 0.0
+	for shot in shots:
+		shot.set_physics_process(false)
+		shot.queue_free()
+	if assist:
+		_partner_assist(ice, origin, color, targets, shots)
+		return
 	if charged:
+		move = PlayerBase.TagMove.DEATH_FROM_ABOVE if ice else PlayerBase.TagMove.ALLEY_OOP
 		player.spend_teamwork()
 		var impact: Vector2
 		if team_target:
@@ -495,8 +510,8 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 			aircraft.charged_tag()
 		else:
 			impact = tank.global_position
-		_animate_team_attack(move, impact)
-	elif cleared_shot or not targets.is_empty() or tank_in_reach:
+		_animate_team_attack(move, impact, player.anim.sprite_frames)
+	elif not shots.is_empty() or not targets.is_empty() or tank_in_reach:
 		player.earn_teamwork(PlayerBase.TEAMWORK_CROSSFIRE)
 	var focused := move == PlayerBase.TagMove.ALLEY_OOP and is_instance_valid(team_target)
 	if focused:
@@ -520,10 +535,26 @@ func _crossfire(move: PlayerBase.TagMove) -> void:
 		tank.relay_strike(4 if charged and not team_target else 0)
 	player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")
 
-func _animate_team_attack(move: PlayerBase.TagMove, impact: Vector2) -> void:
+func _partner_assist(ice: bool, origin: Vector2, color: Color, targets: Array[Node2D], shots: Array[Node2D]) -> void:
+	player.begin_assist()
+	var impact: Vector2 = targets[0].lynx_target_center() if not targets.is_empty() else shots[0].global_position
+	_animate_team_attack(PlayerBase.TagMove.DEATH_FROM_ABOVE if ice else PlayerBase.TagMove.ALLEY_OOP, impact, player.partner_frames())
+	for shot in shots:
+		_tag_line(origin, shot.global_position, color)
+	for index in mini(targets.size(), 3 if ice else 2):
+		var enemy := targets[index]
+		_tag_line(origin, enemy.lynx_target_center(), color)
+		if ice:
+			if enemy is ForestCrossing.ScoutScript:
+				enemy.crossfire_freeze()
+			else:
+				enemy.freeze()
+		else:
+			enemy.apply_damage(6)
+
+func _animate_team_attack(move: PlayerBase.TagMove, impact: Vector2, frames: SpriteFrames) -> void:
 	var diving := move == PlayerBase.TagMove.DEATH_FROM_ABOVE
 	var partner := Sprite2D.new()
-	var frames := player.anim.sprite_frames
 	partner.texture = frames.get_frame_texture(&"jumping", 4 if diving else 2)
 	partner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	partner.z_index = 5
@@ -554,7 +585,7 @@ func _tag_line(start: Vector2, end: Vector2, color: Color) -> void:
 	fade.tween_property(streak, "modulate:a", 0.0, 0.44)
 	fade.tween_callback(streak.queue_free)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _round_state == RoundState.ACTIVE:
 		_update_signature_hud()
 		_teamwork_meter.value = player.teamwork
@@ -563,14 +594,23 @@ func _process(_delta: float) -> void:
 		fill.bg_color = Color("#ffce64") if charged else Color("#72e1de")
 		if duel_started and is_instance_valid(tank):
 			_mission_label.text = "BATTLE TANK   •   Phase %d / 3" % tank._phase
+		var ice := player.hero_id == "Sova"
+		var ready := player.assist_cooldown <= 0.0
+		_assist_hint.text = "E  •  " + ("Rys" if ice else "Sova")
+		_missed_call = maxf(0.0, _missed_call - delta)
+		if _missed_call > 0.0:
+			_assist_hint.text = "E  •  Out of reach"
+		elif charged:
+			_assist_hint.text = "E  •  " + ("DEATH FROM ABOVE" if ice else "THE ALLEY-OOP")
+		elif ready:
+			_assist_hint.text += " Assist"
+		else:
+			_assist_hint.text += "  %.1fs" % player.assist_cooldown
+		_assist_hint.modulate = Color("#ffce64") if charged else (Color.WHITE if ready else Color("#a6b5c2"))
 		_tag_hint.visible = player.tag_time > 0.0
 		if _tag_hint.visible:
-			var ice := player.hero_id == "Sova"
 			var action := "2  Rys" if ice else "1  Sova"
 			var move_name := "CROSSFIRE"
-			match player.tag_move if charged else PlayerBase.TagMove.CROSSFIRE:
-				PlayerBase.TagMove.DEATH_FROM_ABOVE: move_name = "DEATH FROM ABOVE"
-				PlayerBase.TagMove.ALLEY_OOP: move_name = "THE ALLEY-OOP"
 			_tag_hint.text = "%s   %s   %.1fs" % [move_name, action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
 	if _round_state == RoundState.ACTIVE and rescue:

@@ -14,6 +14,8 @@ Playtest the first defense wave with standard gear. Does the barrel and tracer h
 
 ## 19.3 · Tag-team prototypes
 
+> Historical controls for 19.3 and 19.4. See 21.1 for the current E input and [play guide](../README.md#call-your-partner-with-e).
+
 A perfect combat reflection opens Death From Above on **2**. Rys dives at a nearby enemy ahead and keeps his freezing Crossfire. A connected Lynx Strike opens The Alley-Oop on **1**. Sova uses the switch to concentrate his burst on one nearby target. Both use the existing 1.35-second tag window and the shared signature cooldown. The bridge keeps its existing Crossfire damage.
 
 Try Death From Above against the final station wave and The Alley-Oop against a compact patrol. Watch whether each trigger is readable and whether the switch feels timely. Compare both with a clean-dodge Crossfire before tuning charge and damage in 19.4.
@@ -42,9 +44,27 @@ Extraction now has its own retry. It preserves the checkpoint route and field we
 
 Combat music sits 3 dB lower. The new Warnings bus routes raised windup and lock cues through Effects. The two missile marks use the brighter lock sound at different pitches. In a captured overlap test with music and two weapons firing, the tuned mix peaked at −6.6 dBFS with no clipped samples. Check cue recognition and overall balance by ear during a full playthrough.
 
-## Next milestone
+## 21.1 · Partner assists and direct finishers
 
-- **22 · Garage progression.** Review equipment choices against the [character guide](characters.md).
+Press **E** for an assist while keeping control. Rys freezes up to three targets and exposes shields. Sova intercepts hostile tracers and fires six damage at each of up to two targets. A successful assist earns 20 Teamwork and starts a shared five-second assist cooldown independent of Q. Empty calls cost nothing.
+
+At 100 Teamwork, **E** calls Death From Above as Sova or The Alley-Oop as Rys and hands control to the incoming partner. It bypasses assist cooldown and requires neither a signature move nor a timed switch. Infantry and drone targets must be in sight within 225 pixels. Bosses retain their existing range and damage limits. Timed switches on **1 / 2** keep ordinary Crossfire and never spend Teamwork.
+
+Playtest Kyiv’s shield carrier and marksman with standard gear. Can a new player use Rys to expose the carrier, use Sova to cover an approach and recognize a charged E without reading the controls? Check how often finishers become available before tuning rewards. Try 30–45 seconds of active combat as a starting target.
+
+## Next milestones · Combat and mission variety
+
+- **21.2 · Cinematic finishers.** Give each move distinct two-hero choreography, impact timing, camera and audio. Keep the interruption short.
+- **21.3 · Enemy reactions.** Stagger, launch, knockback and collisions. Let Rys launch enemies for Sova to shoot. Limit boss reactions.
+- **Playtest checkpoint.** Before expanding further, watch whether players voluntarily chain assists, switches and follow-up shots, and can distinguish a finisher from an assist.
+- **21.4 · Rys.** Pounces, close-range claws and movement chains.
+- **21.5 · Sova.** Gliding, precision shots and visible weak points.
+- **21.6 · Environmental combat.** Suspended cargo, power boxes and destructible cover with in-world cues.
+- **21.7 · Encounter redesign.** Give existing patrols multiple approaches with standard gear.
+- **21.8 · Petro’s moving bus.** Fight on the roof, duck signs and board pursuing vehicles.
+- **21.9 · Rescue interactions.** Short optional objectives with visible consequences for passengers and neighborhoods.
+- **21.10 · Integrated playtest.** Revisit combat variety, assist frequency, difficulty and feedback across both missions.
+- **22 · Garage progression.** Revisit equipment synergies against the [character guide](characters.md) after the combat pass.
 
 ## Earlier return-trip proposal
 
