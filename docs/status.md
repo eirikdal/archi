@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [6d190a6](https://github.com/eirikdal/archi/commit/6d190a6) remains the playable build. Milestone 21.10 reviewed it on main at 9933afa.
+Last reviewed 29 December 2026. Playable implementation [1b63b65](https://github.com/eirikdal/archi/commit/1b63b65) covers the first garage pass after the 21.10 combat review.
 
 ## Direction
 
@@ -12,6 +12,28 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 22 · Garage follow-ups
+
+Keep one reversible choice per hero. Two existing rewards now change what to do at the second forest patrol. The garage alternates both outcomes, including while locked. The signature line offers the live follow-up. No new assets, unlocks, save fields, damage or Teamwork awards.
+
+- **Tuned Mirror.** After a perfect catch, start holding C / LT to fold the wing and aim. Release on gold as usual. This gives up the remaining guard. Stay covered through the next round or switch to freeze instead. Standard keeps its longer burst cover and Wide Wing keeps vertical reach.
+- **Braking Claws.** Once a dash hit opens Crossfire, switch with 1 / LB while still moving to stop and pierce as Sova. The stop ends dash protection and gives up the Q / West shockwave. Standard carries Sova through the pack. Let go of movement to hold the spot.
+
+**Matched Start replays.** Godot 4.8 stable on Linux, isolated profiles, dummy audio, scripted keyboard at 60 Hz, same Rifle and patrol. No warps, enemy edits or meter edits. Freeze and precision on the first scout, jump both logs. Times are driver ticks after six settling frames.
+
+| Second patrol | Standard | Tuned Mirror + Braking Claws |
+| --- | --- | --- |
+| Q at 366, hold C from 392 to 423, stop moving at 406. Observe at 520. | Still guarding at release. Runner hit Sova. 2 defeats, 81 HP, 65 Teamwork. | Folded after reflection. Precision caught the runner. 3 defeats, 100 HP, 85 Teamwork. |
+| E at 349, Rys at 375, stop moving at 400, Q at 401, Sova at 409. Observe at 430. | Passed the lookout to x1016. | Planted at x950. Both cleared 3 enemies with 100 HP and full Teamwork. |
+
+Single trials with identical inputs, not optimal play for each kit. The standard 21.7 opening still clears all three with full health and spends the finisher on keyboard and simulated pad.
+
+**Full runs.** Separate temporary replay based on tools/playtest.gd from title through both garages, no injected damage or checkpoints. Simulated pad in Lviv, keyboard and mapped actions on the bus and Kyiv street. Both returned the teddy, reached the bridge with Spread and 80 HP, won with 80 HP, boarded via Next Call, cleared both signs, lit the shelter, defeated the aircraft and picked up Olha with 90 HP. Forest approach 58.8 / 58.5 s and Kyiv to epilogue 100.1 / 98.1 s, standard then equipped. The full routes used the existing defensive driver. The matched patrols above specifically exercise the new inputs.
+
+**Checks.** Baseline `bash tools/check.sh --import` passed 127. Focused gear, garage and controller replay passed 77 with seeded ownership for the garage. Final `bash tools/check.sh --audit` passed 636 without engine errors, including actual reward triggers, locked previews, equip and restore, retries, both Kyiv routes and the rescue interactions. A separate process loaded a pre-journey garage.cfg with Wide Wing, inferred Lviv completion, equipped both attachments in the garage, retried, restarted, restored both standard kits and restarted again with all ownership intact. Inspected the running 1152×648 native garage. No human feel, physical controller, persistent browser save, Windows, iPad or sound assessment.
+
+**Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52566547405) exported [1b63b65](https://github.com/eirikdal/archi/commit/1b63b65) to [gh-pages e52ee41](https://github.com/eirikdal/archi/commit/e52ee41). The container still logged missing fontconfig support. [Pages](https://github.com/eirikdal/archi/actions/runs/52566855007) passed. The [served build](https://eirikdal.github.io/archi/) returned the same index.pck as Git blob `22f49ca` with normal TLS verification. Isolated Chromium with SwiftShader and certificate errors ignored reached Oak Forest at 6% via Start, D and Space and showed the Rys freeze prompt. Garage and full routes tested natively only.
 
 ## 21.10 · Integrated combat review
 
@@ -142,4 +164,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-For a short uncoached check, play from Start past the second log. When did you first want to switch, and what did you expect gold E to do? On a longer run, note whether either help prompt leads to a voluntary stop. No known progression blocker. Milestone 22 remains unstarted and needs its own approval.
+Try the second patrol twice without coaching, first with standard gear and then with both attachments. Did the player give up cover or stop the dash on purpose? If the prompt arrives too late, adjust only its timing or the garage demonstration before considering more gear. No known progression blocker.
