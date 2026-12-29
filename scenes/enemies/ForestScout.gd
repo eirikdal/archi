@@ -329,6 +329,12 @@ func freeze() -> void:
 	frost_remaining = 0.9
 	queue_redraw()
 
+func weak_point_open() -> bool:
+	return not _armored()
+
+func weak_point() -> Vector2:
+	return global_position + Vector2(0, -21)
+
 func lynx_target_center() -> Vector2:
 	return global_position + Vector2(0, -14)
 

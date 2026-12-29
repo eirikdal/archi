@@ -15,6 +15,7 @@ Open **Options** for controls. Follow the arrows to the right and jump over logs
 | Move | A / D or left / right arrows |
 | Select Sova or Rys | 1 or 2 |
 | Jump | Tap Space for a short hop or hold for height. Release and press again in the air as Rys |
+| Sova · Glide / Precision | Hold C to aim and slow your descent. Release on gold |
 | Rys · Claw / Pounce | Tap C on the ground / in the air |
 | Fire | Hold X or Z |
 | Crouch and turn in place | Hold S or ↓, then use left or right to face a target |
@@ -51,6 +52,8 @@ Rys's **Lynx Strike** cuts through infantry and drones in one protected dash. Ju
 Both moves share one six-second cooldown. Watch the bar under the hero names. You can still switch for Crossfire while Q recharges.
 
 ### Spring off a patrol
+
+As Sova, jump the first log and hold **C** as you crest. The wing fans out to slow your fall. Face the patrol and let the four sights close on an exposed weak point. Release **C** while the gold ring drains to deal 12 damage and press **2** for Rys’s freezing Crossfire. Release too soon and you drop without firing. Wait too long and the shot deals only 4 damage. Aiming replaces automatic fire. Use Rys’s assist to expose a shield first.
 
 As Rys, face a soldier just outside contact range and tap **C** to rake with the claws. In the air, **C** commits to a short diagonal pounce. Try jumping about 110 pixels before a rifleman, then pounce near the peak. A hit springs you back up. Steer away, use a saved second jump or press **1** for Sova’s Crossfire. Both attacks open the switch window on a hit, even while Q recharges.
 

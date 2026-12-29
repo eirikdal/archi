@@ -42,6 +42,19 @@ const DASH_SPEED := 490.0
 const BRAKE_DASH_DURATION := 0.30
 const BRAKE_DASH_SPEED := 300.0
 const BRAKE_SHOCKWAVE_REACH := 28.0
+const FOCUS_RANGE := 205.0
+const FOCUS_TIME := 0.28
+const FOCUS_END := 0.85
+const GLIDE_SPEED := 52.0
+const TRACE_DURATION := 0.15
+var _sight: Node2D
+var _sighted: Node2D
+var _focusing := false
+var _focus_time := 0.0
+var _glide := 0.0
+var _trace_left := 0.0
+var _trace_from := Vector2.ZERO
+var _trace_to := Vector2.ZERO
 const CLAW_DURATION := 0.13
 const CLAW_SWEEP := 0.21
 const CLAW_RECOVERY := 0.36
@@ -149,6 +162,10 @@ func _ready() -> void:
 	_sync_weapon_visual()
 	health.damaged.connect(_on_hurt)
 	health.shield_changed.connect(_on_shield_changed)
+	_sight = Node2D.new()
+	add_child(_sight)
+	_sight.z_index = 4
+	_sight.draw.connect(_draw_sight)
 	_guard = Node2D.new()
 	gfx.add_child(_guard)
 	_guard.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -201,6 +218,7 @@ static func make_rys_frames(sova: SpriteFrames) -> SpriteFrames:
 func switch_hero(hero: String) -> void:
 	if not _combat_enabled or hero == hero_id or hero not in ["Sova", "Rys"]:
 		return
+	_cancel_focus()
 	_mirror_remaining = 0.0
 	_claw_left = 0.0
 	_claw_sweep = 0.0
@@ -379,6 +397,108 @@ func _restore_impact_pause() -> void:
 
 func _exit_tree() -> void:
 	_restore_impact_pause()
+
+func _find_weak_point() -> Node2D:
+	var origin := global_position + Vector2(0, -15)
+	var best: Node2D
+	var reach := FOCUS_RANGE
+	for enemy: Node2D in get_tree().get_nodes_in_group("claw_target"):
+		if enemy.is_queued_for_deletion() or enemy.collision_layer == 0 or not enemy.weak_point_open():
+			continue
+		var point: Vector2 = enemy.weak_point()
+		var gap := point - origin
+		if gap.x * gfx.scale.x <= 0 or absf(gap.y) > 90 or gap.length() > reach:
+			continue
+		# A carrier in front can screen the patrol behind it.
+		var ray := PhysicsRayQueryParameters2D.create(origin, point, 3, [get_rid()])
+		if get_world_2d().direct_space_state.intersect_ray(ray).get("collider") == enemy:
+			best = enemy
+			reach = gap.length()
+	return best
+
+func _cancel_focus() -> void:
+	_focusing = false
+	_sighted = null
+	_focus_time = 0.0
+	_glide = 0.0
+	_sight.queue_redraw()
+
+func _focus(delta: float) -> void:
+	_trace_left = maxf(0.0, _trace_left - delta)
+	_sight.queue_redraw()
+	if hero_id != "Sova" or mirror_active() or is_evading() or not _combat_enabled:
+		_cancel_focus()
+		return
+	if Input.is_action_just_pressed("technique"):
+		_focusing = true
+	if not _focusing:
+		return
+	var target := _find_weak_point()
+	if not is_instance_valid(_sighted) or target != _sighted:
+		_focus_time = 0.0
+		_sighted = target
+	if Input.is_action_pressed("technique"):
+		if target and _weapon.precision_ready():
+			_focus_time += delta
+		if not is_on_floor() and velocity.y > 0 and not is_instance_valid(_drop_floor):
+			velocity.y = minf(velocity.y, GLIDE_SPEED)
+			_glide += delta
+		else:
+			_glide = 0.0
+		return
+	if target and _focus_time >= FOCUS_TIME and _weapon.precision_ready():
+		_weapon.fire_precision()
+		var perfect := _focus_time <= FOCUS_END
+		_trace_from = _weapon.to_global(_weapon.barrel_tip())
+		_trace_to = target.weak_point()
+		_trace_left = TRACE_DURATION
+		if target.apply_damage(12 if perfect else 4) and perfect and _combat_enabled:
+			tag_time = TAG_WINDOW
+	_cancel_focus()
+
+func _draw_sight() -> void:
+	var gold := Color("#ffcc59")
+	var rim := Color("#132238")
+	if _trace_left > 0:
+		var start := to_local(_trace_from)
+		var end := to_local(_trace_to)
+		var fade := _trace_left / TRACE_DURATION
+		_sight.draw_line(start, end, Color(gold, fade), 3.0)
+		_sight.draw_line(start, end, Color(Color.WHITE, fade), 1.0)
+		_sight.draw_arc(end, 3 + 9 * (1 - fade), 0, TAU, 16, Color(gold, fade))
+	if not is_instance_valid(_sighted):
+		return
+	var center := to_local(_sighted.weak_point())
+	var ready := _focus_time >= FOCUS_TIME and _focus_time <= FOCUS_END
+	var ink := gold if ready else Color("#b7ebff")
+	var radius := lerpf(13, 5, smoothstep(0, FOCUS_TIME, _focus_time))
+	if _focus_time > FOCUS_END:
+		radius = 10
+		ink.a = 0.55
+	for axis in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var a: Vector2 = center + axis * radius
+		var b: Vector2 = a + axis * 3
+		_sight.draw_line(a, b, rim, 3)
+		_sight.draw_line(a, b, ink, 1)
+	_sight.draw_circle(center, 3, rim)
+	_sight.draw_circle(center, 2, ink)
+	if ready:
+		var remaining := (FOCUS_END - _focus_time) / (FOCUS_END - FOCUS_TIME)
+		_sight.draw_arc(center, 5, -PI / 2, TAU * remaining - PI / 2, 24, gold)
+
+func _draw_glide() -> void:
+	# Overlapping flight feathers fan out behind the shoulders.
+	var spread := smoothstep(0, 0.14, _glide)
+	draw_set_transform(Vector2(0, -19), 0, Vector2(gfx.scale.x, 1))
+	for i in 5:
+		var angle := -0.95 + spread * (1.38 - i * 0.21) + sin(_glide * 8) * 0.06
+		var tip := Vector2(-33 + i * 3, 0).rotated(angle)
+		var edge := tip.orthogonal().normalized() * 4
+		var plate := PackedVector2Array([Vector2.ZERO, tip * 0.65 + edge, tip, tip * 0.8 - edge])
+		draw_colored_polygon(plate, Color("#243555"))
+		draw_line(plate[1], tip, Color("#b7ebff"), 1.5)
+		draw_line(tip, plate[3], Color("#d99656"), 1)
+	draw_set_transform(Vector2.ZERO)
 
 func _start_claw() -> void:
 	if hero_id != "Rys" or is_evading() or _claw_cooldown > 0.0 or not _combat_enabled:
@@ -568,6 +688,8 @@ func _draw_swap() -> void:
 			draw_line(start, start.lerp(end, 0.55), Color(1, 1, 1, color.a), 1.0)
 
 func _draw() -> void:
+	if _glide > 0:
+		_draw_glide()
 	if _swap_time > 0.0:
 		_draw_swap()
 	var pause := _weapon.burst_pause_remaining()
@@ -652,6 +774,7 @@ func _physics_process(delta: float) -> void:
 	if _claw_left > 0.0:
 		_resolve_claw(delta)
 	if is_on_floor():
+		_glide = 0.0
 		_pounce_used = false
 	if is_instance_valid(_drop_floor) and (global_position.y > _drop_start_y + 9.0 or velocity.y <= 0.0 or is_on_floor()):
 		_restore_drop_floor()
@@ -767,8 +890,9 @@ func handle_input(delta: float) -> void:
 	if is_evading():
 		_claw_sweep = 0.0
 		_claw_left = 0.0
-	elif Input.is_action_just_pressed("claw"):
+	elif Input.is_action_just_pressed("technique"):
 		_start_claw()
+	_focus(delta)
 	var low := down and is_on_floor() and is_zero_approx(velocity.y) and not is_evading() and not mirror_active()
 	if low:
 		velocity.x = 0.0
@@ -782,7 +906,7 @@ func handle_input(delta: float) -> void:
 		# Keep the gameplay firing lane and synchronize the visual launch point.
 		_weapon.position = Vector2(8, -5) if _is_sliding else Vector2(11, -13)
 		_sync_weapon_visual()
-		shooting = shooting and not mirror_active() and _claw_left <= 0.0
+		shooting = shooting and not _focusing and not mirror_active() and _claw_left <= 0.0
 		_weapon.set_trigger(shooting)
 		if shooting:
 			_weapon.try_fire()
@@ -859,6 +983,8 @@ func _restore_boss_collision_when_clear() -> void:
 func set_combat_enabled(enabled: bool) -> void:
 	_combat_enabled = enabled
 	if not enabled:
+		_cancel_focus()
+		_trace_left = 0.0
 		velocity = Vector2.ZERO
 		crouching = false
 		_claw_sweep = 0.0

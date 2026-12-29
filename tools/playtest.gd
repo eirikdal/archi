@@ -204,6 +204,7 @@ func _run() -> void:
 			"Cancel returns to the menu")
 
 	await _audit_claws()
+	await _audit_precision()
 	if "--audit" in OS.get_cmdline_user_args():
 		await _audit_radio()
 		await _audit_infantry()
@@ -1587,6 +1588,85 @@ func _audit_gear_powers() -> void:
 	await _frames(5)
 
 
+func _audit_precision() -> void:
+	await _start_round(false)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	game._radio.finish()
+	var carrier := Infantry.new()
+	carrier.player = p
+	carrier.role = "shield"
+	carrier.position = p.position + Vector2(55, 0)
+	game.crossing.add_child(carrier)
+	var drone := Drone.new()
+	drone.player = p
+	drone.position = p.position + Vector2(88, -14)
+	game.crossing.add_child(drone)
+	drone.set_physics_process(false)
+	await _frames(4)
+	carrier.set_physics_process(false)
+	carrier._facing = -1
+	Input.action_press("technique")
+	await _frames(22)
+	_check(p._sighted == null, "A raised shield screens the drone behind it")
+	await _send_key(KEY_E)
+	await _frames(6)
+	_check(p._sighted == carrier and p.teamwork == 30, "Rys assist reveals the carrier weak point")
+	Input.action_release("technique")
+	await _frames(2)
+	_check(carrier._hp == 20 and p.tag_time == 0, "Early release cancels without a shot")
+	Input.action_press("technique")
+	await _frames(2)
+	Input.action_press("shoot")
+	await _frames(56)
+	Input.action_release("shoot")
+	Input.action_release("technique")
+	await _frames(2)
+	_check(carrier._hp == 16 and p.tag_time == 0, "Aim suppresses X and late release only deals rifle damage")
+	Input.action_press("jump")
+	await _frames(14)
+	Input.action_press("technique")
+	await _frames(24)
+	_check(p._glide > 0 and p.velocity.y == PlayerBase.GLIDE_SPEED and p.air_jump_available(),
+		"Glide slows descent without consuming the air jump")
+	Input.action_release("technique")
+	Input.action_release("jump")
+	await _frames(2)
+	_check(p._glide == 0 and p.velocity.y > PlayerBase.GLIDE_SPEED and carrier._hp == 4 and drone._hp == 8,
+		"Gold release drops Sova and hits just the exposed carrier for 12")
+	_check(p.tag_time > 1 and p.signature_ready() and p.teamwork == 30 and p.assist_cooldown > 0,
+		"Precision opens Crossfire without using Q or changing assist costs")
+	await _send_key(KEY_2)
+	_check(p.hero_id == "Rys" and p.teamwork == 50 and p.tag_time == 0 and drone.frost_remaining > 0,
+		"Rys follows precision with ordinary freezing Crossfire")
+	await _frames(35)
+	await _send_key(KEY_1)
+	carrier.queue_free()
+	Input.action_press("technique")
+	await _frames(22)
+	_check(p._sighted == drone, "Drone core can be sighted directly")
+	var wall := StaticBody2D.new()
+	var collision := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(8, 60)
+	collision.shape = box
+	wall.add_child(collision)
+	wall.position = p.position + Vector2(40, -20)
+	game.crossing.add_child(wall)
+	await _frames(3)
+	_check(p._sighted == null and p._focus_time == 0, "Solid cover breaks an existing sight line")
+	wall.queue_free()
+	await _frames(5)
+	_check(p._sighted == drone and p._focus_time < PlayerBase.FOCUS_TIME, "Reacquiring starts a fresh lock")
+	await _send_key(KEY_2)
+	Input.action_release("technique")
+	await _frames(2)
+	_check(not p._focusing and drone._hp == 8 and p._claw_cooldown == 0,
+		"Switching cancels focus without firing or starting a claw")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
 func _audit_claws() -> void:
 	await _start_round(false)
 	var game := current_scene
@@ -1601,16 +1681,16 @@ func _audit_claws() -> void:
 	target.set_physics_process(false)
 	target._facing = -1
 	await _send_key(KEY_C)
-	_check(target._hp == 20 and p._claw_cooldown == 0, "Sova ignores claw input")
+	_check(target._hp == 20 and p._claw_cooldown == 0, "Tapping C as Sova leaves claws ready")
 	await _send_key(KEY_2)
 	await _send_key(KEY_C)
 	_check(target._hp == 20 and target._guard_flash > 0 and p.tag_time == 0,
 		"Frontal armor blocks claws and denies Crossfire")
 	await _frames(24)
 	target._facing = 1
-	Input.action_press("claw")
+	Input.action_press("technique")
 	await _frames(27)
-	Input.action_release("claw")
+	Input.action_release("technique")
 	_check(target._hp == 12 and p.tag_time > 0 and p.signature_ready() and not p.is_evading(),
 		"Holding C lands one unprotected flank hit and saves Q")
 	await _send_key(KEY_1)
@@ -1854,7 +1934,7 @@ func _audit_crouch() -> void:
 		var pose := hero.anim.sprite_frames.get_frame_texture(hero.anim.animation, hero.anim.frame) as AtlasTexture
 		_check(hero.anim.animation == &"crouching" and pose.atlas.resource_path.ends_with(name.to_lower() + "_crouch.png"),
 			"%s uses a dedicated crouch sprite after switching" % name)
-		var tip := hero._weapon.to_global(hero._weapon._barrel_tip())
+		var tip := hero._weapon.to_global(hero._weapon.barrel_tip())
 		Input.action_press("shoot")
 		await _frames(1)
 		Input.action_release("shoot")

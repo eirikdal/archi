@@ -83,6 +83,18 @@ func _in_burst_window() -> bool:
 		return false
 	return _burst_phase < burst_on
 
+func precision_ready() -> bool:
+	return _cooldown <= 0.0 and burst_pause_remaining() <= 0.0
+
+func fire_precision() -> void:
+	if not precision_ready():
+		return
+	_cooldown = 0.36
+	_sfx.stream = SHOT_SOUNDS["Rifle"]
+	_sfx.pitch_scale = 0.72
+	_sfx.play()
+	fired.emit()
+
 func try_fire() -> void:
 	# The gameplay clock drives the burst independently of audio playback.
 	if not _in_burst_window():
@@ -97,7 +109,7 @@ func try_fire() -> void:
 
 func _fire_volley(kind: String, angles: Array) -> void:
 	var basis_x := (_muzzle.global_transform.x if _muzzle else global_transform.x).normalized()
-	var spawn_pos := to_global(_barrel_tip())
+	var spawn_pos := to_global(barrel_tip())
 	# Pellets from one trigger pulse share their hit record. Even at point-blank
 	# range, each target takes the same single hit as it would from the rifle.
 	var volley_hits := {}
@@ -136,7 +148,7 @@ const MODULES := {
 	"PermaFrostFan": Rect2(684, 814, 532, 185),
 }
 
-func _barrel_tip() -> Vector2:
+func barrel_tip() -> Vector2:
 	var origin := to_local(_muzzle.global_position) if _muzzle else Vector2.ZERO
 	var extension := 3.0 if MODULES.has(power) else 0.0
 	return origin + visual_offset + Vector2(spawn_forward_px + extension, 0)
@@ -159,7 +171,7 @@ func _draw() -> void:
 		draw_rect(Rect2(-6, -2, 5, 1), Color("#77c7b9"))
 	if flash <= 0.0:
 		return
-	draw_set_transform(_barrel_tip())
+	draw_set_transform(barrel_tip())
 	var intensity := clampf(flash / (0.095 if slug else 0.065), 0.0, 1.0)
 	var reach := roundf((16 if slug else 12) * sqrt(intensity))
 	var width := 3 if slug else 2

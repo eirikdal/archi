@@ -75,7 +75,7 @@ hero3={
 ]
 }
 
-claw={
+technique={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":67)]
 }

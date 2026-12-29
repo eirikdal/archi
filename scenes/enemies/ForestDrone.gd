@@ -45,6 +45,12 @@ func _ready() -> void:
 func freeze() -> void:
 	frost_remaining = 0.9
 
+func weak_point_open() -> bool:
+	return true
+
+func weak_point() -> Vector2:
+	return global_position
+
 func lynx_target_center() -> Vector2:
 	return global_position
 
