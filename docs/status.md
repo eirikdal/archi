@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026 on [main at f847c68](https://github.com/eirikdal/archi/commit/f847c68). The last gameplay implementation is [dec558f](https://github.com/eirikdal/archi/commit/dec558f). Only documentation changed through this review.
+Last reviewed 29 December 2026. The Teamwork HUD update and its regression checks are in [7611380](https://github.com/eirikdal/archi/commit/7611380).
 
 ## Direction
 
@@ -10,10 +10,16 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 - Lviv (Oak Forest and bridge) and Kyiv (defense and extraction) have playable routes, retries, garage progression and standard-gear testing.
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
-- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. The gold move name signals a change, but gives no advance indication that E will spend the meter and swap heroes. The web controls footer omits E. The active hero name and HP use separate areas above the health bar. The web export had been placing the labels at the same origin.
+- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web controls footer omits E. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
-## Combat readability review
+## Teamwork HUD verification
+
+- Godot 4.8 `bash tools/check.sh --audit` passed with zero failures and no engine errors. The audit checks the white assist text and the gold cost, switch and finisher text for both heroes. Both E finishers emptied Teamwork and handed control to the named partner.
+- Exported Web with Godot 4.8 and played in Chromium/SwiftShader at a 1152×648 browser viewport. Via Start → Oak Forest, checked both white assist prompts. Via Continue → Kyiv with an isolated save and standard kits, five Rys assists filled the meter. Checked the gold line as Sova, switched to Rys with 2, and checked the gold line again. The next E emptied Teamwork, switched Rys to Sova and restored “E • Rys Assist”. The reverse handoff was verified in the audit.
+- An uncoached first-time player test is still pending.
+
+## Previous combat readability review
 
 Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playwright keyboard input in Chromium/SwiftShader at 1152×648. Godot reported 4.8 stable. The served `index.pck` matched the Git blob at [gh-pages 7ed84fd](https://github.com/eirikdal/archi/commit/7ed84fd), deployed from [b7fcd24](https://github.com/eirikdal/archi/commit/b7fcd24). Checked with `git hash-object --stdin`, `git ls-tree` and `git diff --stat b7fcd24..f847c68`.
 
@@ -33,9 +39,7 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Before 21.2, test a single change to the existing gold E line. Keep the partner visible and name the commitment under TEAMWORK. For example, white **E • Rys Assist** becomes gold **E • Spend all · Switch to Rys**. Mirror it for Sova. This helps players decide whether to save the meter before pressing E. The cinematic comes too late to inform that choice. Keep firing and recovery untouched.
-
-Compare the current cue and the proposed line with separate first-time players in Kyiv. Before their first gold E, ask “What will happen if you press E now?” Listen for both a spent meter and control of the other hero without prompting. This remains a proposal.
+Test the updated cue with first-time players in Kyiv. Before their first gold E, ask “What will happen if you press E now?” Listen for both a spent meter and control of the named partner without prompting. Cinematic finishers remain a separate 21.2 task.
 
 ## Start the next chat
 
