@@ -17,6 +17,7 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 - Godot 4.8 `bash tools/check.sh --audit` passed with zero failures and no engine errors. The audit checks the white assist text and the gold cost, switch and finisher text for both heroes. Both E finishers emptied Teamwork and handed control to the named partner.
 - Exported Web with Godot 4.8 and played in Chromium/SwiftShader at a 1152×648 browser viewport. Via Start → Oak Forest, checked both white assist prompts. Via Continue → Kyiv with an isolated save and standard kits, five Rys assists filled the meter. Checked the gold line as Sova, switched to Rys with 2, and checked the gold line again. The next E emptied Teamwork, switched Rys to Sova and restored “E • Rys Assist”. The reverse handoff was verified in the audit.
+- [CI](https://github.com/eirikdal/archi/actions/runs/52480133056) passed for [32a877f](https://github.com/eirikdal/archi/commit/32a877f). GitHub Pages reported a successful build for [480119b](https://github.com/eirikdal/archi/commit/480119b), and the served `index.pck` matched that deployment's Git blob.
 - An uncoached first-time player test is still pending.
 
 ## Previous combat readability review
