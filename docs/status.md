@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [6742201](https://github.com/eirikdal/archi/commit/6742201) adds environmental combat in milestone 21.6.
+Last reviewed 29 December 2026. Reviewed implementation [45c474a](https://github.com/eirikdal/archi/commit/45c474a) revisits Teamwork in milestone 21.7.
 
 ## Direction
 
@@ -12,6 +12,17 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.7 · Opening patrol and Teamwork
+
+Eirik found the partner actions hard to understand and the meter too slow. An 8 HP rifleman dies to one gold shot. This used to open Crossfire for 1.35 seconds with no nearby target and no charge for the hit. A five-second cooldown also made the next call unavailable on approach. Sova could still earn charge from a completely blocked volley elsewhere.
+
+- The first damaging gold shot, claw or pounce per enemy earns 20, shared across heroes. Successful assists and useful Crossfire still earn 20 each. Assist recovery is three seconds. Empty calls and fully armored volleys without an interception earn nothing and leave the call ready. Boss damage, switch windows, Q and the 100-point cost are unchanged.
+- The runner moved from x1190 to x1080 under the first lookout, 130 px behind the second rifleman. Short cues over the hero show the current input for freezing or covering fire, techniques, Crossfire and the gold handoff. A larger bar shows the total and the latest gain. Calls show the effect, recovery, armor or lack of a clear target. See [controls](../README.md#call-your-partner-with-e).
+- Matched 60 Hz Godot 4.8 keyboard replay from the configured menu via Enter with standard gear, no position, target or meter edits. Times from forest entry, including 10 ticks before movement. Hold D, jump both logs, use E then gold C on each rifleman, stop at x896, press 2 at 6.82 s and E at 7.30 s. On e383cff, one assist and a dodge left 30/100, two kills and no finisher. On 45c474a, two assists, two precision kills and a dodge gave 90. Rys froze the runner for the final 10 at 6.83 s. The Alley-Oop spent 100 during cooldown, killed the runner and returned control to Sova at full HP. A second route switched to Rys before the second log, double jumped, pounced and switched to Sova for piercing Crossfire. Three kills and 90 saved at full HP. Earlier pounce attempts missed and took damage.
+- Linux baseline `bash tools/check.sh --import` passed 105 checks. Final `bash tools/check.sh --audit` passed 595 without engine errors, including the opening via keyboard and simulated pad, armor, repeat-hit and empty-call checks, Lviv victory, both Kyiv routes, props, gear and retry. Both runners allow 41,500 frames for the added replays. Temporary measurement scripts initially reported resources at abrupt shutdown. Unloading and allowing audio cleanup as in the audit produced clean repeat runs.
+- [CI](https://github.com/eirikdal/archi/actions/runs/52535221017) and [Pages](https://github.com/eirikdal/archi/actions/runs/52535591065) passed. CI still logged missing fontconfig support. With normal TLS verification, the [served test build](https://eirikdal.github.io/archi/) returned the updated footer and an index.pck matching Git blob eb0b7f3 from [90f769e](https://github.com/eirikdal/archi/commit/90f769e). Isolated Chromium/SwiftShader with certificate errors ignored, via Enter, D, Space and E, showed the frozen rifleman, 20/100, +20 and the gold release hint. C killed the rifleman, showing 40/100 and the switch countdown. Simulated RB changed to Rys with a North prompt. The complete finisher chain was verified in native Godot only.
+- Human discovery, repeat finisher frequency across longer fights, sound, physical controllers, Windows and iPad remain unverified. No known progression blocker.
 
 ## 21.6 · Environmental combat
 
@@ -90,4 +101,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Proposed 21.7, pending approval. Revisit one patrol with two approaches on standard gear. When human testing resumes, watch whether the amber hook prompts a switch while the crate is still falling. Keep the paired iPad Safari controller check on the deferred list.
+Watch one uncoached standard-kit start through the first lookout. Does the player notice the switch opportunity and understand who takes control on gold before pressing the button? Check repeat frequency in a longer fight before further tuning. No 21.8 work in this pass.
