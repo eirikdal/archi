@@ -1,6 +1,6 @@
 # Working on Owlboys: Night Shift
 
-Start with `git status --short`. Preserve existing work. Read [README.md](README.md) and [the first reboot handoff](docs/first-reboot.md) for the live game and the reasons behind its design. For planning, consult [phase two](docs/phase-two.md). The [original review](docs/reboot.md) and [partner pitches](docs/partners.md) are historical references. Proposals are options. Follow the user's current request when choosing scope.
+Start with `git status --short`. Preserve existing work. Read [README.md](README.md) and [the first reboot handoff](docs/first-reboot.md) for the live game and the reasons behind its design. For planning, consult [project status](docs/status.md) first, then [phase two](docs/phase-two.md). The [original review](docs/reboot.md) and [partner pitches](docs/partners.md) are historical references. Proposals are options. Follow the user's current request when choosing scope.
 
 ## Use the AI budget efficiently
 
@@ -18,6 +18,15 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 - Read the relevant files and test results once. Reuse verified findings, batch independent checks and keep progress reports concise. Investigate failures and rerun affected checks after fixes.
 - Run targeted tests during implementation and perform one integrated regression pass before handoff or publication. Repeat the full suite if subsequent changes could affect its results.
 - Use short player playtests for creative decisions, visuals and game feel. Deliver a playable result with a concise explanation of what changed and what needs the owner's judgment.
+
+## Working across Codex chats
+
+- Start a fresh implementation chat for one bounded feature, bug or verification task. Begin from the current branch and [project status](docs/status.md), not an earlier chat transcript. Check the linked plan and only the relevant files. An ongoing discussion may propose changes; it does not authorise them automatically.
+- Before coding, state the desired outcome, acceptance check and out-of-scope work. If the status snapshot is older than `main`, inspect the intervening changes and use the repository as the source of truth.
+- One writer to `main` at a time. Use small sequential commits under the existing push policy; ask before parallel implementation that might overlap or before adopting a different branch/release strategy.
+- On handoff, update `docs/status.md`: last reviewed implementation commit, what works, actual verification (command/run and result), what remains unverified, next recommended task and blockers. Update the existing plan only if a decision or priority actually changed. Do not duplicate a changelog or carry an exhaustive chat transcript.
+- Correct the status if tests are pending or fail. Do not treat simulator/automated checks as a real-device or human playtest, and distinguish proposed work from explicitly approved work.
+- Finish with a short summary, commit/reference, verification and next step. Keep unrelated ideas in the plan, not in the active task.
 
 ## Make one change playable
 

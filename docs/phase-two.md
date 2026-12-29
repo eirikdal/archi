@@ -1,5 +1,7 @@
 # Phase two · Combat expansion
 
+For the current baseline, verification and next bounded task, start with [project status](status.md). This file is the detailed design roadmap; proposals are not automatic instructions to implement.
+
 ## 19.1 · Crouch and drop
 
 Hold S or Down to plant your feet and aim low. Turn, fire or switch partners in place. Hold Down through a slide to finish in a crouch. Down and Space drops through the current one-way deck. Solid ground still supports a normal jump. Rys keeps his midair jump after dropping.
