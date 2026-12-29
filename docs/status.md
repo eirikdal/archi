@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Milestone 21.5a adds controller support.
+Last reviewed 29 December 2026. Reviewed implementation [ccd5b48](https://github.com/eirikdal/archi/commit/ccd5b48) adds controller support in milestone 21.5a.
 
 ## Direction
 
@@ -10,15 +10,16 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 - Lviv (Oak Forest and bridge) and Kyiv (defense and extraction) have playable routes, retries, garage progression and standard-gear testing.
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
-- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer links the controls to keyboard and standard gamepad inputs. The active hero name and HP use separate areas above the health bar.
+- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
 ## 21.5a · Controller support
 
-- Controller play covers the title screen, Options, combat, pause, results, garage, retries and the trip between missions. See the [control mapping](../README.md#try-it). The HUD changes its key and button prompts with the input in use.
+- Controller play covers the title screen, Options, combat, pause, results, garage, retries and the trip between missions. The HUD changes its key and button prompts with the input in use. [Control mapping](../README.md#try-it).
 - Sova fires on a deliberate release of the control that started aiming. Losing the controller, game focus or the browser tab cancels the charge. Hold LT again from neutral after returning.
-- Godot 4.8 on Linux. The short check passed 93 assertions. `bash tools/check.sh --audit` passed 567 assertions without engine errors. The audit drove Lviv from Start through the bridge victory using joypad events and also covered the keyboard regressions and both Kyiv routes. The controller trials cover input combinations, gold aim, connection and window focus interruptions, both assists and finishers, pause, retry, locked and unlocked gear, and travel to Kyiv.
-- The local Web export was exercised in Chromium with a simulated browser Gamepad API, including an actual canvas focus change and simulated tab visibility and suspension. It covered gold release, disconnect and reconnection, both assists and finishers, pause, results, garage navigation and retry. A reconnect trial exposed the gap between the browser's first pad sample and Godot's first axis event. The game now checks that sample before rearming LT.
+- Godot 4.8 on Linux. The short check passed 93 assertions. `bash tools/check.sh --audit` passed 567 assertions without engine errors. The audit drove Lviv from Start through the bridge victory using joypad events and also covered the keyboard regressions and both Kyiv routes. The controller trials cover input combinations, gold aim, connection and window focus interruptions, both assists and finishers, pause, retry, locked and unlocked gear, and travel to Kyiv. A separate forced headless shutdown reproduced the existing menu MP3 resource warning on both the baseline and this implementation.
+- The local Web export was exercised in Chromium with a simulated browser Gamepad API, including an actual canvas focus change and simulated tab visibility and suspension. It covered gold release, disconnect and reconnection, both assists and finishers, pause, results, garage navigation and retry. A reconnect trial exposed the gap between the browser's first pad sample and Godot's first axis event. The game now checks that sample before rearming LT. A separate fixed-clock replay sent simulated gamepad input through the browser API from Start to a natural Lviv victory, with rendering disabled during the replay.
+- CI Web export and Pages deployment passed. The public footer shows the controller guide, and the public `index.pck` matches Git blob `fdc7f22` in deployment `11e1b8a` from `ccd5b48`. The pack check used normal TLS verification. An isolated Chromium context exercised the deployed title, Options, forest and pause/resume/back using simulated pad input. Chromium needed a certificate-error override in this environment. [CI](https://github.com/eirikdal/archi/actions/runs/52500896559) · [Pages](https://github.com/eirikdal/archi/actions/runs/52501213228) · [Public build](https://eirikdal.github.io/archi/) · [Deployment commit](https://github.com/eirikdal/archi/commit/11e1b8a).
 - Physical controller comfort, Windows and iPad Safari with a paired controller remain unverified.
 
 ## 21.5 · Sova glide and precision
