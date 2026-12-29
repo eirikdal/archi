@@ -58,9 +58,10 @@ Playtest Kyiv’s shield carrier and marksman with standard gear. Can a new play
 
 - **21.2 · Cinematic finishers.** Give each move distinct two-hero choreography, impact timing, camera and audio. Keep the interruption short.
 - **21.3 · Enemy reactions.** Stagger, launch, knockback and collisions. Let Rys launch enemies for Sova to shoot. Limit boss reactions.
-- **Playtest checkpoint.** Before expanding further, watch whether players voluntarily chain assists, switches and follow-up shots, and can distinguish a finisher from an assist.
+- **Playtest checkpoint (deferred).** The owner chose to continue 21.4 without waiting for a manual playtest. When available, watch whether players voluntarily chain assists, switches and follow-up shots, and can distinguish a finisher from an assist. Continue automated regression checks.
 - **21.4 · Rys.** Pounces, close-range claws and movement chains.
 - **21.5 · Sova.** Gliding, precision shots and visible weak points.
+- **21.5a · Controller support.** Map all gameplay actions, menus, pause/retry and hero switching to a coherent gamepad layout while retaining keyboard controls. Use shared input actions, sensible dead zones and context-appropriate prompts; handle controller connection and disconnection without losing control. Verify a full playable route and both partner assists/finishers with a controller on PC and the Web test build; verify iPad browser compatibility with a real paired controller when available. Native iPad and touch controls remain separate work. Revisit mapping and comfort in 21.10.
 - **21.6 · Environmental combat.** Suspended cargo, power boxes and destructible cover with in-world cues.
 - **21.7 · Encounter redesign.** Give existing patrols multiple approaches with standard gear.
 - **21.8 · Petro’s moving bus.** Fight on the roof, duck signs and board pursuing vehicles.
