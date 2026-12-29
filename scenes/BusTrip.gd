@@ -114,7 +114,14 @@ func _show_map() -> void:
 
 func _arrive() -> void:
 	_leaving = true
-	get_tree().change_scene_to_file.call_deferred(Campaign.STOPS[destination].scene)
+	start_ride(get_tree(), destination)
+
+
+static func start_ride(tree: SceneTree, stop: int) -> void:
+	var scene := load(Campaign.STOPS[stop].scene) as PackedScene
+	var game := scene.instantiate()
+	game.on_bus = stop == 1
+	tree.change_scene_to_node.call_deferred(game)
 
 
 func _input(event: InputEvent) -> void:

@@ -171,9 +171,11 @@ Win the full mission to see Petro cross the bridge. Press Enter to skip directly
 
 ### Take the bus to Kyiv
 
-In the garage after **The Last Bus**, choose **Next Call • KYIV**. Olha calls the crew at the workbench. Follow Petro’s bus from Lviv to Kyiv on the map, then step off at dawn in **One More Stop**. Enter skips one scene at a time. Your gear comes along. You can also choose **Continue** from the title after clearing the bridge, including on older saves with Wide Wing.
+In the garage after **The Last Bus**, choose **Next Call • KYIV**. Olha calls the crew at the workbench. Follow Petro’s bus east on the map. Enter or South skips the call and map one at a time. Your gear comes along. You can also choose **Continue** from the title after clearing the bridge, including on older saves with Wide Wing.
 
-Head left through the apartment blocks. Either defeat the two checkpoint guards on the street or take the roofs and strike the winch as Rys. Both routes lead to the rail yard, where the two optional weapon challenges await.
+On the outskirts, clear the roofs and jump left from the back of the bus to the gold beacon on the pursuing van. Hold the jump for distance. Rys can jump again in the air. Watch for two striped signs. Hold **S / Down** or push the stick down until each passes overhead. Clear the reinforcements and jump back to Petro. A missed jump usually costs 15 HP and puts you back on the bus. **Retry Rooftop** restarts the chase.
+
+You step off at dawn with full health in **One More Stop**. Kyiv retries skip the chase. Head left through the apartment blocks. Either defeat the two checkpoint guards on the street or take the roofs and strike the winch as Rys. Both routes lead to the rail yard, where the two optional weapon challenges await.
 
 Past the tracks, the signal box marks a retry point. If you fall after reaching it, **Retry at Signal** restores full health, the route you opened and earned weapon modules. The checkpoint lasts for this session’s retry chain. Returning through the title starts the mission again.
 

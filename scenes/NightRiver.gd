@@ -11,12 +11,13 @@ const PINES := preload("res://art/night/pines.png")
 var _clock := 0.0
 var _scroll := 0.0
 var dawn := false
+var road_speed := 0.0
 
 func _process(delta: float) -> void:
 	_clock += delta
 	var camera := get_viewport().get_camera_2d()
 	if camera:
-		_scroll = camera.get_screen_center_position().x
+		_scroll = camera.get_screen_center_position().x + road_speed * _clock
 	queue_redraw()
 
 func _strip(texture: Texture2D, travel: float) -> void:

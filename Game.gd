@@ -39,6 +39,9 @@ var _retry_label := "Retry Mission"
 var _fall_tween: Tween
 var crossing: ForestCrossing
 var rescue: DawnRescue
+const RoofRide := preload("res://scenes/RoofRide.gd")
+var on_bus := false
+var ride: RoofRide
 var duel_started := false
 static var _pending_rematch_power := ""
 static var _pending_rematch_hero := "Sova"
@@ -93,7 +96,20 @@ func _ready() -> void:
 	var camera := player.get_node("Camera2D") as Camera2D
 	camera.opponent = null
 	camera.global_position.x = player.global_position.x
-	if mission_index == 1:
+	if on_bus:
+		ride = RoofRide.new()
+		crossing = ride
+		ride.arrived.connect(_leave_bus)
+		$StaticBody2D.collision_layer = 0
+		$GroundStreamer.hide()
+		$GroundStreamer.set_process(false)
+		tank.hide()
+		player.position = Vector2(94, 34)
+		camera.set_physics_process(false)
+		camera.global_position = Vector2(0, -9)
+		camera.force_update_scroll()
+		$Panorama/NightRiver.road_speed = RoofRide.SPEED
+	elif mission_index == 1:
 		rescue = DawnRescue.new()
 		rescue.rescued.connect(_on_rescued)
 		crossing = rescue
@@ -121,6 +137,8 @@ func _ready() -> void:
 	player.crossfire.connect(_crossfire)
 	player._weapon.power_changed.connect(_on_power_changed)
 	_on_power_changed(player._weapon.power)
+	if ride:
+		return
 	if OS.is_debug_build() and not OS.has_feature("web") and not _pending_rematch_power.is_empty():
 		_is_rematch = true
 		player.position.x = ForestCrossing.BRIDGE_X
@@ -146,6 +164,12 @@ func _ready() -> void:
 			_radio.finished.connect($PlayerHealthBar.show)
 			_radio.begin(player, camera)
 		_retrying = false
+
+
+func _leave_bus() -> void:
+	if _round_state == RoundState.ACTIVE:
+		_round_state = RoundState.LEAVING
+		get_tree().change_scene_to_file.call_deferred(Campaign.STOPS[mission_index].scene)
 
 
 func _change_score(track: AudioStream, offset := 0.0, level_db := -14.0) -> void:
@@ -458,7 +482,10 @@ func _show_result(won: bool) -> void:
 			detail.text = "OLHA  •  ALL ABOARD. EVEN THE RADIO.\nEND OF THIS SHIFT."
 	else:
 		detail.text = "The bridge is still blocked." if duel_started else "Petro is still waiting."
-		if rescue:
+		if ride:
+			_retry_label = "Retry Rooftop"
+			detail.text = "Petro is circling back. Hold Down under the signs."
+		elif rescue:
 			detail.text = "Olha is still on the air. Get her to the bus."
 	var rewards := $RoundResult/Garage/%GearRewards as Label
 	rewards.visible = not _new_gear.is_empty()
@@ -682,6 +709,9 @@ func _update_team_cue(delta: float, charged: bool, ice: bool) -> void:
 	_team_cue.text = cue
 	_team_cue.modulate = Color("#ffce64") if charged else Color("#92ffef")
 	_team_cue.position = (player.get_global_transform_with_canvas().origin - Vector2(180, 153)).round()
+	if ride:
+		_team_cue.position.x = clampf(_team_cue.position.x, 8, 784)
+		_team_cue.visible = _team_cue.visible and not ride.warning() and _team_cue.position.y > 240
 
 func _process(delta: float) -> void:
 	if _round_state == RoundState.ACTIVE:
@@ -723,7 +753,11 @@ func _process(delta: float) -> void:
 			var move_name := "CROSSFIRE"
 			_tag_hint.text = "%s   %s   %.1fs" % [move_name, action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
-	if _round_state == RoundState.ACTIVE and rescue:
+	if _round_state == RoundState.ACTIVE and ride:
+		_mission_progress.max_value = ride.SIGNS.size()
+		_mission_progress.value = ride.passed
+		_mission_label.text = ride.objective()
+	elif _round_state == RoundState.ACTIVE and rescue:
 		_mission_progress.max_value = -DawnRescue.STOP_X
 		_mission_progress.value = -player.position.x
 		if is_instance_valid(rescue.helicopter) and not rescue.helicopter_defeated:
@@ -811,6 +845,9 @@ func _retry() -> void:
 	if _round_state != RoundState.RESULTS or not _result_input_ready:
 		return
 	_round_state = RoundState.LEAVING
+	if ride:
+		BusTrip.start_ride(get_tree(), mission_index)
+		return
 	_retrying = true
 	if rescue and rescue.checkpoint_reached and not _epilogue:
 		_rescue_retry = rescue.get_retry_state()

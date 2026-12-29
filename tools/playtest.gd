@@ -282,6 +282,88 @@ func _audit_garage() -> void:
 		"Mission retry keeps garage choices and resets field gear")
 
 
+func _ride_input(key: Key, down: bool, pad: bool) -> void:
+	if not pad:
+		_key_state(key, down)
+	elif key == KEY_X:
+		_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0 if down else 0.0)
+	else:
+		var buttons := {KEY_A: JOY_BUTTON_DPAD_LEFT, KEY_D: JOY_BUTTON_DPAD_RIGHT,
+			KEY_S: JOY_BUTTON_DPAD_DOWN, KEY_SPACE: JOY_BUTTON_A, KEY_E: JOY_BUTTON_Y,
+			KEY_2: JOY_BUTTON_RIGHT_SHOULDER}
+		_pad_button(buttons[key], down)
+
+
+func _ride_to_kyiv(pad: bool) -> void:
+	var game := current_scene
+	var p := game.player as PlayerBase
+	var camera := p.get_node("Camera2D") as Camera2D
+	_check(game.ride != null and not game.rescue and p.health.current == 100
+		and p.sova_gear == Gear.equipped("Sova") and p.rys_gear == Gear.equipped("Rys"),
+		"The road opens with garage kits and fresh health")
+	var presses := {10: KEY_E, 18: KEY_X, 50: KEY_A, 97: KEY_SPACE, 168: KEY_S,
+		302: KEY_D, 338: KEY_SPACE, 450: KEY_S}
+	var releases := {14: KEY_E, 140: KEY_SPACE, 163: KEY_A, 300: KEY_S,
+		380: KEY_SPACE, 397: KEY_D, 440: KEY_X, 595: KEY_S}
+	if pad:
+		presses[75] = KEY_2
+		releases[79] = KEY_2
+	var safe_hp := 0
+	for tick in 635:
+		await physics_frame
+		if presses.has(tick):
+			_ride_input(presses[tick], true, pad)
+		if releases.has(tick):
+			_ride_input(releases[tick], false, pad)
+		if tick == 40:
+			_check(p.teamwork >= 20, "A roof assist earns Teamwork")
+		if tick == 200:
+			safe_hp = p.health.current
+			_check(game.ride.boarded and p.crouching and game.ride.warning()
+				and (not pad or p.hero_id == "Rys"), "Jump left, tag the van and duck on cue")
+		if tick == 299:
+			_check(game.ride.passed == 1 and p.health.current == safe_hp,
+				"First gantry clears the crouched hero on the van")
+		if tick == 470:
+			safe_hp = p.health.current
+			_check(p.position.x > 0 and p.crouching and game.ride.defeated_scouts == 5
+				and camera.get_screen_center_position().is_equal_approx(Vector2(0,-9)),
+				"Both roofs stay framed through the return jump and second patrol")
+		if tick == 610:
+			_check(game.ride.departure > 0 and p.health.current == safe_hp,
+				"Second sign clears Petro's roof and the van drops back")
+	await _frames(65)
+	_check(current_scene != game and current_scene.rescue != null and current_scene.ride == null,
+		"The chase ends naturally in Kyiv")
+
+
+func _ride_recovery() -> void:
+	var game := current_scene
+	var p := game.player as PlayerBase
+	_key_state(KEY_X, true)
+	await _frames(44)
+	_key_state(KEY_A, true)
+	await _frames(69)
+	_key_state(KEY_A, false)
+	_key_state(KEY_X, false)
+	await _frames(25)
+	_check(p.position.x > 0 and p.is_on_floor() and p.health.current < 100,
+		"Missing the jump costs health and puts the crew back on the bus")
+	var hits: Array[int] = []
+	p.health.damaged.connect(func(amount: int): hits.append(amount))
+	await _frames(180)
+	_check(game.ride.passed == 1 and hits.count(25) == 1,
+		"Staying upright takes one sign hit")
+	p.health.apply_damage(999)
+	await _frames(50)
+	_check(game.retry_button.has_focus() and game.retry_button.text.contains("Rooftop")
+		and not game.next_button.visible, "Defeat offers a rooftop retry without another stop")
+	await _send_key(KEY_R)
+	await _frames(8)
+	_check(current_scene.ride != null and current_scene.ride.passed == 0
+		and current_scene.player.teamwork == 0, "Retry resets both roofs without repeating travel")
+
+
 func _audit_campaign() -> void:
 	await _enter_duel_for_test()
 	var game := current_scene
@@ -321,6 +403,8 @@ func _audit_campaign() -> void:
 	_check(not [road.get_point_position(0), road.get_point_position(road.point_count - 1), Vector2(840, 493)].any(is_occupied),
 		"Occupation shading clears both bus stops and the Sea of Azov")
 	await _frames(290)
+	await _ride_recovery()
+	await _ride_to_kyiv(false)
 	game = current_scene
 	_check(game.mission_index == 1 and game._radio.active and game.player.rys_gear == "brakes"
 		and game.player.sova_gear == "tuned" and game.player._weapon.power == "Rifle",
@@ -354,6 +438,7 @@ func _audit_campaign() -> void:
 	_check(is_instance_valid(trip) and trip.chart != null, "Skipping the call still shows the map")
 	await _send_key(KEY_ENTER)
 	await _frames(8)
+	await _ride_to_kyiv(false)
 	_check(current_scene.mission_index == 1 and current_scene._radio.active,
 		"Skipping travel enters the same playable intro")
 	await _drive_rescue(false)
@@ -1810,7 +1895,7 @@ func _audit_gamepad() -> void:
 	_check(trip.chart != null, "South skips the call to the campaign map")
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(8)
-	_check(current_scene.scene_file_path == "res://scenes/Dawn.tscn", "South skips the map and enters Kyiv")
+	await _ride_to_kyiv(true)
 	await _tap_pad(JOY_BUTTON_START)
 	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
 	await _tap_pad(JOY_BUTTON_A)
