@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed: 29 December 2026. HUD implementation reviewed at [`dec558f`](https://github.com/eirikdal/archi/commit/dec558f) and integrated into `main` at [`b7fcd24`](https://github.com/eirikdal/archi/commit/b7fcd24f84e09614e399b89ae62113967c04a66b). Check current `main` before starting the next change.
+Last reviewed 29 December 2026 on [main at f847c68](https://github.com/eirikdal/archi/commit/f847c68). The last gameplay implementation is [dec558f](https://github.com/eirikdal/archi/commit/dec558f). Only documentation changed through this review.
 
 ## Direction
 
@@ -13,7 +13,15 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. The gold move name signals a change, but gives no advance indication that E will spend the meter and swap heroes. The web controls footer omits E. The active hero name and HP use separate areas above the health bar. The web export had been placing the labels at the same origin.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
-## Verification
+## Combat readability review
+
+Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playwright keyboard input in Chromium/SwiftShader at 1152×648. Godot reported 4.8 stable. The served `index.pck` matched the Git blob at [gh-pages 7ed84fd](https://github.com/eirikdal/archi/commit/7ed84fd), deployed from [b7fcd24](https://github.com/eirikdal/archi/commit/b7fcd24). Checked with `git hash-object --stdin`, `git ls-tree` and `git diff --stat b7fcd24..f847c68`.
+
+- **E changes visibly, but the cost and switch are easy to miss.** Via Continue • Kyiv (isolated save with Lviv cleared, standard kits), crouched opposite the first rifleman. Each of four Rys assists left Sova in control and showed a countdown. On the fifth, the teal bar turned gold and “E • DEATH FROM ABOVE” replaced the countdown immediately. It stayed visible while the rifleman resumed firing. The next E emptied the bar, changed Rifle to Slug Carbine and showed Rys with “E • Sova Assist”. At the exact moment the partner matters most, his name disappears from the prompt. The gold reads as an upgrade to the familiar call. The handoff only became explicit after pressing E.
+- **Recovery is easier to follow than to time precisely.** Via Start → Oak Forest → Retry Mission, held X facing away to keep the first shooter alive. In successive frames the small orange bar filled above Sova even during red damage flashes, then vanished as fire resumed. Its position helps separate it from the dashed incoming fire. The next shot was clearer confirmation than the disappearing bar. With X held, firing resumed automatically. The existing 1.10 s burst and 0.38 s pause are source values, unchanged.
+- **Limits.** Informed design review from browser captures. Software rendering sampled only a few frames per pause. Exact real-time perception, released-trigger timing, audio, the reverse finisher and busy multi-enemy fights remain unverified in this pass. No uncoached human test. No gameplay edits or new audit run.
+
+## Earlier verification
 
 - HUD implementation, Godot 4.8: `bash tools/check.sh --audit` passed with zero failures. The new assertions cover Sova and Rys at 100 and 75 HP after entering via Start. The same short test against the baseline Web pack failed all four HUD assertions. It passed against the updated Web pack.
 - Played the running local Web export through Start in Chromium with SwiftShader. Both labels were readable for both heroes at 100 and 80 HP in a 1152×648 browser viewport. Checked both heroes at 100 and 75 HP in native Godot at 1152×648 windowed and 1600×900 fullscreen. The native capture script reported resources still in use at shutdown after all eight captures. The Web shell's fullscreen control was unverified. These checks did not assess audio or game feel.
@@ -23,12 +31,12 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Played the existing [web export](https://github.com/eirikdal/archi/commit/3978012b11cbeaddd42bc49e354530c14d3b0d37) locally in Chromium/SwiftShader with keyboard input, 1152×648 window, standard kits. Used Start and Continue to Kyiv (isolated save with Lviv cleared). Five Rys assists froze the rifleman and charged Death From Above. E spent the meter and switched to Rys, who then called Sova near the marksman. Shield exposure, exact interception and Alley-Oop were verified in simulation only. No uncoached human, audio, fullscreen or recovery-bar assessment.
 - The repository currently auto-publishes a web export on pushes to main and pull requests targeting main. The owner treats this web build as their test version and accepts the automatic deployment of verified main changes. A separate public release needs its own decision; changing the release workflow is a separate task.
 
-## Next tasks (recommended, not automatically authorised)
+## One recommended next step
 
-1. **Uncoached cue test:** Start Kyiv with standard kits, let a new player build full Teamwork with assists, then ask what pressing gold E will do before they use it. Check whether they anticipate the switch and can choose when to spend Teamwork.
-2. **Recovery bar:** Observe it under fire before proposing any timing or visual changes.
-3. **21.2 cinematic finishers, then 21.3 enemy reactions:** take one at a time, following the acceptance questions in [phase two](phase-two.md). Pause for an integrated playtest before the broader 21.4+ expansion. If the owner chooses a different priority, update this list.
+Before 21.2, test a single change to the existing gold E line. Keep the partner visible and name the commitment under TEAMWORK. For example, white **E • Rys Assist** becomes gold **E • Spend all · Switch to Rys**. Mirror it for Sova. This helps players decide whether to save the meter before pressing E. The cinematic comes too late to inform that choice. Keep firing and recovery untouched.
+
+Compare the current cue and the proposed line with separate first-time players in Kyiv. Before their first gold E, ask “What will happen if you press E now?” Listen for both a spent meter and control of the other hero without prompting. This remains a proposal.
 
 ## Start the next chat
 
-Read this file and [AGENTS.md](../AGENTS.md), check the current branch and relevant plan. Ask for or take exactly one authorised task from the list. Update this snapshot at handoff with the reviewed implementation commit, result/verification (including failures or limits), remaining issue and recommended next task. Keep detailed historical design rationale in [first reboot](first-reboot.md) and the roadmap in [phase two](phase-two.md).
+Read this file and [AGENTS.md](../AGENTS.md), check the current branch and relevant plan. Ask for or take exactly one authorised task at a time. Update this snapshot at handoff with the reviewed implementation commit, result/verification (including failures or limits), remaining issue and recommended next task. Keep detailed historical design rationale in [first reboot](first-reboot.md) and the roadmap in [phase two](phase-two.md).
