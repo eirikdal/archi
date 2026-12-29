@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [d660789](https://github.com/eirikdal/archi/commit/d660789) includes the first playable 21.4 pass.
+Last reviewed 29 December 2026. Reviewed implementation [0f89233](https://github.com/eirikdal/archi/commit/0f89233) includes the first playable 21.5 pass.
 
 ## Direction
 
@@ -12,6 +12,14 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists C and E. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.5 · Sova glide and precision
+
+- With standard gear, hold **C** to aim instead of firing and fan out the wing while falling (52 px/s). Face an exposed soldier or drone within 205 px. The sights converge on one weak point once the rifle is ready. Release during the shrinking gold ring (0.28–0.85 s) for 12 damage and the usual 1.35 s Crossfire opportunity on **2**. Early releases cancel, late shots deal 4. A shot costs 0.36 s of shared weapon recovery. Solid cover, active frontal armor and changing targets break the lock. Try white **E** to expose a shield. Rys still taps the same action for claws or pounce.
+- Godot 4.8 stable on Linux. Baseline `bash tools/check.sh --import` passed. `bash tools/check.sh` passed 49 checks. The new tests cover shield screening and assist exposure, early and late releases, held fire, glide, single-target damage, Rys Crossfire, drone targeting, cover, reacquisition and switching. The first test fixture missed the extra 10 Teamwork for breaking armor and pressed X before focus settled. Corrected both test assumptions. The first integrated audit passed 523 checks with two leaked CanvasItems at shutdown. Moved sight creation to `_ready`. Final `bash tools/check.sh --audit` passed all 523 checks without warnings or engine errors, including both standard-gear routes in Kyiv, Lviv, assists, finishers, claws, Crossfire and progression.
+- Clean local Web export. Chromium/SwiftShader, 1152×648, keyboard through Enter → Oak Forest with standard gear and no staged enemies. Saw the wing over the log, the gold weak point, a late hit, a precision kill, the Crossfire countdown and the switch to Rys across several attempts. Software rendering sampled few frames and release timing varied. Both C hints fit in Options. Existing arrow glyphs still appeared as boxes.
+- [CI](https://github.com/eirikdal/archi/actions/runs/52496223563) and [Pages](https://github.com/eirikdal/archi/actions/runs/52496508598) passed. CI still logged missing fontconfig support. The [served build](https://eirikdal.github.io/archi/) returned the new footer and its pack matched Git blob `c3d1432` from [gh-pages 5a7f54c](https://github.com/eirikdal/archi/commit/5a7f54c) via curl with normal TLS verification. In isolated Chromium with certificate errors ignored, the first timed run stopped at the log. A longer approach via Enter, D, Space and C cleared the log and eliminated the first rifleman. The 2 key switched to Rys. The Pages capture missed the countdown, which was visible locally.
+- Human combat feel tests for 21.2–21.5 remain deferred. Check the timing in a crowd, how often a player chooses to switch, and the sound mix. Windows, real iPad and native touch remain unverified. No controller work in this pass.
 
 ## 21.4 · Rys claws and pounce
 
@@ -64,7 +72,7 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Playtest just the first Oak Forest patrol with standard gear. Compare holding fire with jumping toward the rifleman, tapping C near the apex and choosing between Space and 1 after impact. Ask “What did the bounce let you do next?” Check whether the opening is visible before tuning the timing. Keep 21.5 separate.
+Next planned task is [21.5a · controller support](phase-two.md#next-milestones--combat-and-mission-variety), pending its own go-ahead. For a later human check, jump the first log as Sova with standard gear, hold C, release on gold and try 2. Ask “What told you when to release and when to switch?” Compare that with holding fire.
 
 ## Start the next chat
 
