@@ -64,6 +64,7 @@ var _lock_sound: AudioStreamPlayer2D
 
 func _ready() -> void:
 	add_to_group("lynx_target")
+	add_to_group("claw_target")
 	add_to_group("infantry")
 	_home_x = position.x
 	match role:

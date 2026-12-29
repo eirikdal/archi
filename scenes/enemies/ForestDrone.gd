@@ -20,6 +20,7 @@ var _rotor: AudioStreamPlayer2D
 
 func _ready() -> void:
 	add_to_group("lynx_target")
+	add_to_group("claw_target")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	collision_layer = 2
 	collision_mask = 0

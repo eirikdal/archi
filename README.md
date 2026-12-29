@@ -15,6 +15,7 @@ Open **Options** for controls. Follow the arrows to the right and jump over logs
 | Move | A / D or left / right arrows |
 | Select Sova or Rys | 1 or 2 |
 | Jump | Tap Space for a short hop or hold for height. Release and press again in the air as Rys |
+| Rys · Claw / Pounce | Tap C on the ground / in the air |
 | Fire | Hold X or Z |
 | Crouch and turn in place | Hold S or ↓, then use left or right to face a target |
 | Fire low | Hold crouch and X or Z |
@@ -48,6 +49,12 @@ Sova's **Mirror Wing** reflects incoming bullets back at their shooters for 1.2 
 Rys's **Lynx Strike** cuts through infantry and drones in one protected dash. Jump, strike, then jump again to extend your reach. Solid terrain still blocks the dash.
 
 Both moves share one six-second cooldown. Watch the bar under the hero names. You can still switch for Crossfire while Q recharges.
+
+### Spring off a patrol
+
+As Rys, face a soldier just outside contact range and tap **C** to rake with the claws. In the air, **C** commits to a short diagonal pounce. Try jumping about 110 pixels before a rifleman, then pounce near the peak. A hit springs you back up. Steer away, use a saved second jump or press **1** for Sova’s Crossfire. Both attacks open the switch window on a hit, even while Q recharges.
+
+You can pounce once per landing. Claws hit one exposed soldier or drone. Frontal armor stops them and there’s no protection on the way in. Call Sova with white **E** to cover your approach.
 
 ### Listen to the new score
 

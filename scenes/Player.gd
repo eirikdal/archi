@@ -42,6 +42,20 @@ const DASH_SPEED := 490.0
 const BRAKE_DASH_DURATION := 0.30
 const BRAKE_DASH_SPEED := 300.0
 const BRAKE_SHOCKWAVE_REACH := 28.0
+const CLAW_DURATION := 0.13
+const CLAW_SWEEP := 0.21
+const CLAW_RECOVERY := 0.36
+const CLAW_REACH := 34.0
+const CLAW_DAMAGE := 8
+const POUNCE_DURATION := 0.20
+const POUNCE_SPEED := Vector2(310, 245)
+const POUNCE_REBOUND := -250.0
+var _claw_left := 0.0
+var _claw_sweep := 0.0
+var _claw_cooldown := 0.0
+var _claw_facing := 1.0
+var _pouncing := false
+var _pounce_used := false
 const MIRROR_DURATION := 1.2
 const PERFECT_WINDOW := 0.25
 const MIRROR_REACH := 15.5
@@ -188,6 +202,8 @@ func switch_hero(hero: String) -> void:
 	if not _combat_enabled or hero == hero_id or hero not in ["Sova", "Rys"]:
 		return
 	_mirror_remaining = 0.0
+	_claw_left = 0.0
+	_claw_sweep = 0.0
 	var clip := anim.animation
 	var frame := anim.frame
 	var progress := anim.frame_progress
@@ -364,6 +380,53 @@ func _restore_impact_pause() -> void:
 func _exit_tree() -> void:
 	_restore_impact_pause()
 
+func _start_claw() -> void:
+	if hero_id != "Rys" or is_evading() or _claw_cooldown > 0.0 or not _combat_enabled:
+		return
+	_pouncing = not is_on_floor() or velocity.y < 0.0
+	if _pouncing and _pounce_used:
+		return
+	if _pouncing:
+		_pounce_used = true
+		_coyote = 0.0
+		_jump_buffer = 0.0
+		Feedback.burst(self, body_shape.global_position, Vector2(gfx.scale.x, 0), "claw")
+	_claw_facing = gfx.scale.x
+	_claw_left = POUNCE_DURATION if _pouncing else CLAW_DURATION
+	_claw_sweep = CLAW_SWEEP
+	_claw_cooldown = CLAW_RECOVERY
+	_play_movement(SLIDE_SOUND)
+
+func _resolve_claw(delta: float) -> void:
+	var origin := global_position + Vector2(0, -14)
+	var nearest: Node2D
+	var reach := CLAW_REACH
+	for enemy: Node2D in get_tree().get_nodes_in_group("claw_target"):
+		if enemy.is_queued_for_deletion() or enemy.collision_layer == 0:
+			continue
+		var point: Vector2 = enemy.lynx_target_center()
+		var gap := point - origin
+		if gap.x * _claw_facing < 0 or absf(gap.y) > (25.0 if _pouncing else 15.0) or gap.length() > reach:
+			continue
+		var ray := PhysicsRayQueryParameters2D.create(origin, point, 1, [get_rid()])
+		if get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			nearest = enemy
+			reach = gap.length()
+	_claw_left = maxf(0.0, _claw_left - delta)
+	if _pouncing and (is_on_floor() or is_on_wall()):
+		_claw_left = 0.0
+	if not nearest:
+		return
+	_claw_left = 0.0
+	if not nearest.apply_damage(CLAW_DAMAGE) or not _combat_enabled:
+		return
+	tag_time = TAG_WINDOW
+	if _pouncing:
+		velocity.y = POUNCE_REBOUND
+		_coyote = 0.0
+	Feedback.burst(self, nearest.lynx_target_center(), Vector2(_claw_facing, 0), "claw_snap")
+	_play_feedback(HURT_SOUND)
+
 func _strike_along(start: Vector2, end: Vector2, extra_reach := 0.0) -> void:
 	for unit in get_tree().get_nodes_in_group("lynx_target"):
 		if not is_instance_valid(unit) or unit.is_queued_for_deletion() or _dash_hits.has(unit.get_instance_id()):
@@ -511,6 +574,15 @@ func _draw() -> void:
 	if pause > 0.0:
 		draw_rect(Rect2(-10, -43, 20, 4), Color("#101b32"))
 		draw_rect(Rect2(-9, -42, 18 * (1.0 - pause), 2), Weapon.power_color(_weapon.power))
+	if _claw_sweep > 0.0:
+		var t := 1.0 - _claw_sweep / CLAW_SWEEP
+		draw_set_transform(Vector2(0, -14), 0, Vector2(_claw_facing, 1))
+		for i in 3:
+			var angle := -1.25 + t * 1.4 + i * 0.18
+			var radius := 31.0 - 4.0 * i
+			draw_arc(Vector2.ZERO, radius, angle, angle + 0.92, 9, Color("#72e1de"), 2.0)
+			draw_arc(Vector2.ZERO, radius, angle + 0.54, angle + 0.92, 5, Color.WHITE, 1.0)
+		draw_set_transform(Vector2.ZERO)
 	if _dash_remaining > 0.0:
 		var landing := to_local(_dash_landing)
 		draw_line(landing + Vector2(-8, 2), landing + Vector2(8, 2), Color("#72e1de"), 1.5)
@@ -559,8 +631,14 @@ func _physics_process(delta: float) -> void:
 	_guard_flash = maxf(0.0, _guard_flash - delta)
 	tag_time = maxf(0.0, tag_time - delta)
 	assist_cooldown = maxf(0.0, assist_cooldown - delta)
+	_claw_sweep = maxf(0.0, _claw_sweep - delta)
+	_claw_cooldown = maxf(0.0, _claw_cooldown - delta)
 	apply_gravity(delta)
 	handle_input(delta)
+	if _claw_left > 0.0:
+		gfx.scale.x = _claw_facing
+		if _pouncing:
+			velocity = POUNCE_SPEED * Vector2(_claw_facing, 1)
 	if _dash_remaining > 0.0:
 		velocity.x = _dash_direction * (BRAKE_DASH_SPEED if rys_gear == "brakes" else DASH_SPEED)
 		if rys_gear == "brakes":
@@ -571,6 +649,10 @@ func _physics_process(delta: float) -> void:
 			Feedback.burst(self, global_position + Vector2(0, -14), Vector2(_dash_direction, 0), "claw")
 	var dash_start := body_shape.global_position
 	move_and_slide()
+	if _claw_left > 0.0:
+		_resolve_claw(delta)
+	if is_on_floor():
+		_pounce_used = false
 	if is_instance_valid(_drop_floor) and (global_position.y > _drop_start_y + 9.0 or velocity.y <= 0.0 or is_on_floor()):
 		_restore_drop_floor()
 	if _dash_remaining > 0.0:
@@ -651,7 +733,8 @@ func handle_input(delta: float) -> void:
 		if dir != 0:
 			gfx.scale.x = -1.0 if dir < 0 else 1.0
 
-	_jump_buffer = INPUT_BUFFER if Input.is_action_just_pressed("jump") else maxf(0.0, _jump_buffer - delta)
+	var jump_pressed := Input.is_action_just_pressed("jump") and not (_claw_left > 0.0 and _pouncing)
+	_jump_buffer = INPUT_BUFFER if jump_pressed else maxf(0.0, _jump_buffer - delta)
 	_slide_buffer = INPUT_BUFFER if Input.is_action_just_pressed("slide") else maxf(0.0, _slide_buffer - delta)
 	var down := Input.is_action_pressed("crouch")
 	if down and is_on_floor() and _jump_buffer > 0.0 and not is_evading():
@@ -661,7 +744,7 @@ func handle_input(delta: float) -> void:
 		_coyote = 0.0
 		_jump_buffer = 0.0
 		_play_movement(JUMP_SOUND)
-	elif not _is_sliding and hero_id == "Rys" and not is_on_floor() and not _air_jump_used and Input.is_action_just_pressed("jump"):
+	elif not _is_sliding and hero_id == "Rys" and not is_on_floor() and not _air_jump_used and jump_pressed:
 		_air_jump_used = true
 		air_jump_changed.emit()
 		_air_jump_effect = 0.24
@@ -681,6 +764,11 @@ func handle_input(delta: float) -> void:
 		crossfire.emit(true)
 	if Input.is_action_just_pressed("signature"):
 		try_signature()
+	if is_evading():
+		_claw_sweep = 0.0
+		_claw_left = 0.0
+	elif Input.is_action_just_pressed("claw"):
+		_start_claw()
 	var low := down and is_on_floor() and is_zero_approx(velocity.y) and not is_evading() and not mirror_active()
 	if low:
 		velocity.x = 0.0
@@ -694,13 +782,16 @@ func handle_input(delta: float) -> void:
 		# Keep the gameplay firing lane and synchronize the visual launch point.
 		_weapon.position = Vector2(8, -5) if _is_sliding else Vector2(11, -13)
 		_sync_weapon_visual()
-		shooting = shooting and not mirror_active()
+		shooting = shooting and not mirror_active() and _claw_left <= 0.0
 		_weapon.set_trigger(shooting)
 		if shooting:
 			_weapon.try_fire()
 
 func update_animation() -> void:
-	if crouching:
+	if _claw_left > 0.0 and _pouncing:
+		_play("jumping")
+		anim.frame = 5
+	elif crouching:
 		_play("crouching")
 	elif _is_sliding:
 		_play("sliding")
@@ -770,6 +861,8 @@ func set_combat_enabled(enabled: bool) -> void:
 	if not enabled:
 		velocity = Vector2.ZERO
 		crouching = false
+		_claw_sweep = 0.0
+		_claw_left = 0.0
 		_restore_drop_floor()
 		_is_sliding = false
 		_dash_remaining = 0.0

@@ -203,6 +203,7 @@ func _run() -> void:
 	_check(current_scene != null and current_scene.scene_file_path == "res://ui/MainMenu.tscn",
 			"Cancel returns to the menu")
 
+	await _audit_claws()
 	if "--audit" in OS.get_cmdline_user_args():
 		await _audit_radio()
 		await _audit_infantry()
@@ -1582,6 +1583,74 @@ func _audit_gear_powers() -> void:
 		and not is_instance_valid(drone) and heavy._hp == 8 and _has_feedback("brake"),
 		"A second Q stops short, hits an off-path drone, and cannot strike the same heavy twice")
 	_check(p.health.apply_damage(10), "Braking ends dash protection")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
+func _audit_claws() -> void:
+	await _start_round(false)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	game._radio.finish()
+	var target := Infantry.new()
+	target.player = p
+	target.role = "shield"
+	target.position = p.position + Vector2(30, 0)
+	game.crossing.add_child(target)
+	await _frames(3)
+	target.set_physics_process(false)
+	target._facing = -1
+	await _send_key(KEY_C)
+	_check(target._hp == 20 and p._claw_cooldown == 0, "Sova ignores claw input")
+	await _send_key(KEY_2)
+	await _send_key(KEY_C)
+	_check(target._hp == 20 and target._guard_flash > 0 and p.tag_time == 0,
+		"Frontal armor blocks claws and denies Crossfire")
+	await _frames(24)
+	target._facing = 1
+	Input.action_press("claw")
+	await _frames(27)
+	Input.action_release("claw")
+	_check(target._hp == 12 and p.tag_time > 0 and p.signature_ready() and not p.is_evading(),
+		"Holding C lands one unprotected flank hit and saves Q")
+	await _send_key(KEY_1)
+	_check(not is_instance_valid(target) and p.teamwork == PlayerBase.TEAMWORK_CROSSFIRE,
+		"Sova follows the claw with ordinary Crossfire")
+	await _send_key(KEY_2)
+	var drone := Drone.new()
+	drone.player = p
+	drone.position = p.position + Vector2(74, -14)
+	game.crossing.add_child(drone)
+	drone.set_physics_process(false)
+	Input.action_press("jump")
+	await _frames(16)
+	Input.action_release("jump")
+	var launch := p.position
+	await _send_key(KEY_C)
+	_check(p.position.x > launch.x and p.velocity.y > 0 and not p.is_evading(), "Pounce dives forward without immunity")
+	await _frames(11)
+	_check(not is_instance_valid(drone) and p.velocity.y < 0 and p.tag_time > 0 and p.air_jump_available(),
+		"Pouncing on a drone rebounds and preserves the air jump")
+	await _send_key(KEY_SPACE)
+	_check(not p.air_jump_available() and p.velocity.y < -200, "Rys chains the rebound into his second jump")
+	await _frames(12)
+	await _send_key(KEY_C)
+	_check(p._claw_cooldown == 0 and p._claw_left == 0, "No second pounce before landing")
+	await _frames(40)
+	await _send_key(KEY_C)
+	_check(p.is_on_floor() and p._claw_left > 0, "Landing restores grounded claws")
+	await _send_key(KEY_1)
+	_check(p._claw_left == 0 and p.hero_id == "Sova", "Switching cancels a missed swipe")
+	await _send_key(KEY_2)
+	await _frames(23)
+	p.position = Vector2(169, 35)
+	Input.action_press("jump")
+	await _frames(4)
+	Input.action_release("jump")
+	await _send_key(KEY_C)
+	await _frames(15)
+	_check(p.is_on_floor() and p.position.x > 169 and p.position.x < 199 and p._claw_left == 0,
+		"A low missed pounce stops at the first log after landing resets the move")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
