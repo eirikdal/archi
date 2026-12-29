@@ -43,8 +43,8 @@ Petro’s garage opens automatically after the epilogue or a defeat. Hover or fo
 | Attachment | Earn it by | Tradeoff |
 | --- | --- | --- |
 | Sova · Wide Wing | Rescue the families on a full mission | Catch higher and lower shots for 0.9 seconds. |
-| Sova · Tuned Mirror | Return a tank shell with a perfect catch | Get 0.4 seconds for a perfect catch, with 0.85 seconds of total guard. |
-| Rys · Braking Claws | Collect the workshop crate | Dash a shorter distance. Tap Q again mid-dash to stop and hit nearby enemies with a shockwave. Protection ends when you brake. |
+| Sova · Tuned Mirror | Return a tank shell with a perfect catch | Guard for 0.85 s. After a perfect catch (first 0.4 s), hold C / LT to fold the wing early and aim. Release on gold. Stay guarded if another shot is coming. |
+| Rys · Braking Claws | Collect the workshop crate | Dash up to 90 px. Tap Q / West again to stop with a shockwave. After a strike opens Crossfire, switch to Sova mid-dash with 1 / LB to stop and pierce the line instead. Both stops end dash protection. |
 
 Unlocks are saved when earned, even if you later lose. The garage remembers both choices for the next mission. Desktop and browser saves are separate. The browser uses local site storage. If storage is unavailable, the garage indicates that changes last only for the current session.
 

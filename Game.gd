@@ -344,7 +344,11 @@ func _update_signature_hud() -> void:
 		_signature_hint.create_tween().tween_property(_signature_hint, "modulate", Color.WHITE, 0.4)
 	_was_ready = ready
 	_signature_hint.text = "%s  %s  •  %s" % [InputControls.current.prompt("Q", "West"), move, status]
-	_signature_hint.add_theme_color_override("font_color", accent if ready or player.mirror_active() else Color("#aebcd0"))
+	if player.can_fold_mirror():
+		_signature_hint.text = InputControls.current.prompt("Hold C", "Hold LT") + "  •  Drop guard to aim"
+	elif player.can_brake_tag():
+		_signature_hint.text = InputControls.current.prompt("1", "LB") + "  •  Stop for Crossfire"
+	_signature_hint.add_theme_color_override("font_color", accent if ready or player.mirror_active() or player.can_brake_dash() else Color("#aebcd0"))
 
 func _on_power_changed(power: String) -> void:
 	var descriptions := {

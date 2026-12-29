@@ -250,8 +250,21 @@ func _audit_garage() -> void:
 		"Garage actions fit inside the viewport")
 	await _send_key(KEY_B)
 	_check(current_scene == ended and not ended.duel_started, "Debug shortcut cannot skip the forest")
-	for choice in ["SovaWide", "SovaTuned", "RysBrakes"]:
-		ended.garage.find_child(choice, true, false).pressed.emit()
+	await _send_key(KEY_DOWN)
+	await _send_key(KEY_DOWN)
+	await _send_key(KEY_ENTER)
+	_check(Gear.equipped("Sova") == "wide", "Enter equips the wider catch")
+	await _send_key(KEY_UP)
+	await _send_key(KEY_ENTER)
+	_check(Gear.equipped("Sova") == "standard" and Gear.unlocked("wide"),
+		"Restoring Mirror Wing keeps the unlocked attachment")
+	await _send_key(KEY_DOWN)
+	await _send_key(KEY_DOWN)
+	await _send_key(KEY_ENTER)
+	await _send_key(KEY_RIGHT)
+	await _send_key(KEY_ENTER)
+	_check(Gear.equipped("Sova") == "tuned" and Gear.equipped("Rys") == "brakes",
+		"Keyboard equips both follow-ups independently")
 	await _send_key(KEY_ESCAPE)
 	await _frames(3)
 	_check(_at_menu(), "Escape leaves the garage for the title screen")
@@ -1679,7 +1692,20 @@ func _audit_gear_powers() -> void:
 	center = p.body_shape.global_position
 	_check(p.mirror_intercept(center + Vector2(30, 0), center + Vector2(10, 0)) == 1,
 		"Tuned mirror still has a late catch window")
-	await _frames(30)
+	_check(p.can_fold_mirror() and "Drop guard" in game._signature_hint.text,
+		"A perfect catch offers early aim while the tuned guard lasts")
+	var charge := p.teamwork
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(3)
+	_check(p._focusing and not p.mirror_active() and p.tag_time > 0 and p.teamwork == charge
+		and not p.signature_ready(), "LT trades guard for normal aim without buying charge or resetting Q")
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await _frames(3)
+	p.signature_cooldown = 0.0
+	await _send_key(KEY_Q)
+	await _send_key(KEY_C)
+	_check(p.mirror_active() and not p._focusing, "A previous perfect catch cannot fold a new guard")
+	await _frames(51)
 	_check(not p.mirror_active(), "Tuned mirror loses guard before standard duration")
 	p.tag_time = 0.0
 	p.switch_hero("Rys")
@@ -1707,6 +1733,17 @@ func _audit_gear_powers() -> void:
 		and not is_instance_valid(drone) and heavy._hp == 8 and _has_feedback("brake"),
 		"A second Q stops short, hits an off-path drone, and cannot strike the same heavy twice")
 	_check(p.health.apply_damage(10), "Braking ends dash protection")
+	await _frames(24)
+	p.signature_cooldown = 0.0
+	heavy.position = p.position + Vector2(28, 0)
+	await _tap_pad(JOY_BUTTON_X)
+	await _frames(2)
+	_check(p.can_brake_tag() and "LB" in game._signature_hint.text, "A dash hit offers a stop on LB")
+	var stop := p.position.x
+	await _tap_pad(JOY_BUTTON_LEFT_SHOULDER)
+	_check(p.hero_id == "Sova" and not p.is_evading() and is_equal_approx(p.position.x, stop)
+		and not _has_feedback("brake") and p.tag_time == 0 and not p.signature_ready(),
+		"LB plants Sova for Crossfire without a shockwave or a fresh dash")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
@@ -1885,6 +1922,9 @@ func _audit_gamepad() -> void:
 	await _tap_pad(JOY_BUTTON_DPAD_UP)
 	var gear_button := root.gui_get_focus_owner() as Button
 	_check(gear_button != null and gear_button.name == &"SovaTuned", "D-pad moves from Retry to Sova attachments")
+	await _tap_pad(JOY_BUTTON_A)
+	_check(Gear.equipped("Sova") == "standard" and "Unlock" in game.garage._details.Sova.text
+		and "LT" in game.garage._details.Sova.text, "Locked Tuned Mirror previews the move without equipping")
 	await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
 	_check(root.gui_get_focus_owner().name == &"RysBrakes", "D-pad can reach Rys attachments")
 	await _tap_pad(JOY_BUTTON_A)

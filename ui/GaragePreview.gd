@@ -12,16 +12,21 @@ const ORANGE := Color("#ee9470")
 var hero := "Sova"
 var attachment := "standard"
 var _clock := 0.0
+var _follow_up := true
 
 func show_attachment(id: String) -> void:
 	if attachment != id:
 		attachment = id
 		_clock = 0.0
+		_follow_up = true
 		queue_redraw()
 
 func _process(delta: float) -> void:
 	if is_visible_in_tree():
-		_clock = fposmod(_clock + delta, 2.8)
+		_clock += delta
+		if _clock >= 2.8:
+			_clock -= 2.8
+			_follow_up = not _follow_up
 		queue_redraw()
 
 func _draw() -> void:
@@ -52,6 +57,16 @@ func _draw_mirror(floor_y: float) -> void:
 		perfect = 0.4
 	var age := _clock - 0.42
 	_draw_hero(SOVA, origin.x, floor_y)
+	var fold := attachment == "tuned" and _follow_up
+	if fold and age > 0.5:
+		duration = 0.5
+		var target := Vector2(size.x - 38, floor_y - 15)
+		var aim := age - duration
+		if aim < 0.8:
+			draw_texture_rect_region(Infantry.PATROL_ART, Rect2(target - Vector2(15, 16), Vector2(31, 31)), Infantry.WALK_FRAMES[0])
+			draw_arc(target, maxf(8, 22 - aim * 32), 0, TAU, 24, GOLD if aim >= 0.44 else TEAL, 2)
+		elif aim < 0.98:
+			draw_line(origin + Vector2(20, 4), target, GOLD, 2)
 	if age >= 0.0 and age <= duration:
 		draw_texture_rect_region(Weapon.GEAR, Rect2(origin + Vector2(9, -14), Vector2(18, 33)), PlayerBase.GUARD_REGION)
 		draw_arc(origin + Vector2(4, 0), 27.0, -angle, angle, 24, GOLD if age <= perfect else TEAL, 1.5, true)
@@ -83,19 +98,28 @@ func _draw_dash(floor_y: float) -> void:
 	var stop := midpoint if attachment == "brakes" else reach
 	var progress := clampf((_clock - 0.55) / 0.53, 0.0, 1.0)
 	var x := minf(lerpf(start, reach, progress), stop)
+	var stopped := attachment == "brakes" and x >= stop
+	var tag := stopped and _follow_up
 	for i in range(3):
 		var target_x := lerpf(midpoint - 10.0, reach - 15.0, float(i) / 2.0)
-		var struck := _clock > 0.55 and (target_x <= x or (attachment == "brakes" and progress > 0.48 and absf(target_x - stop) <= 32.0))
+		var struck := target_x <= x or tag or (stopped and absf(target_x - stop) <= 32.0)
 		if not struck:
 			draw_texture_rect_region(Infantry.PATROL_ART, Rect2(target_x - 15, floor_y - 31, 31, 31), Infantry.WALK_FRAMES[0])
-	if progress > 0.0 and progress < 1.0:
+	if progress > 0.0 and x < stop:
 		for i in range(3):
 			var trail := Vector2(x - 9.0, floor_y - 14.0 - i * 8.0)
 			draw_line(trail, Vector2(maxf(start, trail.x - 34), trail.y + 5), TEAL, 2.0, true)
-	if attachment == "brakes" and progress > 0.48:
+	if tag:
+		_draw_hero(SOVA, x, floor_y)
+		if _clock < 1.16:
+			draw_line(Vector2(x + 18, floor_y - 19), Vector2(reach, floor_y - 19), GOLD, 3)
+		draw_line(Vector2(x - 18, floor_y), Vector2(x - 6, floor_y - 4), GOLD, 2)
+		draw_line(Vector2(x - 12, floor_y + 3), Vector2(x, floor_y - 1), GOLD, 2)
+	else:
+		_draw_hero(RYS, x, floor_y)
+	if stopped and not tag:
 		var wave := clampf((_clock - 0.80) / 0.45, 0.0, 1.0)
 		draw_arc(Vector2(stop + 2, floor_y - 19), 7.0 + wave * 27.0, 0, TAU, 28, Color(TEAL, 1.0 - wave), 3.0, true)
-	_draw_hero(RYS, x, floor_y)
 	draw_line(Vector2(start, floor_y + 6), Vector2(reach, floor_y + 6), MUTED, 3.0)
 	draw_line(Vector2(start, floor_y + 6), Vector2(stop, floor_y + 6), TEAL, 3.0)
 	draw_circle(Vector2(x, floor_y + 6), 3.0, GOLD)

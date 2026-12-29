@@ -67,7 +67,7 @@ Playtest Kyiv’s shield carrier and marksman with standard gear. Can a new play
 - **21.8 · Petro’s moving bus.** Fight on the roof, duck signs and board pursuing vehicles.
 - **21.9 · Rescue interactions.** Short optional objectives with visible consequences for passengers and neighborhoods.
 - **21.10 · Integrated playtest.** Revisit combat variety, assist frequency, difficulty and feedback across both missions.
-- **22 · Garage progression.** Revisit equipment synergies against the [character guide](characters.md) after the combat pass.
+- **22 · Garage progression.** First pass implemented. Tuned Mirror can fold into precision and Braking Claws can stop on a Crossfire switch. Compare both with standard gear at the second patrol before expanding the [equipment list](characters.md).
 
 ## Earlier return-trip proposal
 

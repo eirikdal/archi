@@ -236,6 +236,9 @@ func switch_hero(hero: String) -> void:
 	var progress := anim.frame_progress
 	var tagging := tag_time > 0.0
 	if tagging:
+		if can_brake_tag():
+			# Plant Sova here for Crossfire instead of firing the brake shockwave.
+			_brake_dash(false)
 		tag_time = 0.0
 	_swap_pose = anim.sprite_frames.get_frame_texture(clip, frame)
 	_finishing = false
@@ -330,6 +333,12 @@ func mirror_duration() -> float:
 func perfect_window() -> float:
 	return 0.4 if sova_gear == "tuned" else PERFECT_WINDOW
 
+func can_fold_mirror() -> bool:
+	return mirror_active() and sova_gear == "tuned" and _mirror_tagged and tag_time > 0.0
+
+func can_brake_tag() -> bool:
+	return can_brake_dash() and _dash_tagged and tag_time > 0.0
+
 func can_brake_dash() -> bool:
 	return _combat_enabled and hero_id == "Rys" and rys_gear == "brakes" and _dash_remaining > 0.0
 
@@ -338,7 +347,7 @@ func is_evading() -> bool:
 
 func try_signature() -> bool:
 	if can_brake_dash():
-		_brake_dash()
+		_brake_dash(true)
 		return true
 	if not signature_ready() or _is_sliding:
 		return false
@@ -371,9 +380,12 @@ func try_signature() -> bool:
 		velocity.x = _dash_direction * speed
 	return true
 
-func _brake_dash() -> void:
+func _brake_dash(blast: bool) -> void:
 	_dash_remaining = 0.0
 	velocity.x = 0.0
+	if not blast:
+		Feedback.burst(self, global_position, Vector2(_dash_direction, 0), "claw")
+		return
 	var center := body_shape.global_position
 	Feedback.burst(self, center, Vector2(_dash_direction, 0), "brake")
 	_play_feedback(HURT_SOUND)
@@ -468,6 +480,9 @@ func _cancel_focus() -> void:
 func _focus(delta: float) -> void:
 	_trace_left = maxf(0.0, _trace_left - delta)
 	_sight.queue_redraw()
+	# A fresh aim input commits to dropping the guard. Normal aim timing still applies.
+	if _technique_started and _technique_source and can_fold_mirror():
+		_mirror_remaining = 0.0
 	if hero_id != "Sova" or mirror_active() or is_evading() or not _combat_enabled:
 		_cancel_focus()
 		return

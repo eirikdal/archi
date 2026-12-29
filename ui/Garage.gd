@@ -8,13 +8,13 @@ const TEAL := Color("#96dbcd")
 const MUTED := Color("#b9c3d8")
 const CHOICES := {
 	"Sova": {
-		"standard": ["Mirror Wing", "1.2 s guard / 0.25 s perfect catch", ""],
-		"wide": ["Wide Wing", "Wider catch angle / 0.9 s guard", "Rescue Petro’s passengers"],
-		"tuned": ["Tuned Mirror", "0.85 s guard / 0.4 s perfect catch", "Return a shell perfectly"],
+		"standard": ["Mirror Wing", "1.2 s guard · 0.25 s perfect\nCover a burst or switch on a perfect catch for a freeze.", ""],
+		"wide": ["Wide Wing", "0.9 s guard · 0.25 s perfect\nCatch high and low shots. Watch the last round.", "Rescue Petro’s passengers"],
+		"tuned": ["Tuned Mirror", "0.85 s guard · 0.4 s perfect\nPerfect catch? Hold C / LT to drop guard and aim.", "Return a shell perfectly"],
 	},
 	"Rys": {
-		"standard": ["Lynx Strike", "Full-reach protected dash", ""],
-		"brakes": ["Braking Claws", "Short dash / Q again to stop and blast", "Collect the workshop crate"],
+		"standard": ["Lynx Strike", "103 px dash · Protected through the pack\nSwitch on hit and carry Sova forward.", ""],
+		"brakes": ["Braking Claws", "90 px · Q / West again to stop and blast\nOn a dash hit, 1 / LB stops for Crossfire instead.", "Collect the workshop crate"],
 	},
 }
 
@@ -97,7 +97,7 @@ func _make_card(hero: String) -> void:
 	row.add_child(preview)
 	_previews[hero] = preview
 	var detail := Label.new()
-	detail.custom_minimum_size.y = 42.0
+	detail.add_theme_constant_override("line_spacing", 0)
 	detail.add_theme_font_size_override("font_size", 15)
 	detail.add_theme_color_override("font_color", MUTED)
 	content.add_child(detail)
