@@ -15,7 +15,7 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 ## Verification
 
-- Baseline push: [CI run 52472262711](https://github.com/eirikdal/archi/actions/runs/52472262711) was still running when reviewed. Check its final result against the exact commit; do not infer a full gameplay audit from a web export.
+- Baseline push: [CI run 52472262711](https://github.com/eirikdal/archi/actions/runs/52472262711) completed successfully for the exact commit. This verifies the CI web export, not a full gameplay audit or a human playtest.
 - Use the checks and export process in [AGENTS.md](../AGENTS.md). A real keyboard playtest has worked with Firefox/Mesa where Chromium lacked WebGL 2. Use a pinned export; record viewport, actual input and audio checks separately.
 - The repository currently auto-publishes a web export on pushes to main and pull requests targeting main. Do not create an unintended public build; distinguish a private preview from a deployment. Changing the release workflow is a separate task.
 
