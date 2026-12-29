@@ -1,6 +1,7 @@
 extends Node2D
 ## Finite authored forest approach; the existing bridge continues past the trail.
 
+const Prop := preload("res://scenes/ForestProp.gd")
 const Supplies := preload("res://scenes/FieldSupplies.gd")
 const TRAIL := preload("res://art/night/woodland.png")
 const VILLAGE_X := 6100.0
@@ -80,6 +81,11 @@ func _ready() -> void:
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
+	add_child(Prop.new(Prop.Kind.CARGO, 2470))
+	add_child(Prop.new(Prop.Kind.POWER, 3730))
+	var cover := Prop.new(Prop.Kind.COVER, 4150)
+	add_child(cover)
+	player.add_collision_exception_with(cover)
 	for x: float in SCOUTS:
 		var scout := ScoutScript.new()
 		scout.position = Vector2(x, 35)
@@ -172,7 +178,7 @@ func stop() -> void:
 	if relay:
 		relay.stop()
 	for child in get_children():
-		if child is ScoutScript or child is ShotScript or child is DroneScript:
+		if child is Prop or child is ScoutScript or child is ShotScript or child is DroneScript:
 			child.set_physics_process(false)
 			for sound in child.find_children("*", "AudioStreamPlayer2D", true, false):
 				(sound as AudioStreamPlayer2D).stop()
@@ -185,7 +191,7 @@ func stop() -> void:
 func finish() -> void:
 	stop()
 	for child in get_children():
-		if child is ScoutScript or child is CapsuleScript or child is ShotScript or child is DroneScript:
+		if child is Prop or child is ScoutScript or child is CapsuleScript or child is ShotScript or child is DroneScript:
 			child.queue_free()
 
 func _physics_process(delta: float) -> void:

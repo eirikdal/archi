@@ -63,6 +63,13 @@ func _physics_process(delta: float) -> void:
 		_travel += motion.length()
 		queue_redraw()
 		return
+	var ray := PhysicsRayQueryParameters2D.create(global_position, global_position + motion, 64)
+	ray.hit_from_inside = true
+	var obstacle := get_world_2d().direct_space_state.intersect_ray(ray)
+	if not obstacle.is_empty():
+		obstacle.collider.apply_damage(1)
+		queue_free()
+		return
 	var caught := player.mirror_intercept(global_position, global_position + motion)
 	if caught > 0:
 		if caught == 2:

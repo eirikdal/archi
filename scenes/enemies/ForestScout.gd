@@ -354,7 +354,7 @@ func lynx_strike() -> bool:
 		if _hp > 0:
 			state = "recover"
 			_timer = 1.2
-			frost_remaining = 0.8
+			frost_remaining = maxf(frost_remaining, 0.8)
 		return true
 	return apply_damage(_max_hp, true)
 

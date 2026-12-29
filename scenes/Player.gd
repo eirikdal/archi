@@ -448,7 +448,7 @@ func _find_weak_point() -> Node2D:
 		if gap.x * gfx.scale.x <= 0 or absf(gap.y) > 90 or gap.length() > reach:
 			continue
 		# A carrier in front can screen the patrol behind it.
-		var ray := PhysicsRayQueryParameters2D.create(origin, point, 3, [get_rid()])
+		var ray := PhysicsRayQueryParameters2D.create(origin, point, 3 | 32, [get_rid()])
 		if get_world_2d().direct_space_state.intersect_ray(ray).get("collider") == enemy:
 			best = enemy
 			reach = gap.length()

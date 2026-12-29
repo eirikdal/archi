@@ -3,6 +3,7 @@ extends SceneTree
 ## Append -- --audit to exercise round endings, retries, and sprite checks.
 
 var failures := 0
+const ForestProp := preload("res://scenes/ForestProp.gd")
 const Gear := preload("res://scripts/Gear.gd")
 const Infantry := preload("res://scenes/enemies/ForestScout.gd")
 const Tracer := preload("res://scenes/enemies/ForestShot.gd")
@@ -206,6 +207,7 @@ func _run() -> void:
 
 	await _audit_claws()
 	await _audit_precision()
+	await _audit_environment()
 	await _audit_gamepad()
 	if "--audit" in OS.get_cmdline_user_args():
 		await _audit_radio()
@@ -1814,6 +1816,76 @@ func _audit_gamepad() -> void:
 
 func _gold_aim(player: PlayerBase) -> bool:
 	return player._focusing and player._sighted != null and player._focus_time >= PlayerBase.FOCUS_TIME and player._focus_time <= PlayerBase.FOCUS_END
+
+
+func _audit_environment() -> void:
+	await _start_round(false)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	game._radio.finish()
+	var props: Array = game.crossing.find_children("*", "StaticBody2D", false, false).filter(
+		func(body): return body is ForestProp)
+	_check(props.size() == 3, "The forest has three optional combat props")
+	var cargo := props[0] as ForestProp
+	var power := props[1] as ForestProp
+	var cover := props[2] as ForestProp
+	var heavy: Infantry
+	var guards: Array[Infantry] = []
+	for unit in get_nodes_in_group("infantry"):
+		if unit.position.x == cargo.position.x:
+			heavy = unit
+		if unit.position.x in game.crossing.OUTPOST_GUARDS:
+			guards.append(unit)
+	p.position.x = 2330
+	await _frames(4)
+	_key_state(KEY_C, true)
+	await _frames(22)
+	_check(p._sighted == cargo, "Sova sights the hoist above frontal armor")
+	_key_state(KEY_C, false)
+	await _frames(4)
+	_check(cargo._fall > 0 and heavy._hp == 24 and p.tag_time > 0, "Gold cuts the cable before impact and opens Crossfire")
+	await _tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	_check(p.hero_id == "Rys" and heavy.frost_remaining > 1, "RB intercepts the burst before the load lands")
+	await _frames(16)
+	_check(heavy._hp == 8 and heavy.weak_point_open() and heavy.frost_remaining > 1,
+		"Falling cargo breaks armor once and preserves the longer Crossfire freeze")
+	p.position.x = 3703
+	await _frames(5)
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1)
+	await _frames(3)
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0)
+	_check(power.collision_layer == 0 and guards.size() == 2 and guards[0].frost_remaining > 1
+		and guards[1].frost_remaining > 1 and p.tag_time > 0, "LT shorts the box and stalls both cache guards")
+	await _send_key(KEY_1)
+	await _frames(4)
+	_check(game.crossing.outpost_defeated.size() == 1 and p.hero_id == "Sova", "Sova follows the arc with piercing Crossfire and earns a guard defeat")
+	p.position.x = 4060
+	var hp := p.health.current
+	await _frames(36)
+	_check(cover.integrity in [1, 2] and p.health.current == hp, "Timber takes incoming rifle fire")
+	_key_state(KEY_X, true)
+	await _frames(18)
+	_key_state(KEY_X, false)
+	_check(cover.collision_layer == 0, "Player fire breaks the remaining boards")
+	p.health.apply_damage(10000)
+	await _frames(30)
+	await _send_key(KEY_R)
+	await _frames(10)
+	var restored := get_nodes_in_group("claw_target").filter(
+		func(body): return body is ForestProp and body.collision_layer != 0 and body.integrity == 3)
+	_check(restored.size() == 3 and not is_instance_valid(game), "Garage retry restores all three props")
+	p = current_scene.player
+	p.position.x = 4060
+	await _frames(4)
+	_key_state(KEY_C, true)
+	await _frames(20)
+	_check(p._sighted is ForestProp, "Boards screen the rifleman from precision fire")
+	_key_state(KEY_C, false)
+	await _frames(3)
+	_check(p.tag_time > 0 and p._find_weak_point() is Infantry,
+		"Gold opens a clear shot and a partner follow-up before the burst arrives")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
 
 
 func _audit_precision() -> void:

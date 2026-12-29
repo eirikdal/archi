@@ -85,6 +85,12 @@ Orange dashes show where the next attack will travel. A shot stays dangerous aft
 
 Close contact can cost 10 HP. Watch for a second enemy behind the first gunner just past the log near 30%. Rys's second jump can keep you above a whole burst.
 
+### Turn the forest against the patrol
+
+- After the first aid kit, sight the amber hook above the armored gunner. Release **C / LT** on gold as Sova, then switch to Rys while the crate falls to intercept the burst. Rys can also jump and claw the hook.
+- Between the two outpost guards, swipe the sparking teal box with Rys. The arc stalls nearby infantry. Switch to Sova for piercing Crossfire.
+- Past the outpost, each striped board absorbs one ordinary shot from either side. Wait behind it, walk past it or break through with claws or a gold shot. All three props are optional and reset on retry.
+
 ### Try a midair switch
 
 Run toward the first log. Jump as Sova, press **2** near the top of the jump and tap **Space** again. Rys can jump once in midair. Landing restores the extra jump. Press **1** to switch back to Sova for the first scout.
