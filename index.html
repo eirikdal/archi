@@ -51,7 +51,7 @@
         <progress id="progress"></progress>
       </div>
     </div>
-    <div class="hint">Click to focus · A/D move · Space jump · Shift slide · X fire · Hold C glide, release on gold / Rys claws/pounce · 1/2 switch · Q signature · E partner · F fullscreen</div>
+    <div class="hint">Click to focus · A/D move · Space jump · Shift slide · X fire · Hold C glide, release on gold / Rys claws/pounce · 1/2 switch · Q signature · E partner · F fullscreen<br>Controller: Left stick / D-pad · South jump / select · RT fire · LT technique · LB/RB switch · Start pause</div>
   </main>
   <script src="index.js"></script>
   <script>
@@ -61,6 +61,24 @@
     const loading = document.getElementById('loading');
     const progress = document.getElementById('progress');
     let ready = false;
+
+    window.owlboysObserveFocus = callback => {
+      const report = () => callback(
+        !document.hidden && document.hasFocus() && document.activeElement === canvas
+      );
+      canvas.addEventListener('focus', report);
+      canvas.addEventListener('blur', () => callback(false));
+      window.addEventListener('focus', report);
+      window.addEventListener('blur', () => callback(false));
+      document.addEventListener('visibilitychange', report);
+      report();
+    };
+
+    window.owlboysReadLT = device => {
+      const pad = navigator.getGamepads?.()[device];
+      if (!pad?.connected) return 1;
+      return pad.mapping === 'standard' ? (pad.buttons[6]?.value ?? 1) : null;
+    };
 
     function focusGame() {
       if (ready) canvas.focus({ preventScroll: true });
@@ -91,7 +109,7 @@
     });
 
     const engine = new Engine({
-      ...{"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":32738892,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},
+      ...{"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":32757708,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},
       canvas,
       onProgress(current, total) {
         if (total > 0) {
