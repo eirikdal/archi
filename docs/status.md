@@ -10,19 +10,20 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 - Lviv (Oak Forest and bridge) and Kyiv (defense and extraction) have playable routes, retries, garage progression and standard-gear testing.
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
-- A prior keyboard browser playtest reached the first heavy gunner of Oak Forest. Short bursts were useful; the recovery bar was easy to miss under pressure and the hero name/HP text overlapped. This was an older unpinned export, not evidence for the current baseline.
+- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. The gold move name signals a change, but gives no advance indication that E will spend the meter and swap heroes. The web controls footer omits E. Both hero names overlap HP at 1152×648.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
 ## Verification
 
-- Baseline push: [CI run 52472262711](https://github.com/eirikdal/archi/actions/runs/52472262711) completed successfully for the exact commit. This verifies the CI web export, not a full gameplay audit or a human playtest.
-- Use the checks and export process in [AGENTS.md](../AGENTS.md). A real keyboard playtest has worked with Firefox/Mesa where Chromium lacked WebGL 2. Use a pinned export; record viewport, actual input and audio checks separately.
+- At `fbefd85` (docs only since the implementation above), Godot 4.8 `bash tools/check.sh --audit` passed with zero failures. A temporary Kyiv scene test confirmed both assists against the carrier and marksman and both handoffs with a preset full meter.
+- In a 45 s simulated Kyiv street run with standard kits, frequent E attempts and no optional relay, Teamwork filled at 18.5 and 42.8 s. Both finishers fired. A separate modified run failed the scripted relay sequence after switching to Rys. The stock audit passes that sequence. No tuning conclusion from one route.
+- Played the existing [web export](https://github.com/eirikdal/archi/commit/3978012b11cbeaddd42bc49e354530c14d3b0d37) locally in Chromium/SwiftShader with keyboard input, 1152×648 window, standard kits. Used Start and Continue to Kyiv (isolated save with Lviv cleared). Five Rys assists froze the rifleman and charged Death From Above. E spent the meter and switched to Rys, who then called Sova near the marksman. Shield exposure, exact interception and Alley-Oop were verified in simulation only. No uncoached human, audio, fullscreen or recovery-bar assessment.
 - The repository currently auto-publishes a web export on pushes to main and pull requests targeting main. Do not create an unintended public build; distinguish a private preview from a deployment. Changing the release workflow is a separate task.
 
 ## Next tasks (recommended, not automatically authorised)
 
-1. **Verify 21.1:** Play the existing assist and finisher flows with standard gear, including a fresh player-facing cue test. Check whether the player understands the assist versus charged finisher without coaching.
-2. **Readability pass:** Reproduce the name/HP overlap and recovery-bar readability on the current build. Fix only confirmed problems; test both heroes and windowed/fullscreen. Do not retune firing timing just to address a visual cue.
+1. **HUD readability:** Separate hero names and HP for both heroes, then check windowed and fullscreen. Recheck the recovery bar under fire before changing it.
+2. **Uncoached cue test:** Ask a new player what pressing gold E will do before they use it. Check whether they anticipate the switch and can choose when to spend Teamwork.
 3. **21.2 cinematic finishers, then 21.3 enemy reactions:** take one at a time, following the acceptance questions in [phase two](phase-two.md). Pause for an integrated playtest before the broader 21.4+ expansion. If the owner chooses a different priority, update this list.
 
 ## Start the next chat
