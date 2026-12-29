@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [385135d](https://github.com/eirikdal/archi/commit/385135d) adds Petro’s moving bus in milestone 21.8.
+Last reviewed 29 December 2026. Reviewed implementation [6d190a6](https://github.com/eirikdal/archi/commit/6d190a6) adds two optional rescue interactions in milestone 21.9.
 
 ## Direction
 
@@ -12,6 +12,14 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.9 · Two optional stops
+
+- At the Lviv village shelter, hold Down near the teddy for 0.55 s. The other hero joins in, the child catches the bear and it rides beside the waving passenger. At Kyiv’s rail yard, the same gesture lights the shelter steps. Two neighbors walk to the doorway and Olha reports the lights from the bus. Either hero can lead. Passing by keeps the original safe endings. Neither interaction spends Teamwork, gates a route or changes unlocks.
+- Full retries reset the stops. The Kyiv signal and extraction retries keep the lights as left on this run. No persistent save change, new audio or new assets.
+- Linux Godot 4.8 stable. Baseline `bash tools/check.sh --import` passed 127 checks. Final `bash tools/check.sh --audit` passed 627 without engine errors. From the title with standard kits, simulated D-pad down returned the teddy after an interrupted attempt. S lit the street-route shelter, both checkpoints restored it and the roof route finished without it. The audit includes the garage, bus crossing, Teamwork, cat and both extractions. A temporary replay reversed the help inputs and Kyiv choices, including both retries with lights off (627 passed). A separate Enter → Lviv run skipped the teddy and completed the bridge, rematch and retry checks (56 passed).
+- Native 1152×648 OpenGL software captures used staged positions and dummy audio. Checked Sova at the stop and Rys at the shelter, before, during and after help. Compared both staged endings with and without the teddy and Olha’s updated line. Physical controller, browser gameplay, audio timing and uncoached feel remain unverified.
+- [Web export](https://github.com/eirikdal/archi/actions/runs/52553661836) and [Pages](https://github.com/eirikdal/archi/actions/runs/52553943113) passed. The [live test build](https://eirikdal.github.io/archi/) served index.pck matching blob 0240579 on [5586a58](https://github.com/eirikdal/archi/commit/5586a58). The CI image logged the same ten unavailable system fontconfig errors as 21.8, with no script errors.
 
 ## 21.8 · Petro’s moving bus
 
@@ -109,4 +117,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Watch one uncoached standard-kit trip from Continue. Does the player see when to leave the van and duck under the moving sign on the first try? Tune only that cue or timing if needed. Stop before 21.9.
+Proposed 21.10, pending approval, is an integrated standard-kit playtest across both missions. Watch whether players notice the two stops and choose to help without coaching, alongside combat variety, Teamwork pacing and the bus cues. No 21.10 work started.
