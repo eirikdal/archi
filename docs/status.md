@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [ccd5b48](https://github.com/eirikdal/archi/commit/ccd5b48) adds controller support in milestone 21.5a.
+Last reviewed 29 December 2026. Reviewed implementation [6742201](https://github.com/eirikdal/archi/commit/6742201) adds environmental combat in milestone 21.6.
 
 ## Direction
 
@@ -12,6 +12,15 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.6 · Environmental combat
+
+- Oak Forest, standard gear. Past first aid, Sova can cut the gold hoist over the armored gunner. Switch to Rys during the 0.32 s drop to intercept the burst. The hit breaks armor and preserves a longer freeze. At the outpost, claw the sparking teal box to stop the two guards and switch to Sova for piercing Crossfire. Beyond the next log, the striped barricade absorbs three ordinary shots from either side. Walk through it, break it or wait behind it. No interaction gates progress. [Controls and locations](../README.md#turn-the-forest-against-the-patrol).
+- Reused the strapped crate from `art/night/supplies.png` via FieldSupplies, with the medical decal covered by a draw-time chevron. Hoist, switchgear, boards and effects use local drawing code and existing audio. No new external assets.
+- Godot 4.8 stable on Linux. Baseline `bash tools/check.sh --import` passed 93 checks. Final `bash tools/check.sh` passed 105. The first audit reached the 39,000-frame cap in the street epilogue and reported resources at forced shutdown. Raised both runners to 40,000. Final `bash tools/check.sh --audit` passed 579 checks with no engine errors. Includes 21.5a input, disconnect, assists, finishers, garage and retry coverage, the standard controller Lviv victory and both standard Kyiv routes. The new tests enter through Start, position the player near the live props and send keyboard and simulated pad events. They cover both partner chains, enemy and player fire, precision screening and reacquisition, and restoration on garage retry.
+- Native 1152×648 software-rendered capture through the configured main scene and Enter. Positioned the player for each patrol and checked the gold hook, teal claw marks and damage to the striped boards. Dummy audio. The capture driver lacked VSync.
+- [CI](https://github.com/eirikdal/archi/actions/runs/52532594660) and [Pages](https://github.com/eirikdal/archi/actions/runs/52532864445) passed. Export still logged missing fontconfig. The [test site](https://eirikdal.github.io/archi/) served an index.pck matching Git blob `8696da0` from [deployment 4f15051](https://github.com/eirikdal/archi/commit/4f15051) using curl with normal TLS verification. An isolated Chromium/SwiftShader context with certificate errors ignored reached Oak Forest with Enter and D, switched to Rys with simulated RB and paused with Start. The three props were exercised in native Godot only.
+- Human discovery, crowd timing, audio, physical pads, Windows and iPad remain unverified. No known progression blocker. Human testing remains deferred.
 
 ## 21.5a · Controller support
 
@@ -81,4 +90,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-The next player check is with a paired controller on iPad Safari. Jump the first log, aim as Sova, release LT on gold and try RB for Crossfire. Pause and retry with the pad. Check whether aiming, jumping and switching feel comfortable without shifting grip.
+Proposed 21.7, pending approval. Revisit one patrol with two approaches on standard gear. When human testing resumes, watch whether the amber hook prompts a switch while the crate is still falling. Keep the paired iPad Safari controller check on the deferred list.
