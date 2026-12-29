@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed: 29 December 2026. Implementation baseline: [`ced6647`](https://github.com/eirikdal/archi/commit/ced66472d949fc3e2e9105b1597f416483a5f69b). This is a snapshot, not a guarantee about newer commits; check current `main`.
+Last reviewed: 29 December 2026. HUD implementation reviewed at `dec558f` on `fix/hud-hero-hp`, based on [`5ee4171` on main](https://github.com/eirikdal/archi/commit/5ee4171cacd521674566e6fcd13dd0f779acbfc6). Check current `main` before starting the next change.
 
 ## Direction
 
@@ -10,10 +10,13 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 - Lviv (Oak Forest and bridge) and Kyiv (defense and extraction) have playable routes, retries, garage progression and standard-gear testing.
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
-- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. The gold move name signals a change, but gives no advance indication that E will spend the meter and swap heroes. The web controls footer omits E. Both hero names overlap HP at 1152×648.
+- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. The gold move name signals a change, but gives no advance indication that E will spend the meter and swap heroes. The web controls footer omits E. On the HUD branch, the active hero name and HP use separate areas above the health bar. The web export had been placing the labels at the same origin.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
 ## Verification
+
+- HUD branch, Godot 4.8: `bash tools/check.sh --audit` passed with zero failures. The new assertions cover Sova and Rys at 100 and 75 HP after entering via Start. The same short test against the baseline Web pack failed all four HUD assertions. It passed against the updated Web pack.
+- Played the running local Web export through Start in Chromium with SwiftShader. Both labels were readable for both heroes at 100 and 80 HP in a 1152×648 browser viewport. Checked both heroes at 100 and 75 HP in native Godot at 1152×648 windowed and 1600×900 fullscreen. The native capture script reported resources still in use at shutdown after all eight captures. The Web shell's fullscreen control was unverified. These checks did not assess audio or game feel.
 
 - At `fbefd85` (docs only since the implementation above), Godot 4.8 `bash tools/check.sh --audit` passed with zero failures. A temporary Kyiv scene test confirmed both assists against the carrier and marksman and both handoffs with a preset full meter.
 - In a 45 s simulated Kyiv street run with standard kits, frequent E attempts and no optional relay, Teamwork filled at 18.5 and 42.8 s. Both finishers fired. A separate modified run failed the scripted relay sequence after switching to Rys. The stock audit passes that sequence. No tuning conclusion from one route.
@@ -22,8 +25,8 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 ## Next tasks (recommended, not automatically authorised)
 
-1. **HUD readability:** Separate hero names and HP for both heroes, then check windowed and fullscreen. Recheck the recovery bar under fire before changing it.
-2. **Uncoached cue test:** Ask a new player what pressing gold E will do before they use it. Check whether they anticipate the switch and can choose when to spend Teamwork.
+1. **Uncoached cue test:** Start Kyiv with standard kits, let a new player build full Teamwork with assists, then ask what pressing gold E will do before they use it. Check whether they anticipate the switch and can choose when to spend Teamwork.
+2. **Recovery bar:** Observe it under fire before proposing any timing or visual changes.
 3. **21.2 cinematic finishers, then 21.3 enemy reactions:** take one at a time, following the acceptance questions in [phase two](phase-two.md). Pause for an integrated playtest before the broader 21.4+ expansion. If the owner chooses a different priority, update this list.
 
 ## Start the next chat
