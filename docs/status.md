@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [6d190a6](https://github.com/eirikdal/archi/commit/6d190a6) adds two optional rescue interactions in milestone 21.9.
+Last reviewed 29 December 2026. Reviewed implementation [6d190a6](https://github.com/eirikdal/archi/commit/6d190a6) remains the playable build. Milestone 21.10 reviewed it on main at 9933afa.
 
 ## Direction
 
@@ -12,6 +12,31 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.10 · Integrated combat review
+
+**Keep the current tuning.** A deliberate opening earned a finisher in under eight seconds. Frequent calls also paid off later, especially in Kyiv. Both heroes lost with held fire and log jumps alone. Timing and target availability mattered more than another increase to charge. No progression failure or repeatable cue defect warranted a gameplay change.
+
+**Method.** Linux Godot 4.8 stable, fresh profile per run, configured title → Start → Lviv victory garage → Next Call → Olha and map skips → moving roofs → Kyiv → garage. Standard kits throughout. Temporary SceneTree replay via `--headless --fixed-fps 60` adapted the input loops in [playtest.gd](../tools/playtest.gd). No warps, damage injection, meter edits, gear overrides or direct hero switches. Simulated pad events in Lviv, keyboard or pad on the bus, keyboard and mapped actions in Kyiv. Times below count physics ticks from each playable scene at 60 Hz, including input waits. Full Kyiv times run from the rescue driver start to the epilogue. Single scripted trials, with enemy positions and attack state available to the driver.
+
+- **Lviv.** Hold fire and run, jumping within 48 px of logs. Sova died at x3723 in 26.8 s, Rys at x3791 in 27.4 s, seven scouts each. Stop near heavies and the outpost operator, evade tracers within 55 px and use Q against bursts. Sova reached the bridge at 58.8 s with 100 HP, 16 kills and Spread. Rys reached it at 56.8 s with 44 HP, 14 kills and Rifle. The same Q timing favors reflection over a dash. Holding fire from the bridge entrance lost all 100 HP in 11 s. Reading the sweep, urgent jumps and drone switch preserved entry HP through victory. Full retry restored 100 HP, Rifle and the untouched teddy.
+- **Teamwork.** The reactive Sova route had 85 at the bridge and filled at 68.3 s. Add North every 30 driver iterations when ready or full through the forest. Eleven successful assists, full at 18.7, 33.5 and 57.3 s, Death From Above at 18.8 and The Alley-Oop at 34.6. Arrived at 59.8 s with 100 HP but missed Spread. A separate run skipped the teddy and spent a naturally earned Alley-Oop on the bridge. The focused opening replay (freeze, gold release twice, switch, finish) filled at 6.95/6.98 s and spent at 7.45/7.48 s on keyboard/pad with three kills and full HP.
+- **Readability.** The first gold shot removed its target just 0.08 s after “Hold C” appeared in the keyboard replay. The driver had already started aiming. The next Crossfire and gold switch prompts were visible in sequence. Repeated empty calls kept “Out of reach” on screen. A full meter can precede a usable target by several seconds. Check discovery before lengthening prompts or adjusting charge.
+- **Techniques and scenery.** After Sova’s covering fire, Rys pounced 22 ticks into a jump at the first rifleman, rebounded and reached 40. Five ticks later missed. At x2326 a 23-tick aim and RB during the drop left the heavy frozen at 8 HP but cost 28 HP on approach. Calling Rys near x3600 then switching and clawing at x3700 froze both guards. Immediate Sova Crossfire added 20. In a slower attempt an incoming hit canceled the window despite the arc. The striped cover broke under fire. Rushing the box unprotected ended in defeat.
+- **Petro.** Same roof input schedule as `_ride_to_kyiv`. Sova finished with 40 HP without E and 76 with E at tick 10. Adding a Rys switch at tick 75 finished with 100 on both keyboard and simulated pad. The two warning intervals (1.8–5.1 and 6.8–10.1 s) suppressed partner cues. Ducking cleared both signs. A missed jump returned the hero for 15 HP, standing cost 25 on the first sign. Repeated falls led to Retry Rooftop, then a clean crossing to fresh Kyiv. The short trip rewarded an assist without filling the meter.
+
+**Kyiv.** Hold fire, stop at heavy threats, jump or reflect incoming fire, turn toward the nearest station enemy and switch against the shield. Roof used Rys’s double jump and dash. Street stopped for the lights, roof passed by. Both skipped the optional relay and earned Spread. Frequent E used the same 30-iteration policy until extraction. Compare within each route.
+
+| Route | Successful assists | First full (s) | Finisher times (s) | To epilogue (s) | Final HP |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Street | 0 | 28.6 | — | 100.1 | 90 |
+| Street + E | 11 | 20.9 | 21.4, 43.0 | 94.9 | 90 |
+| Roof | 0 | 51.9 | — | 94.4 | 100 |
+| Roof + E | 12 | 16.5 | 16.8, 25.5, 43.8, 56.7 | 90.1 | 100 |
+
+All four cleared three waves, the three-phase rotorcraft (27.3–27.9 s), Olha’s pickup and the final garage. Street used Sova and reflection, roof used Rys and ducking. The HP difference alone cannot rank the heroes. Waiting for actual defeats and pressing R at both Signal and Extraction restored street, lights, Spread, 100 HP and zero charge. A short D-pad duck left the teddy, holding returned it and the child brought it aboard. Olha’s line matched the lights choice.
+
+**Verification.** `bash tools/check.sh --import` passed 127 assertions and `bash tools/check.sh --audit` passed 627 with no engine errors. The audit includes staged checks separate from these timings. Early temporary runs logged resources at shutdown, resolved on replay with dummy audio cleanup. [Existing Pages build](https://eirikdal.github.io/archi/) in isolated Chromium/SwiftShader with certificate errors ignored showed Start, Enter → forest, D/Space past the log, E freeze and +20, simulated RB → Rys with LT/North prompts and Start → pause. Longer routes verified natively only. No physical controller, Windows, iPad, audio assessment or uncoached player test. Review only, no new deployment.
 
 ## 21.9 · Two optional stops
 
@@ -117,4 +142,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Proposed 21.10, pending approval, is an integrated standard-kit playtest across both missions. Watch whether players notice the two stops and choose to help without coaching, alongside combat variety, Teamwork pacing and the bus cues. No 21.10 work started.
+For a short uncoached check, play from Start past the second log. When did you first want to switch, and what did you expect gold E to do? On a longer run, note whether either help prompt leads to a voluntary stop. No known progression blocker. Milestone 22 remains unstarted and needs its own approval.
