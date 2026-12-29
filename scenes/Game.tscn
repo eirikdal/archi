@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://myebsdahcp3j"]
+[gd_scene load_steps=13 format=3 uid="uid://myebsdahcp3j"]
 
 [ext_resource type="PackedScene" uid="uid://dpsk8dfytpkjm" path="res://scenes/Player.tscn" id="1_ibkli"]
 [ext_resource type="Script" uid="uid://pa7y8y0bo2x3" path="res://scenes/Camera.gd" id="2_3xj3m"]
@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" uid="uid://b46nav2eg810t" path="res://scripts/ui/PlayerHealthBar.tscn" id="13_2rd6h"]
 [ext_resource type="Script" uid="uid://dt833llg18wse" path="res://Game.gd" id="14_round"]
 [ext_resource type="PackedScene" path="res://ui/RoundResult.tscn" id="15_result"]
+
+[ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="16_pause"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_ibkli"]
 
@@ -61,5 +63,7 @@ volume_db = -17.0
 bus = &"Music"
 
 [node name="RoundResult" parent="." instance=ExtResource("15_result")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("16_pause")]
 
 [editable path="PlayerHealthBar"]

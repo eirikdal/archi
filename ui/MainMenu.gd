@@ -21,6 +21,7 @@ var _clock := 0.0
 func _ready() -> void:
 	get_window().title = "Owlboys: Night Shift"
 	backdrop.draw.connect(_draw_night)
+	%PadControls.text = "CONTROLLER\n" + InputControls.PAD_CONTROLS
 	quit_button.visible = not OS.has_feature("web")
 	var actions: Array[Button] = [start_button, options_button]
 	Gear.load_profile()
@@ -86,7 +87,8 @@ func _on_start_pressed() -> void:
 
 func _on_options_pressed() -> void:
 	board.hide()
-	$BoardCenter.anchor_top = 0.43
+	$BoardCenter.anchor_top = 0.36
+	$BoardCenter.anchor_right = 0.63
 	options_panel.show()
 	if fullscreen_check.visible:
 		fullscreen_check.grab_focus()
@@ -99,6 +101,7 @@ func _on_quit_pressed() -> void:
 func _on_back_pressed() -> void:
 	options_panel.hide()
 	$BoardCenter.anchor_top = 0.78
+	$BoardCenter.anchor_right = 0.45
 	board.show()
 	start_button.grab_focus()
 
@@ -109,6 +112,6 @@ func _on_master_volume_changed(db_value: float) -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), db_value)
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and options_panel.visible:
+	if InputControls.current.focused and event.is_action_pressed("ui_cancel") and options_panel.visible:
 		get_viewport().set_input_as_handled()
 		_on_back_pressed()

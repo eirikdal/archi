@@ -1,0 +1,66 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/PauseMenu.gd" id="1_pause"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 32.0
+content_margin_top = 24.0
+content_margin_right = 32.0
+content_margin_bottom = 24.0
+bg_color = Color(0.05, 0.072, 0.12, 0.98)
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(0.88, 0.72, 0.45, 1)
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 30
+visible = false
+script = ExtResource("1_pause")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Center" type="CenterContainer" parent="Shade"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Shade/Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Buttons" type="VBoxContainer" parent="Shade/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Shade/Center/Panel/Buttons"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.52, 1)
+theme_override_font_sizes/font_size = 28
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Shade/Center/Panel/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(238, 40)
+layout_mode = 2
+text = "Resume"
+focus_neighbor_top = NodePath("../Menu")
+focus_neighbor_bottom = NodePath("../Menu")
+
+[node name="Menu" type="Button" parent="Shade/Center/Panel/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(238, 40)
+layout_mode = 2
+text = "Return to Menu"
+focus_neighbor_top = NodePath("../Resume")
+focus_neighbor_bottom = NodePath("../Resume")
+
+[node name="Hint" type="Label" parent="Shade/Center/Panel/Buttons"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.81, 0.88, 1)
+theme_override_font_sizes/font_size = 14
+text = "South  Select    Start / East  Resume"
+horizontal_alignment = 1

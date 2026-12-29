@@ -10,6 +10,7 @@ const Drone := preload("res://scenes/enemies/ForestDrone.gd")
 const DawnRescue := preload("res://scenes/DawnRescue.gd")
 const ForestRadio := preload("res://scenes/ForestRadio.gd")
 const BridgeEpilogue := preload("res://scenes/BridgeEpilogue.gd")
+const BusTrip := preload("res://scenes/BusTrip.gd")
 
 
 func _initialize() -> void:
@@ -205,6 +206,7 @@ func _run() -> void:
 
 	await _audit_claws()
 	await _audit_precision()
+	await _audit_gamepad()
 	if "--audit" in OS.get_cmdline_user_args():
 		await _audit_radio()
 		await _audit_infantry()
@@ -918,11 +920,13 @@ func _audit_infantry() -> void:
 func _audit_crossing() -> void:
 	if not _at_menu():
 		return
-	await _start_round(false)
+	seed(1)
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(10)
 	var game := current_scene
 	var player := game.get_node("Player") as PlayerBase
 	_check(player.sova_gear == "standard" and player.rys_gear == "standard",
-		"Lviv playthrough uses both standard garage kits")
+		"Controller Lviv playthrough uses both standard garage kits")
 	var boss := game.get_node("SteamTankBoss") as SteamTankBoss
 	_check(not game.duel_started and player.position.x < 10.0, "Mission opens on the forest trail")
 	_check(game.get_node("Music") is AudioStreamPlayer, "Music stays audible away from the start")
@@ -935,15 +939,15 @@ func _audit_crossing() -> void:
 			break
 	_check(first_scout != null and first_scout.collision_layer == 0,
 			"Scouts beyond the camera cannot be cleared before they appear")
-	Input.action_press("move_right")
+	_mission_action("move_right", true, true)
 	await _frames(180)
 	_check(player.position.x < 210.0 and player.position.x > 170.0, "The first log blocks walking and teaches jumping")
 	_check(not game._radio.active and game._mission_label.is_visible_in_tree(),
 		"Running ahead ends the radio exchange before the first log")
 	var elapsed := 180
-	Input.action_press("jump")
+	_mission_action("jump", true, true)
 	await _frames(1)
-	Input.action_release("jump")
+	_mission_action("jump", false, true)
 	await _frames(30)
 	elapsed += 30
 	_check(player.position.x > game.crossing.LOGS[0] + 16.0,
@@ -955,7 +959,7 @@ func _audit_crossing() -> void:
 			break
 	_check(player.health.current == 88, "First rifle hit deals 12 damage")
 	_check(first_scout != null and first_scout.collision_layer == 2, "Visible scout becomes a target")
-	Input.action_press("shoot")
+	_mission_action("shoot", true, true)
 	var next_log := 1
 	var spread_seen := false
 	var spread_volley_seen := false
@@ -967,7 +971,7 @@ func _audit_crossing() -> void:
 		if game.duel_started or player.health.current == 0:
 			break
 		if player.velocity.y >= 0.0:
-			Input.action_release("jump")
+			_mission_action("jump", false, true)
 		if approach_hp == 0 and player.position.x > game.crossing.BRIDGE_X - 30:
 			# Exercise carry-over even on a clean run after first aid.
 			if player.health.current == player.health.max_health:
@@ -995,9 +999,9 @@ func _audit_crossing() -> void:
 					var shooter := child.shooter as Infantry
 					heavy_burst = heavy_burst or (shooter != null and shooter.role == "heavy" and child.direction.x < 0.0)
 		if hold:
-			Input.action_release("move_right")
+			_mission_action("move_right", false, true)
 		else:
-			Input.action_press("move_right")
+			_mission_action("move_right", true, true)
 		if player._weapon.power == "Spread":
 			spread_seen = true
 			var spread_pellets: Array[Node] = game.get_children().filter(
@@ -1005,18 +1009,18 @@ func _audit_crossing() -> void:
 			spread_volley_seen = spread_volley_seen or spread_pellets.size() >= 3
 		var log_ahead: bool = next_log < game.crossing.LOGS.size() and player.position.x >= game.crossing.LOGS[next_log] - 48.0
 		if player.is_on_floor() and heavy_burst and player.signature_ready() and not player._is_sliding and not log_ahead:
-			await _send_key(KEY_Q)
+			await _tap_pad(JOY_BUTTON_X)
 		elif player.is_on_floor() and not player._is_sliding and split and evade and not log_ahead:
-			await _send_key(KEY_SHIFT)
+			await _tap_pad(JOY_BUTTON_B)
 		elif player.is_on_floor() and (log_ahead or (evade and not player.mirror_active())):
-			Input.action_press("jump")
+			_mission_action("jump", true, true)
 			await physics_frame
 			elapsed += 1
 			if log_ahead:
 				next_log += 1
-	Input.action_release("jump")
-	Input.action_release("move_right")
-	Input.action_release("shoot")
+	_mission_action("jump", false, true)
+	_mission_action("move_right", false, true)
+	_mission_action("shoot", false, true)
 	print("MISSION approach %.1fs | HP %d | scouts defeated %d" % [elapsed / 60.0, player.health.current, game.crossing.defeated_scouts])
 	_check(game.crossing.pickup_collected and game.crossing.healed_amount >= 12 and game.crossing.healed_amount <= 25, "First aid restores damage from the opening encounter")
 	_check(approach_hp > 0 and approach_hp < player.health.max_health and player.health.current == approach_hp,
@@ -1037,7 +1041,7 @@ func _audit_crossing() -> void:
 		_check(game.music.stream == game.BRIDGE_SCORE and game.music.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
 			"Bridge activates the separate looping combat score")
 		var mission_finish := Engine.get_physics_frames()
-		await _finish_round(true, true)
+		await _finish_round(true, true, true, true)
 		print("MISSION complete in %.1fs simulated (including result checks)" % [(elapsed + Engine.get_physics_frames() - mission_finish) / 60.0])
 		var previous_game := game.get_instance_id()
 		await _send_key(KEY_B)
@@ -1588,6 +1592,230 @@ func _audit_gear_powers() -> void:
 	await _frames(5)
 
 
+func _pad_button(button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _pad_axis(axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = value
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _tap_pad(button: JoyButton) -> void:
+	_pad_button(button, true)
+	await _frames(2)
+	_pad_button(button, false)
+	await _frames(2)
+
+
+func _audit_gamepad() -> void:
+	if not _at_menu():
+		return
+	_pad_axis(JOY_AXIS_LEFT_Y, 0.16)
+	await _frames(2)
+	_check(current_scene.start_button.has_focus(), "Stick drift keeps the title selection")
+	await process_frame
+	_pad_axis(JOY_AXIS_LEFT_Y, 1.0)
+	await _frames(2)
+	_pad_axis(JOY_AXIS_LEFT_Y, 0.0)
+	_check(current_scene.options_button.has_focus(), "Left stick navigates the title")
+	await _tap_pad(JOY_BUTTON_A)
+	var options := current_scene
+	if not _at_menu():
+		return
+	_check(options.options_panel.visible and options.get_node("%PadControls").text.contains("release on gold"),
+		"South opens Options with the controller guide")
+	_check(root.get_visible_rect().encloses(options.options_panel.get_global_rect()),
+		"Both controller and keyboard guides fit inside Options")
+	await _tap_pad(JOY_BUTTON_B)
+	_check(options.start_button.has_focus(), "East returns from Options to Start")
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(10)
+	var game := current_scene
+	_check(game.scene_file_path == "res://scenes/Game.tscn", "South starts the live forest mission")
+	if game.scene_file_path != "res://scenes/Game.tscn":
+		return
+	var p := game.player as PlayerBase
+	var start := p.position
+	var bursts := [0]
+	var count_burst := func(): bursts[0] += 1
+	p._weapon.fired.connect(count_burst)
+	_pad_axis(JOY_AXIS_LEFT_X, 0.15)
+	_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 0.15)
+	await _frames(4)
+	_check(p.position.is_equal_approx(start) and bursts[0] == 0, "Stick and trigger drift do not move or fire")
+	_pad_axis(JOY_AXIS_LEFT_X, 1.0)
+	_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 0.9)
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(6)
+	_check(p.position.x > start.x and p.position.y < start.y and bursts[0] > 0,
+		"Stick, South and RT run, jump and fire together (%s to %s, %d volleys)" % [start, p.position, bursts[0]])
+	_pad_axis(JOY_AXIS_LEFT_X, 0.0)
+	_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	await _frames(32)
+	await _tap_pad(JOY_BUTTON_B)
+	_check(p._is_sliding, "East slides during play")
+	await _frames(38)
+	_pad_button(JOY_BUTTON_DPAD_DOWN, true)
+	await _frames(2)
+	_check(p.crouching, "D-pad down crouches")
+	_pad_button(JOY_BUTTON_DPAD_DOWN, false)
+
+	game._radio.finish()
+	var target := Infantry.new()
+	target.player = p
+	target.position = p.position + Vector2(31, 0)
+	game.crossing.add_child(target)
+	await _frames(4)
+	target.set_physics_process(false)
+	target._hp = 100
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.18)
+	await _frames(22)
+	_check(not p._focusing, "LT drift does not start the technique")
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(26)
+	_check(_gold_aim(p) and game._sova_hint.text.begins_with("LB"),
+		"LT reaches gold and HUD switches to controller prompts")
+	var fired: int = bursts[0]
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await _frames(4)
+	_check(target._hp == 88 and p.tag_time > 0.0 and bursts[0] == fired + 1,
+		"Deliberate gold LT release fires exactly once and opens Crossfire")
+	await _tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	_check(p.hero_id == "Rys" and target.frost_remaining > 0.0 and p.tag_time == 0.0,
+		"RB switches to Rys and follows precision with Crossfire")
+	await _frames(25)
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(10)
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.84)
+	await _frames(26)
+	_check(target._hp == 80, "Rys uses LT once through a held and varying trigger")
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	p.clear_tag()
+	await _tap_pad(JOY_BUTTON_LEFT_SHOULDER)
+
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(26)
+	_check(_gold_aim(p), "The disconnect trial begins with gold aim")
+	fired = bursts[0]
+	Input.joy_connection_changed.emit(0, false)
+	Input.joy_connection_changed.emit(0, true)
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.9)
+	await _frames(26)
+	_check(not p._focusing, "Reconnect with LT still held requires fresh input")
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await _frames(2)
+	_check(target._hp == 80 and p.tag_time == 0.0 and bursts[0] == fired, "Disconnect cancels gold without damage or Crossfire")
+
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(26)
+	_check(_gold_aim(p), "Neutral then a fresh LT press restores gold aim")
+	root.focus_exited.emit()
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await _frames(2)
+	root.focus_entered.emit()
+	await _frames(2)
+	_check(target._hp == 80 and p.tag_time == 0.0 and bursts[0] == fired and not p._focusing,
+		"Window focus loss cancels a gold charge and consumes the stale release")
+
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(26)
+	_check(_gold_aim(p), "Fresh LT works after regaining focus")
+	await _tap_pad(JOY_BUTTON_START)
+	_check(paused and game.pause_menu.resume.has_focus(), "Start pauses and focuses Resume")
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await _tap_pad(JOY_BUTTON_A)
+	_check(not paused and p.is_on_floor() and target._hp == 80 and p.tag_time == 0.0 and bursts[0] == fired,
+		"South resumes without releasing the paused aim or jumping")
+
+	await _tap_pad(JOY_BUTTON_X)
+	_check(p.mirror_active(), "West uses the active hero's signature")
+	await _tap_pad(JOY_BUTTON_Y)
+	_check(p.hero_id == "Sova" and target.frost_remaining > 0.0 and p.assist_cooldown > 0.0,
+		"North calls Rys without switching")
+	await _tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	p.assist_cooldown = 0.0
+	var before := target._hp
+	await _tap_pad(JOY_BUTTON_Y)
+	_check(p.hero_id == "Rys" and target._hp == before - 6, "North calls Sova without switching")
+	for hero in ["Sova", "Rys"]:
+		if p.hero_id != hero:
+			await _tap_pad(JOY_BUTTON_LEFT_SHOULDER if hero == "Sova" else JOY_BUTTON_RIGHT_SHOULDER)
+		p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
+		await _frames(2)
+		_check(game._assist_hint.text.begins_with("North  •  Spend all"), "Full Teamwork names the pad finisher input")
+		before = target._hp
+		await _tap_pad(JOY_BUTTON_Y)
+		_check(p.hero_id != hero and p.teamwork == 0 and target._hp < before, "North spends Teamwork and switches from %s" % hero)
+
+	var old_game := game.get_instance_id()
+	_pad_button(JOY_BUTTON_A, true)
+	p.health.apply_damage(10000)
+	await _frames(32)
+	_check(not game._result_input_ready, "Holding South into defeat cannot retry automatically")
+	_pad_button(JOY_BUTTON_A, false)
+	await _frames(3)
+	_check(game.retry_button.has_focus(), "Releasing South focuses Retry in the garage")
+	await _tap_pad(JOY_BUTTON_DPAD_UP)
+	var gear_button := root.gui_get_focus_owner() as Button
+	_check(gear_button != null and gear_button.name == &"SovaTuned", "D-pad moves from Retry to Sova attachments")
+	await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	_check(root.gui_get_focus_owner().name == &"RysBrakes", "D-pad can reach Rys attachments")
+	await _tap_pad(JOY_BUTTON_A)
+	_check(Gear.equipped("Rys") == "standard", "South leaves a locked attachment unequipped")
+	var saved_unlocks := Gear._found.duplicate()
+	Gear.unlock("brakes")
+	await _tap_pad(JOY_BUTTON_A)
+	_check(Gear.equipped("Rys") == "brakes", "South equips an unlocked attachment")
+	await _tap_pad(JOY_BUTTON_DPAD_UP)
+	await _tap_pad(JOY_BUTTON_A)
+	_check(Gear.equipped("Rys") == "standard", "South can restore standard gear")
+	Gear._found = saved_unlocks
+	await _tap_pad(JOY_BUTTON_DPAD_UP)
+	await _tap_pad(JOY_BUTTON_DPAD_LEFT)
+	_check(game.retry_button.has_focus(), "D-pad moves from Rys gear via Menu to Retry")
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(8)
+	_check(current_scene.get_instance_id() != old_game and current_scene.player.health.current == 100,
+		"South retries from the garage with full health")
+	await _tap_pad(JOY_BUTTON_START)
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad(JOY_BUTTON_A)
+	_check(_at_menu() and not paused, "Pause menu returns to title with controller only")
+	if not _at_menu():
+		return
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(8)
+	current_scene._show_result(true)
+	await _frames(2)
+	_check(current_scene.next_button.has_focus(), "Victory focuses Next Call")
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(8)
+	var trip := current_scene.find_child("BusTrip", true, false) as BusTrip
+	_check(trip != null, "South takes the next call from victory")
+	if trip == null:
+		return
+	await _tap_pad(JOY_BUTTON_A)
+	_check(trip.chart != null, "South skips the call to the campaign map")
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(8)
+	_check(current_scene.scene_file_path == "res://scenes/Dawn.tscn", "South skips the map and enters Kyiv")
+	await _tap_pad(JOY_BUTTON_START)
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad(JOY_BUTTON_A)
+
+
+func _gold_aim(player: PlayerBase) -> bool:
+	return player._focusing and player._sighted != null and player._focus_time >= PlayerBase.FOCUS_TIME and player._focus_time <= PlayerBase.FOCUS_END
+
+
 func _audit_precision() -> void:
 	await _start_round(false)
 	var game := current_scene
@@ -1606,30 +1834,30 @@ func _audit_precision() -> void:
 	await _frames(4)
 	carrier.set_physics_process(false)
 	carrier._facing = -1
-	Input.action_press("technique")
+	_key_state(KEY_C, true)
 	await _frames(22)
 	_check(p._sighted == null, "A raised shield screens the drone behind it")
 	await _send_key(KEY_E)
 	await _frames(6)
 	_check(p._sighted == carrier and p.teamwork == 30, "Rys assist reveals the carrier weak point")
-	Input.action_release("technique")
+	_key_state(KEY_C, false)
 	await _frames(2)
 	_check(carrier._hp == 20 and p.tag_time == 0, "Early release cancels without a shot")
-	Input.action_press("technique")
+	_key_state(KEY_C, true)
 	await _frames(2)
 	Input.action_press("shoot")
 	await _frames(56)
 	Input.action_release("shoot")
-	Input.action_release("technique")
+	_key_state(KEY_C, false)
 	await _frames(2)
 	_check(carrier._hp == 16 and p.tag_time == 0, "Aim suppresses X and late release only deals rifle damage")
 	Input.action_press("jump")
 	await _frames(14)
-	Input.action_press("technique")
+	_key_state(KEY_C, true)
 	await _frames(24)
 	_check(p._glide > 0 and p.velocity.y == PlayerBase.GLIDE_SPEED and p.air_jump_available(),
 		"Glide slows descent without consuming the air jump")
-	Input.action_release("technique")
+	_key_state(KEY_C, false)
 	Input.action_release("jump")
 	await _frames(2)
 	_check(p._glide == 0 and p.velocity.y > PlayerBase.GLIDE_SPEED and carrier._hp == 4 and drone._hp == 8,
@@ -1642,7 +1870,7 @@ func _audit_precision() -> void:
 	await _frames(35)
 	await _send_key(KEY_1)
 	carrier.queue_free()
-	Input.action_press("technique")
+	_key_state(KEY_C, true)
 	await _frames(22)
 	_check(p._sighted == drone, "Drone core can be sighted directly")
 	var wall := StaticBody2D.new()
@@ -1659,7 +1887,7 @@ func _audit_precision() -> void:
 	await _frames(5)
 	_check(p._sighted == drone and p._focus_time < PlayerBase.FOCUS_TIME, "Reacquiring starts a fresh lock")
 	await _send_key(KEY_2)
-	Input.action_release("technique")
+	_key_state(KEY_C, false)
 	await _frames(2)
 	_check(not p._focusing and drone._hp == 8 and p._claw_cooldown == 0,
 		"Switching cancels focus without firing or starting a claw")
@@ -1688,9 +1916,9 @@ func _audit_claws() -> void:
 		"Frontal armor blocks claws and denies Crossfire")
 	await _frames(24)
 	target._facing = 1
-	Input.action_press("technique")
+	_key_state(KEY_C, true)
 	await _frames(27)
-	Input.action_release("technique")
+	_key_state(KEY_C, false)
 	_check(target._hp == 12 and p.tag_time > 0 and p.signature_ready() and not p.is_evading(),
 		"Holding C lands one unprotected flank hit and saves Q")
 	await _send_key(KEY_1)
@@ -2221,16 +2449,18 @@ func _audit_high_routes() -> void:
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
-func _send_key(key: Key) -> void:
+func _key_state(key: Key, pressed: bool) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.physical_keycode = key
-	event.pressed = true
+	event.pressed = pressed
 	Input.parse_input_event(event)
+
+
+func _send_key(key: Key) -> void:
+	_key_state(key, true)
 	await process_frame
-	event = event.duplicate()
-	event.pressed = false
-	Input.parse_input_event(event)
+	_key_state(key, false)
 	await process_frame
 
 
@@ -2428,7 +2658,22 @@ func _audit_fight() -> void:
 				"Result Menu button returns to menu")
 
 
-func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
+func _mission_action(action: StringName, pressed: bool, gamepad: bool) -> void:
+	if not gamepad:
+		if pressed:
+			Input.action_press(action)
+		else:
+			Input.action_release(action)
+		return
+	if Input.is_action_pressed(action) == pressed:
+		return
+	match action:
+		&"move_right": _pad_button(JOY_BUTTON_DPAD_RIGHT, pressed)
+		&"jump": _pad_button(JOY_BUTTON_A, pressed)
+		&"shoot": _pad_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0 if pressed else 0.0)
+
+
+func _finish_round(win: bool, shooting: bool, allow_tag := true, gamepad := false) -> bool:
 	var player := current_scene.get_node("Player") as CharacterBody2D
 	var hp := player.get_node("Health") as Health
 	var boss := current_scene.get_node("SteamTankBoss") as SteamTankBoss
@@ -2439,7 +2684,7 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	boss_hp.died.connect(func(): deaths[1] += 1)
 	boss.defeated.connect(func(): deaths[2] += 1)
 	if shooting:
-		Input.action_press("shoot")
+		_mission_action("shoot", true, gamepad)
 	var clean_dodges := 0
 	var jumped := false
 	var previous_state := ""
@@ -2452,7 +2697,7 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 	for tick in 3300:
 		await physics_frame
 		if player.velocity.y >= 0.0:
-			Input.action_release("jump")
+			_mission_action("jump", false, gamepad)
 		if is_instance_valid(current_scene._epilogue):
 			epilogue_elapsed = current_scene._epilogue.elapsed
 		if tick > 20 and is_instance_valid(boss) and boss._state != "dead":
@@ -2461,18 +2706,21 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 			patterns[boss._attack] = true
 			if boss._state == "drone":
 				if player.tag_time > 0.0 and allow_tag:
-					await _send_key(KEY_2 if player.hero_id == "Sova" else KEY_1)
+					if gamepad:
+						await _tap_pad(JOY_BUTTON_RIGHT_SHOULDER if player.hero_id == "Sova" else JOY_BUTTON_LEFT_SHOULDER)
+					else:
+						await _send_key(KEY_2 if player.hero_id == "Sova" else KEY_1)
 				elif is_instance_valid(boss._drone) and boss._drone.state == "windup" and boss._drone._timer < 0.12 and player.is_on_floor():
-					Input.action_press("jump")
+					_mission_action("jump", true, gamepad)
 					await physics_frame
 			if boss._attack == "sweep" and boss._state in ["windup", "sweep"]:
-				Input.action_release("shoot")
+				_mission_action("shoot", false, gamepad)
 			elif shooting and not Input.is_action_pressed("shoot"):
-				Input.action_press("shoot")
+				_mission_action("shoot", true, gamepad)
 			if boss._attack in ["cannon", "explosive"] and boss._state in ["windup", "flight"] and boss._urgent and not jumped:
 				jumped = true
 				await _frames(9 if boss._attack == "cannon" else 1)
-				Input.action_press("jump")
+				_mission_action("jump", true, gamepad)
 				await physics_frame
 			if boss._state == "counter" and previous_state != "counter":
 				clean_dodges += 1
@@ -2483,8 +2731,8 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true) -> bool:
 		var title := _result_title()
 		if title != null and title.is_visible_in_tree():
 			break
-	Input.action_release("jump")
-	Input.action_release("shoot")
+	_mission_action("jump", false, gamepad)
+	_mission_action("shoot", false, gamepad)
 	if shooting:
 		_check(boss_height < 0.75, "Tank stays on the bridge during volleys (rise %.2f px)" % boss_height)
 	if win:

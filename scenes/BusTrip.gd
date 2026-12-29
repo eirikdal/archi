@@ -118,12 +118,12 @@ func _arrive() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _leaving:
+	if _leaving or not InputControls.current.focused:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		_leaving = true
 		get_tree().change_scene_to_file.call_deferred("res://ui/MainMenu.tscn")
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+	elif event.is_action_pressed("skip_scene"):
 		if chart:
 			_arrive()
 		else:

@@ -68,7 +68,7 @@ func _physics_process(delta: float) -> void:
 	if not active:
 		return
 	elapsed += delta
-	if not Input.is_physical_key_pressed(KEY_ENTER) and not Input.is_physical_key_pressed(KEY_KP_ENTER) and not Input.is_action_pressed("ui_accept"):
+	if not Input.is_action_pressed("skip_scene"):
 		_can_skip = true
 	if elapsed >= DURATION:
 		finish()
@@ -99,9 +99,9 @@ func _advance_coach() -> void:
 
 
 func try_skip(event: InputEvent) -> bool:
-	if not active or not _can_skip or not event is InputEventKey:
+	if not active or not _can_skip:
 		return false
-	if event.pressed and not event.echo and (event.keycode in [KEY_ENTER, KEY_KP_ENTER] or event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]):
+	if event.is_action_pressed("skip_scene"):
 		finish()
 		return true
 	return false

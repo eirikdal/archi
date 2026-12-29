@@ -10,30 +10,35 @@ Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**.
 
 Open **Options** for controls. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Kyiv offers retries at the rail signal and at extraction once you reach them.
 
-| Action | Keyboard |
-| --- | --- |
-| Move | A / D or left / right arrows |
-| Select Sova or Rys | 1 or 2 |
-| Jump | Tap Space for a short hop or hold for height. Release and press again in the air as Rys |
-| Sova · Glide / Precision | Hold C to aim and slow your descent. Release on gold |
-| Rys · Claw / Pounce | Tap C on the ground / in the air |
-| Fire | Hold X or Z |
-| Crouch and turn in place | Hold S or ↓, then use left or right to face a target |
-| Fire low | Hold crouch and X or Z |
-| Drop through a one-way platform | Hold S or ↓ and tap Space. On solid ground this jumps normally. |
-| Slide on the ground | Shift. Hold crouch to finish low. |
-| Use the current hero's signature move | Q |
-| Call your partner or spend full Teamwork | E |
-| Replay the current mission after victory or defeat | R or select Retry Mission |
-| Take the next call after a win | Select Next Call in the garage |
-| Skip the current epilogue, call or map | Enter |
-| Leave the garage | Esc or Menu |
-| Choose a button | Arrow keys and Enter, or click |
-| Return to menu | Esc |
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Move | A / D or left / right arrows | Left stick or D-pad left / right |
+| Select Sova or Rys | 1 or 2 | LB or RB |
+| Jump | Space | South |
+| Sova · Glide / Precision | Hold C, release on gold | Hold LT, release on gold |
+| Rys · Claw / Pounce | Tap C | Tap LT |
+| Fire | Hold X or Z | Hold RT |
+| Crouch and turn in place | Hold S or Down, use left / right to face a target | Hold stick or D-pad down, use left / right to turn |
+| Fire low | Hold crouch and X or Z | Hold crouch and RT |
+| Drop through a one-way platform | Hold S or Down and tap Space | Hold down and tap South |
+| Slide on the ground | Shift | East |
+| Use the current hero's signature move | Q | West |
+| Call your partner or spend full Teamwork | E | North |
+| Replay the current mission after victory or defeat | R or select Retry Mission | Select Retry Mission |
+| Take the next call after a win | Select Next Call in the garage | Select Next Call in the garage |
+| Skip the current epilogue, call or map | Enter | South |
+| Choose a button | Arrow keys and Enter, or click | Left stick / D-pad and South |
+| Back from Options or the garage | Esc or select Back / Menu | East or select Back / Menu |
+| Pause / resume during play | | Start |
+| Return to the title during play | Esc | Start, then Return to Menu |
+
+South, East, West and North refer to the positions of the four face buttons. LB/RB are the left/right shoulder buttons and LT/RT are the left/right triggers. Tap jump for a short hop, hold it for height, and press it again in the air as Rys. Hold crouch to finish a slide low. Dropping on solid ground jumps normally.
+
+On the Web build, focus the game canvas and press a controller button so the browser can detect it. If the pad disconnects or the game loses focus during Sova's aim, return LT to neutral before charging again.
 
 ### Pack at the garage
 
-Petro’s garage opens automatically after the epilogue or a defeat. Hover or focus an attachment to preview it, even while locked. Click or press Enter on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
+Petro’s garage opens automatically after the epilogue or a defeat. Hover or focus an attachment to preview it, even while locked. Click, press Enter or press South on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
 
 | Attachment | Earn it by | Tradeoff |
 | --- | --- | --- |

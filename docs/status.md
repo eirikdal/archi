@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [0f89233](https://github.com/eirikdal/archi/commit/0f89233) includes the first playable 21.5 pass.
+Last reviewed 29 December 2026. Milestone 21.5a adds controller support.
 
 ## Direction
 
@@ -10,8 +10,16 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 - Lviv (Oak Forest and bridge) and Kyiv (defense and extraction) have playable routes, retries, garage progression and standard-gear testing.
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
-- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists C and E. The active hero name and HP use separate areas above the health bar.
+- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer links the controls to keyboard and standard gamepad inputs. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.5a · Controller support
+
+- Controller play covers the title screen, Options, combat, pause, results, garage, retries and the trip between missions. See the [control mapping](../README.md#try-it). The HUD changes its key and button prompts with the input in use.
+- Sova fires on a deliberate release of the control that started aiming. Losing the controller, game focus or the browser tab cancels the charge. Hold LT again from neutral after returning.
+- Godot 4.8 on Linux. The short check passed 93 assertions. `bash tools/check.sh --audit` passed 567 assertions without engine errors. The audit drove Lviv from Start through the bridge victory using joypad events and also covered the keyboard regressions and both Kyiv routes. The controller trials cover input combinations, gold aim, connection and window focus interruptions, both assists and finishers, pause, retry, locked and unlocked gear, and travel to Kyiv.
+- The local Web export was exercised in Chromium with a simulated browser Gamepad API, including an actual canvas focus change and simulated tab visibility and suspension. It covered gold release, disconnect and reconnection, both assists and finishers, pause, results, garage navigation and retry. A reconnect trial exposed the gap between the browser's first pad sample and Godot's first axis event. The game now checks that sample before rearming LT.
+- Physical controller comfort, Windows and iPad Safari with a paired controller remain unverified.
 
 ## 21.5 · Sova glide and precision
 
@@ -72,8 +80,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Next planned task is [21.5a · controller support](phase-two.md#next-milestones--combat-and-mission-variety), pending its own go-ahead. For a later human check, jump the first log as Sova with standard gear, hold C, release on gold and try 2. Ask “What told you when to release and when to switch?” Compare that with holding fire.
-
-## Start the next chat
-
-Read this file and [AGENTS.md](../AGENTS.md), check the current branch and relevant plan. Ask for or take exactly one authorised task at a time. Update this snapshot at handoff with the reviewed implementation commit, result/verification (including failures or limits), remaining issue and recommended next task. Keep detailed historical design rationale in [first reboot](first-reboot.md) and the roadmap in [phase two](phase-two.md).
+The next player check is with a paired controller on iPad Safari. Jump the first log, aim as Sova, release LT on gold and try RB for Crossfire. Pause and retry with the pad. Check whether aiming, jumping and switching feel comfortable without shifting grip.

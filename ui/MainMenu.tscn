@@ -172,11 +172,22 @@ layout_mode = 2
 min_value = -60.0
 max_value = 0.0
 
-[node name="Controls" type="Label" parent="BoardCenter/OptionsPanel/VBoxContainer"]
+[node name="ControlGuide" type="HBoxContainer" parent="BoardCenter/OptionsPanel/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 26
+
+[node name="Controls" type="Label" parent="BoardCenter/OptionsPanel/VBoxContainer/ControlGuide"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.8, 0.87, 1)
 theme_override_font_sizes/font_size = 15
-text = "A / D or ← / →  Move\nC  Rys claws / pounce\nHold C  Sova glide / release on gold\nSpace  Jump    Shift  Slide\nS / ↓  Crouch    ↓ + Space  Drop\nX / Z  Fire    Q  Signature    E  Assist\n1  Sova    2  Rys     Esc  Menu"
+text = "KEYBOARD\nA / D or Left / Right  Move\nC  Rys claws / pounce\nHold C  Sova glide / release on gold\nSpace  Jump    Shift  Slide\nS / Down  Crouch    Down + Space  Drop\nX / Z  Fire    Q  Signature    E  Assist\n1  Sova    2  Rys     Esc  Menu"
+horizontal_alignment = 1
+
+[node name="PadControls" type="Label" parent="BoardCenter/OptionsPanel/VBoxContainer/ControlGuide"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.8, 0.87, 1)
+theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
 
 [node name="BackButton" type="Button" parent="BoardCenter/OptionsPanel/VBoxContainer"]

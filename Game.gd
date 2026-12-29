@@ -20,6 +20,7 @@ static var _forest_phrase := 0
 static var _bridge_phrase := 0
 @onready var music: AudioStreamPlayer = $Music
 
+@onready var pause_menu = $PauseMenu
 @onready var player: PlayerBase = $Player
 @onready var tank: SteamTankBoss = $SteamTankBoss
 @onready var player_health: Health = $Player/Health
@@ -34,6 +35,7 @@ static var _bridge_phrase := 0
 
 var _round_state: RoundState = RoundState.ACTIVE
 var _result_input_ready: bool = false
+var _retry_label := "Retry Mission"
 var _fall_tween: Tween
 var crossing: ForestCrossing
 var rescue: DawnRescue
@@ -74,6 +76,8 @@ func _ready() -> void:
 	retry_button.pressed.connect(_retry)
 	next_button.pressed.connect(_next_call)
 	menu_button.pressed.connect(_return_to_menu)
+	pause_menu.leave_requested.connect(_return_to_menu)
+	InputControls.current.prompts_changed.connect(_refresh_control_hints)
 	result.hide()
 	tank.position.x = ForestCrossing.BRIDGE_X + 105.0
 	tank.set_physics_process(false)
@@ -198,7 +202,6 @@ func _create_mission_hud() -> CanvasLayer:
 	_hero_panel.position = Vector2(18, 96)
 	_hero_panel.size = Vector2(270, 66)
 	_sova_hint = Label.new()
-	_sova_hint.text = "1 Sova"
 	_sova_hint.position = Vector2(30, 3)
 	_rys_hint = Label.new()
 	_rys_hint.position = Vector2(30, 22)
@@ -273,7 +276,8 @@ func _create_mission_hud() -> CanvasLayer:
 func _update_hero_hud() -> void:
 	var active_rys := player.hero_id == "Rys"
 	var status := "ready" if player.air_jump_available() else "used"
-	_rys_hint.text = "2 Rys  ·  Air jump %s" % status
+	_sova_hint.text = "%s Sova" % InputControls.current.prompt("1", "LB")
+	_rys_hint.text = "%s Rys  ·  Air jump %s" % [InputControls.current.prompt("2", "RB"), status]
 	_sova_hint.add_theme_color_override("font_color", Color("#ffd27b") if not active_rys else Color("#bfcbdd"))
 	_rys_hint.add_theme_color_override("font_color", Color("#72e1de") if active_rys else Color("#bfcbdd"))
 
@@ -296,7 +300,7 @@ func _update_signature_hud() -> void:
 		_signature_hint.modulate = Color(2, 2, 2)
 		_signature_hint.create_tween().tween_property(_signature_hint, "modulate", Color.WHITE, 0.4)
 	_was_ready = ready
-	_signature_hint.text = "Q  %s  •  %s" % [move, status]
+	_signature_hint.text = "%s  %s  •  %s" % [InputControls.current.prompt("Q", "West"), move, status]
 	_signature_hint.add_theme_color_override("font_color", accent if ready or player.mirror_active() else Color("#aebcd0"))
 
 func _on_power_changed(power: String) -> void:
@@ -445,7 +449,8 @@ func _show_result(won: bool) -> void:
 	var can_travel := won and not _is_rematch and mission_index + 1 < Campaign.STOPS.size()
 	garage.open(Campaign.STOPS[mission_index + 1].city if can_travel else "")
 	if rescue and rescue.checkpoint_reached and not won:
-		retry_button.text = "Retry Extraction   [R]" if is_instance_valid(rescue.helicopter) else "Retry at Signal   [R]"
+		_retry_label = "Retry Extraction" if is_instance_valid(rescue.helicopter) else "Retry at Signal"
+	_refresh_control_hints()
 	next_button.disabled = true
 	retry_button.disabled = true
 	menu_button.disabled = true
@@ -622,13 +627,14 @@ func _process(delta: float) -> void:
 		var ice := player.hero_id == "Sova"
 		var ready := player.assist_cooldown <= 0.0
 		var partner := "Rys" if ice else "Sova"
-		_assist_hint.text = "E  •  " + partner
+		var assist_prompt := InputControls.current.prompt("E", "North") + "  •  "
+		_assist_hint.text = assist_prompt + partner
 		_missed_call = maxf(0.0, _missed_call - delta)
 		if _missed_call > 0.0:
-			_assist_hint.text = "E  •  Out of reach"
+			_assist_hint.text = assist_prompt + "Out of reach"
 		elif charged:
 			var finisher := "Death From Above" if ice else "The Alley-Oop"
-			_assist_hint.text = "E  •  Spend all · Switch to %s · %s" % [partner, finisher]
+			_assist_hint.text = assist_prompt + "Spend all · Switch to %s · %s" % [partner, finisher]
 		elif ready:
 			_assist_hint.text += " Assist"
 		else:
@@ -636,7 +642,7 @@ func _process(delta: float) -> void:
 		_assist_hint.modulate = Color("#ffce64") if charged else (Color.WHITE if ready else Color("#a6b5c2"))
 		_tag_hint.visible = player.tag_time > 0.0
 		if _tag_hint.visible:
-			var action := "2  Rys" if ice else "1  Sova"
+			var action := InputControls.current.prompt("2  Rys", "RB  Rys") if ice else InputControls.current.prompt("1  Sova", "LB  Sova")
 			var move_name := "CROSSFIRE"
 			_tag_hint.text = "%s   %s   %.1fs" % [move_name, action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
@@ -677,8 +683,15 @@ func _process(delta: float) -> void:
 		_enable_result_input_if_released()
 
 
+func _refresh_control_hints() -> void:
+	if is_instance_valid(_hero_panel):
+		_update_hero_hud()
+	retry_button.text = _retry_label + InputControls.current.prompt("   [R]", "")
+	menu_button.text = "Menu" + InputControls.current.prompt("   [Esc]", "   [East]")
+
+
 func _enable_result_input_if_released() -> void:
-	if Input.is_action_pressed("ui_accept") or Input.is_physical_key_pressed(KEY_R):
+	if Input.is_action_pressed("ui_accept") or Input.is_action_pressed("retry"):
 		return
 	_result_input_ready = true
 	retry_button.disabled = false
@@ -698,16 +711,21 @@ func _next_call() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if not InputControls.current.focused:
+		return
+	if event.is_action_pressed("pause") and _round_state in [RoundState.ACTIVE, RoundState.EPILOGUE]:
+		get_viewport().set_input_as_handled()
+		pause_menu.open()
+	elif event.is_action_pressed("ui_cancel") and (event is InputEventKey or _round_state == RoundState.RESULTS):
 		get_viewport().set_input_as_handled()
 		_return_to_menu()
 	elif _round_state == RoundState.EPILOGUE and _epilogue.try_skip(event):
 		get_viewport().set_input_as_handled()
-	elif _round_state == RoundState.RESULTS and _result_input_ready and event is InputEventKey:
-		if event.pressed and not event.echo and (event.physical_keycode == KEY_R or event.keycode == KEY_R):
+	elif _round_state == RoundState.RESULTS and _result_input_ready:
+		if event.is_action_pressed("retry"):
 			get_viewport().set_input_as_handled()
 			_retry()
-		elif event.pressed and not event.echo and event.physical_keycode == KEY_B and _debug_rematch_allowed():
+		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_B and _debug_rematch_allowed():
 			get_viewport().set_input_as_handled()
 			_rematch()
 

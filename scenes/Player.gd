@@ -50,6 +50,12 @@ const TRACE_DURATION := 0.15
 var _sight: Node2D
 var _sighted: Node2D
 var _focusing := false
+# Hold and release must come from the same control. An Input state reset is not a release.
+var _technique_source: InputEvent
+var _technique_started := false
+var _technique_released := false
+var _aim_device := InputControls.ALL_DEVICES
+var _aim_requires_connection := false
 var _focus_time := 0.0
 var _glide := 0.0
 var _trace_left := 0.0
@@ -148,6 +154,7 @@ const RYS_MUZZLES := [
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 
 func _ready() -> void:
+	InputControls.current.input_interrupted.connect(_interrupt_input)
 	if owner == get_tree().current_scene:
 		gfx.scale.x = 1.0
 		_play("breathe_idle")
@@ -219,6 +226,7 @@ func switch_hero(hero: String) -> void:
 	if not _combat_enabled or hero == hero_id or hero not in ["Sova", "Rys"]:
 		return
 	_cancel_focus()
+	_technique_started = false
 	_mirror_remaining = 0.0
 	_claw_left = 0.0
 	_claw_sweep = 0.0
@@ -258,10 +266,40 @@ func air_jump_available() -> bool:
 	return not _air_jump_used
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("hero1"):
+	if not InputControls.current.focused or not _combat_enabled:
+		return
+	if event.is_action("technique"):
+		_read_technique(event)
+	elif event.is_action_pressed("hero1"):
 		switch_hero("Sova")
 	elif event.is_action_pressed("hero2"):
 		switch_hero("Rys")
+
+func _read_technique(event: InputEvent) -> void:
+	if _technique_source:
+		if event.device == _technique_source.device and event.get_class() == _technique_source.get_class():
+			if event.is_canceled():
+				_interrupt_input(InputControls.ALL_DEVICES)
+			elif event.is_action_released("technique"):
+				_technique_source = null
+				_technique_released = true
+	elif not _technique_released and event.is_action_pressed("technique") and InputControls.current.can_start_technique(event):
+		_technique_source = event
+		_technique_started = true
+		_technique_released = false
+
+
+func _interrupt_input(device: int) -> void:
+	if device == InputControls.ALL_DEVICES:
+		_jump_buffer = 0.0
+		_slide_buffer = 0.0
+	elif device != _aim_device and (_technique_source == null
+			or not _technique_source is InputEventJoypadMotion or device != _technique_source.device):
+		return
+	_technique_source = null
+	_technique_started = false
+	_cancel_focus()
+
 
 func _on_hurt(_amount: int) -> void:
 	clear_tag()
@@ -418,6 +456,9 @@ func _find_weak_point() -> Node2D:
 
 func _cancel_focus() -> void:
 	_focusing = false
+	_technique_released = false
+	_aim_device = InputControls.ALL_DEVICES
+	_aim_requires_connection = false
 	_sighted = null
 	_focus_time = 0.0
 	_glide = 0.0
@@ -429,15 +470,22 @@ func _focus(delta: float) -> void:
 	if hero_id != "Sova" or mirror_active() or is_evading() or not _combat_enabled:
 		_cancel_focus()
 		return
-	if Input.is_action_just_pressed("technique"):
+	if _technique_started and _technique_source:
 		_focusing = true
+		if _technique_source is InputEventJoypadMotion:
+			_aim_device = _technique_source.device
+			_aim_requires_connection = _aim_device in Input.get_connected_joypads()
 	if not _focusing:
+		_technique_released = false
+		return
+	if _aim_requires_connection and not _aim_device in Input.get_connected_joypads():
+		_interrupt_input(_aim_device)
 		return
 	var target := _find_weak_point()
 	if not is_instance_valid(_sighted) or target != _sighted:
 		_focus_time = 0.0
 		_sighted = target
-	if Input.is_action_pressed("technique"):
+	if not _technique_released:
 		if target and _weapon.precision_ready():
 			_focus_time += delta
 		if not is_on_floor() and velocity.y > 0 and not is_instance_valid(_drop_floor):
@@ -849,6 +897,11 @@ func _restore_drop_floor() -> void:
 	_drop_floor = null
 
 func handle_input(delta: float) -> void:
+	if not InputControls.current.focused:
+		if not is_evading():
+			velocity.x = 0.0
+		_weapon.set_trigger(false)
+		return
 	var dir := Input.get_axis("move_left", "move_right")
 
 	if not _is_sliding and _dash_remaining <= 0.0:
@@ -890,9 +943,10 @@ func handle_input(delta: float) -> void:
 	if is_evading():
 		_claw_sweep = 0.0
 		_claw_left = 0.0
-	elif Input.is_action_just_pressed("technique"):
+	elif _technique_started:
 		_start_claw()
 	_focus(delta)
+	_technique_started = false
 	var low := down and is_on_floor() and is_zero_approx(velocity.y) and not is_evading() and not mirror_active()
 	if low:
 		velocity.x = 0.0
