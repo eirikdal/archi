@@ -17,7 +17,7 @@ const CapsuleScript := preload("res://PowerUpCapsule.gd")
 const Feedback := preload("res://scripts/effects/CombatFeedback.gd")
 const LOGS := [210.0, 810.0, 1360.0, 2270.0, 2810.0, 3430.0, 3990.0, 4490.0, 5010.0, 5600.0, 6230.0, 7040.0]
 const SCOUTS := {
-	490.0: "rifle", 950.0: "rifle", 1190.0: "assault", 1680.0: "operator",
+	490.0: "rifle", 950.0: "rifle", 1080.0: "assault", 1680.0: "operator",
 	2470.0: "heavy", 2630.0: "operator", 3090.0: "assault", OUTPOST_OPERATOR_X: "operator",
 	OUTPOST_HEAVY_X: "heavy", 4240.0: "rifle", 4710.0: "assault", 4830.0: "operator",
 	5350.0: "heavy", 5870.0: "heavy",

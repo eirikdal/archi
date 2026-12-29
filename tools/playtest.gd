@@ -205,6 +205,8 @@ func _run() -> void:
 	_check(current_scene != null and current_scene.scene_file_path == "res://ui/MainMenu.tscn",
 			"Cancel returns to the menu")
 
+	await _audit_opening_teamwork(false)
+	await _audit_opening_teamwork(true)
 	await _audit_claws()
 	await _audit_precision()
 	await _audit_environment()
@@ -1888,6 +1890,52 @@ func _audit_environment() -> void:
 	await _frames(5)
 
 
+func _audit_opening_teamwork(pad: bool) -> void:
+	# Same 60 Hz run from the focused title button on either input device.
+	var buttons := {KEY_ENTER: JOY_BUTTON_A, KEY_D: JOY_BUTTON_DPAD_RIGHT,
+		KEY_SPACE: JOY_BUTTON_A, KEY_E: JOY_BUTTON_Y, KEY_2: JOY_BUTTON_RIGHT_SHOULDER}
+	if pad:
+		await _tap_pad(JOY_BUTTON_A)
+	else:
+		await _send_key(KEY_ENTER)
+	await _frames(6)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	_check(p.sova_gear == "standard" and p.rys_gear == "standard" and p.teamwork == 0,
+		"Opening patrol starts empty with both standard kits")
+	var presses := {10: KEY_D, 80: KEY_SPACE, 132: KEY_E, 143: KEY_C, 338: KEY_SPACE,
+		349: KEY_E, 363: KEY_C, 409: KEY_2, 438: KEY_E}
+	var releases := {100: KEY_SPACE, 136: KEY_E, 170: KEY_C, 353: KEY_E, 358: KEY_SPACE,
+		388: KEY_C, 394: KEY_D, 413: KEY_2, 442: KEY_E}
+	for tick in 455:
+		await physics_frame
+		if presses.has(tick) or releases.has(tick):
+			var down := presses.has(tick)
+			var key: Key = presses[tick] if down else releases[tick]
+			if not pad:
+				_key_state(key, down)
+			elif key == KEY_C:
+				_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0 if down else 0.0)
+			else:
+				_pad_button(buttons[key], down)
+		match tick:
+			130:
+				_check(game._team_cue.text.begins_with("North" if pad else "E"), "Approach shows the partner button")
+			140:
+				_check(p.teamwork == 20 and "+20" in game._team_cue.text, "Freeze shows earned charge")
+			180:
+				_check(p.teamwork == 40 and game.crossing.defeated_scouts == 1, "Gold shot rewards the first kill")
+			400:
+				_check(p.teamwork >= 80 and "Crossfire" in game._team_cue.text, "Second patrol offers a live follow-up")
+			425:
+				_check(p.hero_id == "Rys" and p.teamwork == 100 and "Finish" in game._team_cue.text,
+					"Crossfire fills Teamwork before eight seconds and signals the handoff")
+	_check(p.hero_id == "Sova" and p.teamwork == 0 and game.crossing.defeated_scouts == 3 and p.health.current == 100,
+		"The Alley-Oop clears the rush and hands control back at full health")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
 func _audit_precision() -> void:
 	await _start_round(false)
 	var game := current_scene
@@ -1934,10 +1982,10 @@ func _audit_precision() -> void:
 	await _frames(2)
 	_check(p._glide == 0 and p.velocity.y > PlayerBase.GLIDE_SPEED and carrier._hp == 4 and drone._hp == 8,
 		"Gold release drops Sova and hits just the exposed carrier for 12")
-	_check(p.tag_time > 1 and p.signature_ready() and p.teamwork == 30 and p.assist_cooldown > 0,
+	_check(p.tag_time > 1 and p.signature_ready() and p.teamwork == 50 and p.assist_cooldown > 0,
 		"Precision opens Crossfire without using Q or changing assist costs")
 	await _send_key(KEY_2)
-	_check(p.hero_id == "Rys" and p.teamwork == 50 and p.tag_time == 0 and drone.frost_remaining > 0,
+	_check(p.hero_id == "Rys" and p.teamwork == 70 and p.tag_time == 0 and drone.frost_remaining > 0,
 		"Rys follows precision with ordinary freezing Crossfire")
 	await _frames(35)
 	await _send_key(KEY_1)
@@ -1986,6 +2034,9 @@ func _audit_claws() -> void:
 	await _send_key(KEY_C)
 	_check(target._hp == 20 and target._guard_flash > 0 and p.tag_time == 0,
 		"Frontal armor blocks claws and denies Crossfire")
+	await _send_key(KEY_E)
+	_check(p.teamwork == 0 and p.assist_cooldown == 0 and "Armor" in game._team_cue.text,
+		"Blocked Sova volley explains armor and costs nothing")
 	await _frames(24)
 	target._facing = 1
 	_key_state(KEY_C, true)
@@ -1993,8 +2044,12 @@ func _audit_claws() -> void:
 	_key_state(KEY_C, false)
 	_check(target._hp == 12 and p.tag_time > 0 and p.signature_ready() and not p.is_evading(),
 		"Holding C lands one unprotected flank hit and saves Q")
+	await _frames(3)
+	await _send_key(KEY_C)
+	await _frames(3)
+	_check(target._hp == 4 and p.teamwork == PlayerBase.TEAMWORK_TECHNIQUE, "Repeated claws on one target cannot farm charge")
 	await _send_key(KEY_1)
-	_check(not is_instance_valid(target) and p.teamwork == PlayerBase.TEAMWORK_CROSSFIRE,
+	_check(not is_instance_valid(target) and p.teamwork == PlayerBase.TEAMWORK_TECHNIQUE + PlayerBase.TEAMWORK_CROSSFIRE,
 		"Sova follows the claw with ordinary Crossfire")
 	await _send_key(KEY_2)
 	var drone := Drone.new()
@@ -2118,11 +2173,11 @@ func _audit_crossfire() -> void:
 	gunner.frost_remaining = 0.0
 	p.signature_cooldown = 3.0
 	await _send_key(KEY_E)
-	_check(gunner.frost_remaining > 1.0 and p.hero_id == "Sova" and p.assist_cooldown > 4.5 and p.signature_cooldown > 2.5,
+	_check(gunner.frost_remaining > 1.0 and p.hero_id == "Sova" and p.assist_cooldown > 2.5 and p.signature_cooldown > 2.5,
 		"E calls Rys without switching or waiting for Q")
 	var charge := p.teamwork
 	await _send_key(KEY_E)
-	_check(p.teamwork == charge, "Assist cooldown blocks repeated calls")
+	_check(p.teamwork == charge and game._call_result == "Recharging", "Assist cooldown blocks repeated calls")
 	p.switch_hero("Rys")
 	p.assist_cooldown = 0.0
 	var shot := Tracer.new()
@@ -2131,7 +2186,7 @@ func _audit_crossfire() -> void:
 	game.crossing.add_child(shot)
 	shot.set_physics_process(false)
 	await _send_key(KEY_E)
-	_check(not is_instance_valid(shot) and p.hero_id == "Rys" and p.assist_cooldown > 4.5,
+	_check(not is_instance_valid(shot) and p.hero_id == "Rys" and p.assist_cooldown > 2.5,
 		"Sova intercepts hostile fire without taking control")
 	p.switch_hero("Sova")
 	gunner.queue_free()

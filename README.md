@@ -139,14 +139,16 @@ Dodge an incoming shot, then switch to your partner within 1.35 seconds. Press *
 
 ### Call your partner with E
 
-Tap **E** near a patrol. You keep moving and shooting as your current hero. The partner name and five-second cooldown appear under Teamwork. Q recharges separately.
+Tap **E / North** near a patrol. You keep moving and shooting as your current hero. The partner name and three-second cooldown appear under Teamwork. Q recharges separately.
 
 - As **Sova**, call Rys to freeze up to three enemies and lower carrier shields. Fire into the opening.
 - As **Rys**, call Sova to clear nearby hostile tracers and fire covering shots at up to two enemies. Use the gap to close in.
 
-Each successful assist adds 20 Teamwork. Clean dodges, perfect reflections, useful Crossfire and armor breaks also build charge. A perfect catch or connected Lynx Strike still opens ordinary Crossfire. Switching with **1 / 2** always saves your meter.
+Try freezing the rifleman past the first log, then hold **C / LT** and release on gold. Repeat over the second log. As the rush comes under the walkway, press **2 / RB** during Crossfire to freeze the runner. Or switch early, pounce on the pair and bring Sova back with **1 / LB**.
 
-When the bar turns gold, **E** immediately calls a finisher, even during assist cooldown. No timed switch is needed. A missed call costs nothing.
+Each successful assist adds 20 Teamwork. A gold precision shot or connected claw or pounce adds 20 once per enemy, shared between heroes. A blocked volley without an interception costs nothing. Clean dodges, perfect reflections, useful Crossfire and armor breaks also build charge. A perfect catch or connected Lynx Strike still opens ordinary Crossfire. Switching with **1 / 2** always saves your meter.
+
+When the bar turns gold, **E / North** immediately calls a finisher, even during assist cooldown. No timed switch is needed. A missed call costs nothing.
 
 - **Death From Above** brings in Rys to dive through armor and freeze the surrounding patrol. You take control of Rys.
 - **The Alley-Oop** brings in Sova to concentrate fire on the nearest reachable enemy. You take control of Sova.

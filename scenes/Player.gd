@@ -6,7 +6,8 @@ signal air_jump_changed
 signal crossfire(partner_call: bool)
 
 enum TagMove { CROSSFIRE, DEATH_FROM_ABOVE, ALLEY_OOP }
-const ASSIST_COOLDOWN := 5.0
+const ASSIST_COOLDOWN := 3.0
+const TEAMWORK_TECHNIQUE := 20
 var assist_cooldown := 0.0
 const TEAMWORK_MAX := 100
 const TEAMWORK_DODGE := 10
@@ -501,7 +502,7 @@ func _focus(delta: float) -> void:
 		_trace_to = target.weak_point()
 		_trace_left = TRACE_DURATION
 		if target.apply_damage(12 if perfect else 4) and perfect and _combat_enabled:
-			tag_time = TAG_WINDOW
+			_technique_hit(target)
 	_cancel_focus()
 
 func _draw_sight() -> void:
@@ -588,12 +589,19 @@ func _resolve_claw(delta: float) -> void:
 	_claw_left = 0.0
 	if not nearest.apply_damage(CLAW_DAMAGE) or not _combat_enabled:
 		return
-	tag_time = TAG_WINDOW
+	_technique_hit(nearest)
 	if _pouncing:
 		velocity.y = POUNCE_REBOUND
 		_coyote = 0.0
 	Feedback.burst(self, nearest.lynx_target_center(), Vector2(_claw_facing, 0), "claw_snap")
 	_play_feedback(HURT_SOUND)
+
+func _technique_hit(target: Node2D) -> void:
+	tag_time = TAG_WINDOW
+	# One setup per opponent, even if both heroes connect before it falls.
+	if target.is_in_group("lynx_target") and not target.has_meta(&"technique_rewarded"):
+		target.set_meta(&"technique_rewarded", true)
+		earn_teamwork(TEAMWORK_TECHNIQUE)
 
 func _strike_along(start: Vector2, end: Vector2, extra_reach := 0.0) -> void:
 	for unit in get_tree().get_nodes_in_group("lynx_target"):
@@ -936,7 +944,7 @@ func handle_input(delta: float) -> void:
 		_slide_buffer = 0.0
 		start_slide()
 
-	if _combat_enabled and Input.is_action_just_pressed("assist") and (assist_cooldown <= 0.0 or teamwork == TEAMWORK_MAX):
+	if _combat_enabled and Input.is_action_just_pressed("assist"):
 		crossfire.emit(true)
 	if Input.is_action_just_pressed("signature"):
 		try_signature()

@@ -54,7 +54,7 @@ run_check() {
 if $import || [[ ! -f $cache/global_script_class_cache.cfg ]]; then
     run_check check-import --import
 fi
-flags=(--fixed-fps 60 --quit-after 40000 --script res://tools/playtest.gd)
+flags=(--fixed-fps 60 --quit-after 41500 --script res://tools/playtest.gd)
 if $audit; then flags+=(-- --audit); fi
 run_check check-playtest "${flags[@]}"
 if ! grep -q '^PLAYTEST COMPLETE, 0 failed assertions' "$cache/check-playtest.log"; then

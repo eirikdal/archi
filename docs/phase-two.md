@@ -48,11 +48,11 @@ Combat music sits 3 dB lower. The new Warnings bus routes raised windup and lock
 
 ## 21.1 · Partner assists and direct finishers
 
-Press **E** for an assist while keeping control. Rys freezes up to three targets and exposes shields. Sova intercepts hostile tracers and fires six damage at each of up to two targets. A successful assist earns 20 Teamwork and starts a shared five-second assist cooldown independent of Q. Empty calls cost nothing.
+Press **E** for an assist while keeping control. Rys freezes up to three targets and exposes shields. Sova intercepts hostile tracers and fires six damage at each of up to two targets. A successful assist earns 20 Teamwork and starts a shared three-second assist cooldown (21.7) independent of Q. Empty calls cost nothing.
 
 At 100 Teamwork, **E** calls Death From Above as Sova or The Alley-Oop as Rys and hands control to the incoming partner. It bypasses assist cooldown and requires neither a signature move nor a timed switch. Infantry and drone targets must be in sight within 225 pixels. Bosses retain their existing range and damage limits. Timed switches on **1 / 2** keep ordinary Crossfire and never spend Teamwork.
 
-Playtest Kyiv’s shield carrier and marksman with standard gear. Can a new player use Rys to expose the carrier, use Sova to cover an approach and recognize a charged E without reading the controls? Check how often finishers become available before tuning rewards. Try 30–45 seconds of active combat as a starting target.
+Playtest Kyiv’s shield carrier and marksman with standard gear. Can a new player use Rys to expose the carrier, use Sova to cover an approach and recognize a charged E without reading the controls? Check how often finishers become available before tuning rewards. The earlier 30–45 second target felt too slow. See 21.7 for the opening benchmark.
 
 ## Next milestones · Combat and mission variety
 
@@ -63,7 +63,7 @@ Playtest Kyiv’s shield carrier and marksman with standard gear. Can a new play
 - **21.5 · Sova.** Gliding, precision shots and visible weak points.
 - **21.5a · Controller support.** Map all gameplay actions, menus, pause/retry and hero switching to a coherent gamepad layout while retaining keyboard controls. Use shared input actions, sensible dead zones and context-appropriate prompts; handle controller connection and disconnection without losing control. Test Sova's charged aim: deliberate release fires exactly once; controller disconnect or loss of focus cancels the charge without damage or Crossfire, and reconnection requires fresh input. Check results, retry and garage navigation without keyboard fallback. Verify a full playable route and both partner assists/finishers with a controller on PC and the Web test build; verify iPad browser compatibility with a real paired controller when available. Native iPad and touch controls remain separate work. Revisit mapping and comfort in 21.10.
 - **21.6 · Environmental combat.** Suspended cargo, power boxes and destructible cover with in-world cues.
-- **21.7 · Encounter redesign.** Give existing patrols multiple approaches with standard gear.
+- **21.7 · Encounter redesign.** First pass implemented. Eirik found partner actions hard to discover and Teamwork too slow. The first rifleman teaches freeze into precision. Under the first lookout, a runner now closes on the rifleman, making a second target available for a timed switch. Try glide and freeze from the log or flank and pounce from the platform. The first damaging gold shot, claw or pounce per opponent earns 20, and assists recover in three seconds. An active standard-kit opening reached 100 in 6.8 simulated seconds versus 30 points previously. This is a deliberate opening combo, not a target interval for repeated finishers. Next check uncoached discovery and frequency in longer fights. See [status](status.md) for the replay.
 - **21.8 · Petro’s moving bus.** Fight on the roof, duck signs and board pursuing vehicles.
 - **21.9 · Rescue interactions.** Short optional objectives with visible consequences for passengers and neighborhoods.
 - **21.10 · Integrated playtest.** Revisit combat variety, assist frequency, difficulty and feedback across both missions.
