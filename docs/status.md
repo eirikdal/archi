@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [45c474a](https://github.com/eirikdal/archi/commit/45c474a) revisits Teamwork in milestone 21.7.
+Last reviewed 29 December 2026. Reviewed implementation [385135d](https://github.com/eirikdal/archi/commit/385135d) adds Petro’s moving bus in milestone 21.8.
 
 ## Direction
 
@@ -12,6 +12,14 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.8 · Petro’s moving bus
+
+- [Next Call or Continue](../README.md#take-the-bus-to-kyiv) → Olha’s call → map → rooftop chase → Kyiv dawn. Clear three guards, tag the gold beacon on the van, clear two reinforcements and return to Petro after two striped signs. Hold Down under each. A fall returns the hero to the bus at a cost of up to 15 HP. Retry Rooftop goes straight back to the chase. The trip uses the existing game scene, garage kits and combat, including 21.7 assists. No new stop or save field. Kyiv starts fresh and keeps its own retries.
+- Reused the village coach, layered night panorama, hero and guard art, engine loop and warning effect. The pursuit vehicle, road, beacon, driver and signs use local drawing code. No new music.
+- Linux Godot 4.8 stable. Baseline `bash tools/check.sh --import` passed 121 checks. A temporary focused replay from the configured menu with an isolated cleared-Lviv profile passed 18 checks covering falls, standing damage, defeat/retry and both keyboard and simulated controller crossings. The damage test counts 25 HP hits separately from incoming fire. Final `bash tools/check.sh --audit` passed 619 checks without engine errors, including the natural garage/map route, title Continue, both roof crossings, Teamwork, camera, signs, garage gear, both Kyiv routes and extraction. Both runners now allow 44,500 frames.
+- Captured the running 1152×648 native game with OpenGL software rendering and dummy audio. From the title with standard gear, Sova called Rys, jumped to the van, crouched under both signs and returned to the bus with 76 HP before the automatic transition. The controller replay switched to Rys. No physical pad, audio timing, Windows, iPad or uncoached playtest here.
+- [CI](https://github.com/eirikdal/archi/actions/runs/52550298725) and [Pages](https://github.com/eirikdal/archi/actions/runs/52550653449) passed. The [served test build](https://eirikdal.github.io/archi/) returned the previous pack during rollout, then a byte-for-byte match for index.pck (blob 05d0b05) on [712fbad](https://github.com/eirikdal/archi/commit/712fbad). Browser gameplay remains unverified.
 
 ## 21.7 · Opening patrol and Teamwork
 
@@ -101,4 +109,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Watch one uncoached standard-kit start through the first lookout. Does the player notice the switch opportunity and understand who takes control on gold before pressing the button? Check repeat frequency in a longer fight before further tuning. No 21.8 work in this pass.
+Watch one uncoached standard-kit trip from Continue. Does the player see when to leave the van and duck under the moving sign on the first try? Tune only that cue or timing if needed. Stop before 21.9.
