@@ -2,10 +2,22 @@ extends Control
 
 @export var player_path: NodePath
 @onready var _bar: ProgressBar = $Bar
+@onready var _hero_name: Label = $Name
+@onready var _hp: Label = $HP
 var _health: Health
 var _hero := "Sova"
 
 func _ready() -> void:
+	# Apply the intended offsets after instantiation. Godot 4.8's packed
+	# Web scene resets the saved Control positions to the origin.
+	position = Vector2(24, 24)
+	size = Vector2(232, 44)
+	_bar.position = Vector2(48, 23)
+	_bar.size = Vector2(160, 10)
+	_hero_name.position = Vector2(48, -1)
+	_hero_name.size.x = 100
+	_hp.position = Vector2(156, -1)
+	_hp.size.x = 52
 	if player_path != NodePath():
 		var player := get_node(player_path)
 		_health = player.get_node_or_null("Health")
@@ -20,11 +32,11 @@ func _ready() -> void:
 func _on_health_changed(current: int, maxv: int) -> void:
 	_bar.max_value = maxv
 	_bar.value = current
-	$HP.text = str(current)
+	_hp.text = str(current)
 
 func _on_hero_changed(hero: String) -> void:
 	_hero = hero
-	$Name.text = "R Y S" if hero == "Rys" else "S O V A"
+	_hero_name.text = "R Y S" if hero == "Rys" else "S O V A"
 	queue_redraw()
 
 func _draw() -> void:

@@ -184,6 +184,7 @@ func _run() -> void:
 	_check(not current_scene.duel_started and not current_scene.get_node("SteamTankBoss").is_physics_processing(), "Tank remains idle during the forest crossing")
 	_check(not boss_hp.apply_damage(4), "Dormant tank cannot take damage")
 	await _enter_duel_for_test()
+	_check_health_labels(player as PlayerBase, hud)
 	var before: int = boss_hp.current
 	Input.action_press("shoot")
 	await _frames(2)
@@ -196,6 +197,7 @@ func _run() -> void:
 		await physics_frame
 	_check(player_hp.current == player_hp.max_health - 25 and hud.value == player_hp.current,
 			"A missed dodge costs exactly 25 HP and updates the HUD")
+	_check_health_labels(player as PlayerBase, hud)
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 	_check(current_scene != null and current_scene.scene_file_path == "res://ui/MainMenu.tscn",
@@ -714,6 +716,24 @@ func _projectile_count() -> int:
 		if child is Bullet or child is TankShell:
 			count += 1
 	return count
+
+
+func _check_health_labels(player: PlayerBase, bar: ProgressBar) -> void:
+	var hero_name := bar.get_node("../Name") as Label
+	var hp_label := bar.get_node("../HP") as Label
+	for hero: String in ["Sova", "Rys"]:
+		player.switch_hero(hero)
+		var name_rect := hero_name.get_global_rect()
+		var hp_rect := hp_label.get_global_rect()
+		var bar_rect := bar.get_global_rect()
+		var expected_name := "S O V A" if hero == "Sova" else "R Y S"
+		_check(hero_name.is_visible_in_tree() and hp_label.is_visible_in_tree()
+			and hero_name.text == expected_name and hp_label.text == str(player.health.current)
+			and name_rect.position.x == bar_rect.position.x and hp_rect.end.x == bar_rect.end.x
+			and name_rect.end.x + 8.0 <= hp_rect.position.x
+			and maxf(name_rect.end.y, hp_rect.end.y) <= bar_rect.position.y,
+			"%s and %d HP have separate space above the health bar" % [hero, player.health.current])
+	player.switch_hero("Sova")
 
 
 func _check_fresh_round(description: String) -> void:
