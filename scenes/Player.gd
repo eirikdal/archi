@@ -23,6 +23,7 @@ var _swap_time := 0.0
 var _swap_duration := SWAP_DURATION
 var _swap_pose: Texture2D
 var _swap_facing := 1.0
+var _finishing := false
 
 ## -- Tweakables -------------------------------------------------------------
 @export var move_speed: float = 140.0
@@ -194,6 +195,7 @@ func switch_hero(hero: String) -> void:
 	if tagging:
 		tag_time = 0.0
 	_swap_pose = anim.sprite_frames.get_frame_texture(clip, frame)
+	_finishing = false
 	_swap_facing = gfx.scale.x
 	_swap_duration = CROSSFIRE_DURATION if tagging else SWAP_DURATION
 	_swap_time = _swap_duration
@@ -392,13 +394,13 @@ func forest_dodge(attack_feedback: Dictionary) -> void:
 	_play_feedback(DODGE_SOUND)
 	celebrate_dodge(true)
 
-func _kick_camera() -> void:
+func _kick_camera(kick := Vector2.ZERO) -> void:
 	var camera := get_viewport().get_camera_2d()
 	if camera == null:
 		return
 	if _camera_kick:
 		_camera_kick.kill()
-	camera.offset = Vector2(-2.7 * gfx.scale.x, 1.2)
+	camera.offset = Vector2(-2.7 * gfx.scale.x, 1.2) if kick.is_zero_approx() else kick
 	_camera_kick = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_camera_kick.tween_property(camera, "offset", Vector2.ZERO, 0.16)
 
@@ -409,15 +411,25 @@ func earn_teamwork(amount: int) -> void:
 	if _combat_enabled:
 		teamwork = mini(TEAMWORK_MAX, teamwork + amount)
 
-func spend_teamwork() -> void:
+func spend_teamwork(facing: float) -> void:
 	teamwork = 0
 	clear_tag()
 	switch_hero("Rys" if hero_id == "Sova" else "Sova")
+	_finishing = true
+	_swap_facing = facing
+	var diving := hero_id == "Rys"
+	_swap_pose = partner_frames().get_frame_texture(&"jumping", 2 if diving else 5)
+	_kick_camera(Vector2(0, 3) if diving else Vector2(-3 * facing, 0))
 	_pause_impact(0.085)
 	var sound := $CombatFeedback as AudioStreamPlayer2D
 	sound.stream = FUSION_SOUND
-	sound.pitch_scale = 0.77
+	sound.pitch_scale = 0.77 if diving else 1.14
 	sound.play()
+
+func finisher_muzzle(facing: float) -> Vector2:
+	_sync_weapon_visual()
+	var muzzle := _weapon.position + _weapon.visual_offset + Vector2(_weapon.spawn_forward_px, 0)
+	return global_position + Vector2(muzzle.x * facing, muzzle.y)
 
 func perfect_combat_reflection() -> void:
 	if hero_id == "Sova" and _combat_enabled:
@@ -467,9 +479,17 @@ func _draw_swap() -> void:
 	color.a = 1.0 - smoothstep(0.35, 1.0, t)
 	# Keep the outgoing partner alongside a moving player, even mid-jump.
 	var offset := Vector2(-_swap_facing * sweep * (42.0 if special else 25.0), -sin(PI * t) * (13.0 if special else 6.0))
+	if _finishing:
+		# Sova rises behind the dive. Rys vaults forward over Sova's firing lane.
+		if hero_id == "Rys":
+			offset = Vector2(-_swap_facing * (18 + 14 * sweep), -28 - 12 * sin(PI * t))
+		else:
+			offset = Vector2(_swap_facing * (14 + 48 * sweep), -29 - 18 * sin(PI * t))
 	draw_set_transform(center + offset, 0.0, anim.scale * Vector2(_swap_facing, 1))
 	draw_texture(_swap_pose, -_swap_pose.get_size() * 0.5, Color(0.95, 1.05, 1.2, color.a * 0.82))
 	draw_set_transform(Vector2.ZERO)
+	if _finishing:
+		return
 	var radius := 10.0 + sweep * (29.0 if special else 15.0)
 	for side in 2:
 		var angle := side * PI + _swap_facing * t * TAU

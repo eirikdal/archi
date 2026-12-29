@@ -1406,6 +1406,9 @@ func _audit_signatures() -> void:
 	_check(is_instance_valid(source) and source._hp == 14 and source.frost_remaining > 1.0
 		and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Rys",
 		"Death From Above breaks through armor, spends the meter and switches to Rys")
+	var camera := p.get_node("Camera2D") as Camera2D
+	_check(p._finishing and camera.offset.y > 0 and is_zero_approx(camera.offset.x),
+		"Rys lands a vertical impact while Sova covers the handoff")
 	await _send_key(KEY_Q)
 	_check(not p.mirror_active() and not p._guard.visible and p._weapon.visible and not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
 		"Switching to Rys cannot bypass the shared six-second cooldown")
@@ -1463,8 +1466,12 @@ func _audit_signatures() -> void:
 	await _send_key(KEY_E)
 	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Sova",
 		"The Alley-Oop hits one armored target, spends the meter and switches to Sova")
+	_check(p._finishing and camera.offset.x < 0 and is_zero_approx(camera.offset.y),
+		"Sova recoils from the shot while Rys vaults forward")
 	await _send_key(KEY_2)
 	await _frames(370)
+	_check(not p._finishing and camera.offset.is_zero_approx() and Engine.time_scale == 1.0,
+		"A subsequent switch clears the finisher and camera kick")
 	p.position = Vector2(170, 34.7)
 	await _frames(3)
 	await _send_key(KEY_Q)

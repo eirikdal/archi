@@ -501,16 +501,20 @@ func _crossfire(partner_call: bool) -> void:
 		return
 	if charged:
 		move = PlayerBase.TagMove.DEATH_FROM_ABOVE if ice else PlayerBase.TagMove.ALLEY_OOP
-		player.spend_teamwork()
 		var impact: Vector2
 		if team_target:
 			impact = team_target.lynx_target_center()
 		elif aircraft_in_reach:
 			impact = aircraft.lynx_target_center()
-			aircraft.charged_tag()
 		else:
 			impact = tank.global_position
-		_animate_team_attack(move, impact, player.anim.sprite_frames)
+		var facing := signf(impact.x - origin.x)
+		if facing == 0.0:
+			facing = player.gfx.scale.x
+		player.spend_teamwork(facing)
+		if not team_target and aircraft_in_reach:
+			aircraft.charged_tag()
+		_finisher(ice, impact, facing)
 	elif not shots.is_empty() or not targets.is_empty() or tank_in_reach:
 		player.earn_teamwork(PlayerBase.TEAMWORK_CROSSFIRE)
 	var focused := move == PlayerBase.TagMove.ALLEY_OOP and is_instance_valid(team_target)
@@ -519,7 +523,8 @@ func _crossfire(partner_call: bool) -> void:
 	for index in mini(targets.size(), 6 if ice else (0 if focused else 2)):
 		var enemy := targets[index]
 		var infantry := enemy is ForestCrossing.ScoutScript
-		_tag_line(origin, enemy.global_position - Vector2(0, 15 if infantry else 0), color)
+		if not charged:
+			_tag_line(origin, enemy.global_position - Vector2(0, 15 if infantry else 0), color)
 		if ice and infantry:
 			enemy.crossfire_freeze()
 		elif ice:
@@ -531,9 +536,26 @@ func _crossfire(partner_call: bool) -> void:
 	if move == PlayerBase.TagMove.DEATH_FROM_ABOVE and is_instance_valid(team_target):
 		team_target.reflected_hit(10)
 	if tank_in_reach:
-		_tag_line(origin, tank.global_position, color)
+		if not charged or team_target:
+			_tag_line(origin, tank.global_position, color)
 		tank.relay_strike(4 if charged and not team_target else 0)
-	player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")
+	if not charged:
+		player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")
+
+func _finisher(diving: bool, impact: Vector2, facing: float) -> void:
+	# Resolve contact on the damage frame. Only the follow-through is animated.
+	if diving:
+		var high := impact + Vector2(-facing * 31, -62)
+		for i in range(-1, 2):
+			var spacing := Vector2(facing * i * 6, 0)
+			_tag_line(high + spacing, impact + spacing, Color("#72f7ff"), true)
+		player.Feedback.burst(player, impact, Vector2.DOWN, "claw_snap")
+	else:
+		var origin := player.finisher_muzzle(facing)
+		var ray := origin.direction_to(impact)
+		_tag_line(origin, impact, Color("#ffce64"), true)
+		player.Feedback.burst(player, impact, ray, "wing")
+		player.Feedback.burst(player, origin, ray, "hit")
 
 func _partner_assist(ice: bool, origin: Vector2, color: Color, targets: Array[Node2D], shots: Array[Node2D]) -> void:
 	player.begin_assist()
@@ -573,16 +595,19 @@ func _animate_team_attack(move: PlayerBase.TagMove, impact: Vector2, frames: Spr
 	motion.tween_callback(partner.queue_free)
 	player.Feedback.burst(player, impact, Vector2(facing, 0), "claw_snap" if diving else "wing")
 
-func _tag_line(start: Vector2, end: Vector2, color: Color) -> void:
+func _tag_line(start: Vector2, end: Vector2, color: Color, thin := false) -> void:
 	var streak := Line2D.new()
 	streak.points = PackedVector2Array([start, end])
 	streak.default_color = color
-	streak.width = 5
+	streak.width = 2.0 if thin else 5.0
 	streak.z_index = 5
 	add_child(streak)
 	var fade := streak.create_tween()
 	fade.tween_property(streak, "width", 1.5, 0.16)
-	fade.tween_property(streak, "modulate:a", 0.0, 0.44)
+	if thin:
+		fade.parallel().tween_property(streak, "modulate:a", 0.0, 0.20)
+	else:
+		fade.tween_property(streak, "modulate:a", 0.0, 0.44)
 	fade.tween_callback(streak.queue_free)
 
 func _process(delta: float) -> void:
