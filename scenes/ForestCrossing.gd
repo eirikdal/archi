@@ -37,6 +37,8 @@ const HIGH_ROUTES := [
 const VILLAGE_ROOFS := [Vector2(6430, -47), Vector2(6630, -84)]
 const CAT_X := 6714.0
 
+const HelpingHand := preload("res://scenes/HelpingHand.gd")
+var help_stop: HelpingHand
 var village: VillageScript
 var relay: RelayScript
 var cat_notice := 0.0
@@ -118,6 +120,9 @@ func _ready() -> void:
 	village = VillageScript.new()
 	village.roofs = VILLAGE_ROOFS
 	add_child(village)
+	help_stop = HelpingHand.new(false)
+	help_stop.position = Vector2(6080, 35)
+	add_child(help_stop)
 	relay = RelayScript.new()
 	relay.player = player
 	add_child(relay)
@@ -195,6 +200,8 @@ func finish() -> void:
 			child.queue_free()
 
 func _physics_process(delta: float) -> void:
+	if active:
+		help_stop.update_help(player, delta)
 	cat_notice = maxf(0.0, cat_notice - delta)
 	if active and not cat_approved and player.is_on_floor():
 		if absf(player.position.x - CAT_X) < 24.0 and absf(player.position.y - VILLAGE_ROOFS[1].y) < 2.0:

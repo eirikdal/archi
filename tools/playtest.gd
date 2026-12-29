@@ -453,6 +453,7 @@ func _drive_rescue(rooftop: bool) -> void:
 	var route: Node = game.rescue
 	_check(route.collected_modules.is_empty() and route.spread_guards == 3 and not route.freeze_relay.powered,
 		"Kyiv starts with a guarded case and an unpowered relay")
+	var lit := false
 	var solved := false
 	var retried := false
 	var retried_extraction := false
@@ -485,6 +486,7 @@ func _drive_rescue(rooftop: bool) -> void:
 					and player.health.current == player.health.max_health and player.teamwork == 0
 					and route.shortcut == rooftop and player._weapon.power == "PermaFrostFan",
 					"Extraction retry preserves the route and field gear and resets the fight")
+				_check(route.help_stop.helped, "Extraction retry remembers the lit shelter")
 				retried_extraction = true
 				Input.action_press("shoot")
 				continue
@@ -493,6 +495,15 @@ func _drive_rescue(rooftop: bool) -> void:
 			Input.action_press("move_left")
 			continue
 		var x := -player.position.x
+		if not rooftop and not lit and x >= 3730:
+			Input.action_release("move_left")
+			Input.action_release("shoot")
+			_key_state(KEY_S, true)
+			await _frames(40)
+			_key_state(KEY_S, false)
+			_check(route.help_stop.helped, "Holding S restores the shelter lights")
+			lit = true
+			Input.action_press("shoot")
 		if not rooftop and not solved and x > 4000:
 			solved = true
 			await _solve_kyiv_relay(game)
@@ -512,6 +523,7 @@ func _drive_rescue(rooftop: bool) -> void:
 				and player._weapon.power == "PermaFrostFan" and route.freeze_relay.released
 				and route.defense_wave == 0 and not route.defense_complete,
 				"Retry restores fused gear at the rail signal with a fresh defense")
+			_check(route.help_stop.helped, "Signal retry remembers the lit shelter")
 			retried = true
 			Input.action_press("shoot")
 			continue
@@ -605,6 +617,8 @@ func _drive_rescue(rooftop: bool) -> void:
 	_check(route.defense_complete and route.defense_wave == 3 and route.spread_guards == 0,
 		"Extraction follows all three defense waves and the squad cache unlock")
 	print("KYIV rooftop=%s HP=%d frames=%d" % [rooftop, player.health.current, Engine.get_physics_frames() - start])
+	_check(is_instance_valid(game._epilogue) and game._epilogue.dialogue[4][1].contains("SHELTER") == not rooftop,
+		"Olha reports the lights only after the optional stop")
 	_check(is_instance_valid(game._epilogue) and route.shortcut == rooftop
 		and game._epilogue.dialogue[0][1].contains("SHORTCUT") == rooftop,
 		"Rooftop strike opens the shortcut and changes the ending" if rooftop else "Street victory gets its own epilogue")
@@ -1052,6 +1066,7 @@ func _audit_crossing() -> void:
 	var next_log := 1
 	var spread_seen := false
 	var spread_volley_seen := false
+	var stopped := false
 	var village_entered := false
 	var approach_hp := 0
 	for tick in 4700:
@@ -1066,6 +1081,21 @@ func _audit_crossing() -> void:
 			if player.health.current == player.health.max_health:
 				player.health.apply_damage(12)
 			approach_hp = player.health.current
+		if not stopped and player.position.x >= 6070:
+			stopped = true
+			_mission_action("move_right", false, true)
+			_mission_action("shoot", false, true)
+			_pad_button(JOY_BUTTON_DPAD_DOWN, true)
+			await _frames(12)
+			_pad_button(JOY_BUTTON_DPAD_DOWN, false)
+			await _frames(4)
+			_check(not game.crossing.help_stop.helped, "A quick duck leaves the teddy in place")
+			_pad_button(JOY_BUTTON_DPAD_DOWN, true)
+			await _frames(42)
+			_pad_button(JOY_BUTTON_DPAD_DOWN, false)
+			_check(game.crossing.help_stop.helped, "Holding D-pad down returns the teddy")
+			_mission_action("move_right", true, true)
+			_mission_action("shoot", true, true)
 		if player.position.x >= game.crossing.VILLAGE_X and not game.duel_started:
 			village_entered = true
 		# Hold our ground at a gunner. Jump incoming shots and fire through recovery.
@@ -1159,7 +1189,7 @@ func _audit_crossing() -> void:
 	_check(current_scene.get_instance_id() != prior and not current_scene.duel_started
 		and not current_scene.crossing.pickup_collected and current_scene.crossing.defeated_scouts == 0,
 		"R creates a new mission and resets the forest, pickup and scouts")
-	_check(not current_scene.crossing.cat_approved and current_scene.crossing.cat_notice == 0.0, "Retry clears the village story beat")
+	_check(not current_scene.crossing.help_stop.helped and not current_scene.crossing.cat_approved and current_scene.crossing.cat_notice == 0.0, "Retry clears the village story beat")
 	_check(not current_scene.crossing.relay.powered and not current_scene.crossing.relay.collected,
 		"A fresh mission starts with the workshop locked and supplies intact")
 	_check(current_scene.player._weapon.power == "Rifle" and current_scene.crossing.collected_modules.is_empty()
@@ -2632,7 +2662,7 @@ func _audit_high_routes() -> void:
 			break
 		await physics_frame
 	var epilogue := game._epilogue as BridgeEpilogue
-	_check(is_instance_valid(epilogue) and epilogue.cat_rides and not game.result.visible,
+	_check(is_instance_valid(epilogue) and epilogue.cat_rides and not epilogue.teddy_rides and not game.result.visible,
 		"Winning after the rooftop visit brings the cat on Petro's bus")
 	if is_instance_valid(epilogue):
 		Input.action_press("shoot")
@@ -2911,6 +2941,8 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true, gamepad := fals
 		if player.velocity.y >= 0.0:
 			_mission_action("jump", false, gamepad)
 		if is_instance_valid(current_scene._epilogue):
+			if gamepad and epilogue_elapsed == 0.0 and current_scene._epilogue.elapsed > 0.0:
+				_check(current_scene._epilogue.teddy_rides, "The child brings the teddy aboard")
 			epilogue_elapsed = current_scene._epilogue.elapsed
 		if tick > 20 and is_instance_valid(boss) and boss._state != "dead":
 			boss_height = maxf(boss_height, 11.0 - boss.position.y)

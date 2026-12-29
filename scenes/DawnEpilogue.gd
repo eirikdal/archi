@@ -3,6 +3,7 @@ extends "res://scenes/BridgeEpilogue.gd"
 const Rescue := preload("res://scenes/DawnRescue.gd")
 
 
+var lights := false
 var wreck_x := 0.0
 var _olha: Sprite2D
 
@@ -22,7 +23,7 @@ func begin(player: PlayerBase, camera: Camera2D, stop_x: float, shortcut: bool) 
 		["RYS", "ROOF'S CLEAR. SKY TOO." if shortcut else "STREET'S CLEAR. SKY TOO.", 2.35],
 		["OLHA", "KEEP A SEAT FOR THE RADIO.", 4.25],
 		["PETRO", "WINDOW SEAT. IT CAN MAKE THE NEXT CALL.", 6.70],
-		["OLHA", "KYIV, THIS IS OLHA. WE'RE MOVING.", 8.25],
+		["OLHA", "SHELTER LIT. KYIV, WE'RE MOVING." if lights else "KYIV, THIS IS OLHA. WE'RE MOVING.", 8.25],
 	]
 
 

@@ -14,6 +14,7 @@ const LINES := [
 
 var elapsed := 0.0
 var dialogue: Array = LINES
+var teddy_rides := false
 var cat_rides := false
 var active := false
 var _line := -1
@@ -180,6 +181,8 @@ func _draw_passengers() -> void:
 		draw_rect(Rect2(px+1,head.y+3,4,1),Color("#926153"))
 		draw_rect(Rect2(px,-38,10,1),Color("#29324382"))
 		draw_rect(Rect2(head.x,head.y-2,2,1),Color("#ffc578"))
+		if i == 5 and teddy_rides:
+			preload("res://scenes/HelpingHand.gd").teddy(self, Vector2(px-3,-43))
 		if i == 5 and elapsed > 4.4 and elapsed < 6.4:
 			var wrist := head + Vector2(3 + 1.4 * sin(elapsed * 10),-3)
 			draw_line(head+Vector2(2,4),wrist,coat,1.5)

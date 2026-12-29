@@ -101,6 +101,9 @@ func _ready() -> void:
 	_extraction_rear = _wall(HELICOPTER_TRIGGER_X + 38.0, 235)
 	_extraction_rear.disabled = true
 	_restore_route()
+	help_stop = HelpingHand.new(true, retry_state.get("lights", false))
+	help_stop.position = Vector2(-3740, 35)
+	add_child(help_stop)
 	for x in [-728.0, -2255.0, -3660.0, -4788.0, -6180.0, -7170.0]:
 		if not checkpoint_reached or x < CHECKPOINT_X:
 			_add_aid(x)
@@ -278,6 +281,7 @@ func _collect_supplies() -> void:
 
 func get_retry_state() -> Dictionary:
 	return {
+		"lights": help_stop.helped,
 		"shortcut": shortcut,
 		"extraction": is_instance_valid(helicopter),
 		"power": player._weapon.power,
@@ -324,6 +328,7 @@ func objective() -> String:
 func _physics_process(delta: float) -> void:
 	if not active:
 		return
+	help_stop.update_help(player, delta)
 	_clock += delta
 	module_notice = maxf(0.0, module_notice - delta)
 	shield_notice = maxf(0.0, shield_notice - delta)

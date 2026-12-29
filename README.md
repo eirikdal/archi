@@ -107,6 +107,8 @@ Each upper route offers a shield that absorbs one hit. You can carry one shield 
 
 At 82%, look for a bus shelter and a teal bus. After the bus, double jump as Rys toward the workshop with blue and yellow flags. Jump again near the right edge to reach the brick building. A cat guards the last shield. Both roofs are optional. The street leads past two more soldiers and on to the bridge.
 
+At the shelter, either hero can hold **S / Down** or controller down by the teddy for half a second. Watch the bus windows after the bridge. Look for another chance to help at the dark steps in the Kyiv rail yard. Both stops are optional and use no Teamwork.
+
 ### Power the workshop
 
 Just past the village bus, face right as Sova and press **Q** to reflect the workshop pulse into the receiver. The pulse is harmless. Follow the lit cable up the ladder as Rys. The winch stays powered while Q recharges.

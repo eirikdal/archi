@@ -417,6 +417,7 @@ func _on_tank_defeated() -> void:
 		else:
 			_award_gear("wide")
 			_epilogue = BridgeEpilogue.new()
+			_epilogue.teddy_rides = crossing.help_stop.helped
 			_begin_epilogue(ForestCrossing.BRIDGE_X, crossing.cat_approved)
 
 
@@ -425,6 +426,7 @@ func _on_rescued() -> void:
 		return
 	_stop_combat(true)
 	var pickup := DawnEpilogue.new()
+	pickup.lights = rescue.help_stop.helped
 	pickup.wreck_x = rescue.helicopter.global_position.x
 	_epilogue = pickup
 	_begin_epilogue(DawnRescue.STOP_X, rescue.shortcut)
