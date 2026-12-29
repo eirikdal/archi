@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Reviewed implementation [9b8b605](https://github.com/eirikdal/archi/commit/9b8b605) includes the first playable 21.2 pass.
+Last reviewed 29 December 2026. Reviewed implementation [7fdcd80](https://github.com/eirikdal/archi/commit/7fdcd80) includes the first playable 21.3 pass.
 
 ## Direction
 
@@ -13,9 +13,18 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web controls footer omits E. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
+## 21.3 · Light infantry reactions
+
+- Ground riflemen and assault troops recoil on hits. A rushing soldier shifts back while keeping his warning lean. With Sova active, white E lifts these targets 11 px for 0.60 s within the existing 1.6 s freeze. Their collision moves with them. A standing rifle shot still connects near the apex. They land at their original position. No changes to damage, attack timers, gold E, boss phases or controls.
+- Godot 4.8 stable on Linux. Baseline `bash tools/check.sh --import` passed. The first audit caught a lost charge warning and inconsistent single-frame fire input. Preserving the lean and holding shoot for two physics ticks resolved both. Final `bash tools/check.sh --audit` passed 500 checks with no engine errors, including both lifts, four damage per airborne hit, landing, resumed attacks and both finishers.
+- Captured both targets at 1152×648 through the configured menu → Enter → Oak Forest. A temporary fixed-clock pilot ended the radio, isolated each enemy, positioned Sova 115 px away and used E and shoot. All eight checks passed. Only the temporary capture reported music resources still in use on shutdown (PineWatch.wav and OakForestV2.mp3).
+- [CI](https://github.com/eirikdal/archi/actions/runs/52486096935) and [Pages](https://github.com/eirikdal/archi/actions/runs/52486390335) passed. The served `index.pck` matched Git blob `e30b4ce` in [gh-pages 59f49b8](https://github.com/eirikdal/archi/commit/59f49b8) from `7fdcd80`.
+- Played the deployed test site in Chromium/SwiftShader via Enter → Oak Forest with keyboard input. Jumped the first log, used E and X against the first rifleman and saw Teamwork charge, Sova stay active, the target lose health and fire again after thaw.
+- Human playtests of 21.2 and 21.3 are still pending. Crowded fights, perceived timing and audio need player judgment. No blocker identified for this pilot.
+
 ## 21.2 · First finisher pass
 
-- Death From Above puts Sova high behind Rys. Three descending ice trails mark the hit with a vertical camera kick and lower fusion tone. The Alley-Oop sends Rys forward above Sova’s single gold shot, with horizontal recoil and a higher tone. The controlled hero stays at the player position. Damage and control transfer still happen on E, with the existing 85 ms half-speed beat. No 21.3 reactions.
+- Death From Above puts Sova high behind Rys. Three descending ice trails mark the hit with a vertical camera kick and lower fusion tone. The Alley-Oop sends Rys forward above Sova’s single gold shot, with horizontal recoil and a higher tone. The controlled hero stays at the player position. Damage and control transfer still happen on E, with the existing 85 ms half-speed beat.
 - Godot 4.8 stable, Linux. Baseline `bash tools/check.sh --import` passed. Final `bash tools/check.sh --audit` passed 492 checks with no engine errors, including both damage and switch cases, camera direction and reset after switching.
 - Native 1152×648 captures via the configured main scene → Enter → Oak Forest, using a temporary fixed-clock pilot that ended the radio, staged a stationary heavy and filled Teamwork before each E. Both prompts switched to the expected hero with zero meter. The capture harness reported a resource still in use at shutdown before and after the change. Verbose output identified OakForestV2.mp3. The audit exited cleanly.
 - No blocking gameplay issue observed. Real-time feel, audio mix, crowded encounters and this pass in the Web build still need review. The gold prompt still needs an uncoached player.
@@ -47,7 +56,7 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Test the updated cue with first-time players in Kyiv. Before their first gold E, ask “What will happen if you press E now?” Listen for both a spent meter and control of the named partner without prompting. After trying both moves, ask which hero they could steer during impact and whether they could still track incoming fire.
+At the first rifleman past the log in Oak Forest, watch whether a player calls Rys and fires while the target is airborne. Check the 21.2 cue in Kyiv before expanding to 21.4. Before their first gold E, ask “What will happen if you press E now?” Listen for both a spent meter and control of the named partner without prompting. After trying both moves, ask which hero they could steer during impact and whether they could still track incoming fire.
 
 ## Start the next chat
 
