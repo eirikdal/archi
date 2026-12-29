@@ -596,12 +596,14 @@ func _process(delta: float) -> void:
 			_mission_label.text = "BATTLE TANK   •   Phase %d / 3" % tank._phase
 		var ice := player.hero_id == "Sova"
 		var ready := player.assist_cooldown <= 0.0
-		_assist_hint.text = "E  •  " + ("Rys" if ice else "Sova")
+		var partner := "Rys" if ice else "Sova"
+		_assist_hint.text = "E  •  " + partner
 		_missed_call = maxf(0.0, _missed_call - delta)
 		if _missed_call > 0.0:
 			_assist_hint.text = "E  •  Out of reach"
 		elif charged:
-			_assist_hint.text = "E  •  " + ("DEATH FROM ABOVE" if ice else "THE ALLEY-OOP")
+			var finisher := "Death From Above" if ice else "The Alley-Oop"
+			_assist_hint.text = "E  •  Spend all · Switch to %s · %s" % [partner, finisher]
 		elif ready:
 			_assist_hint.text += " Assist"
 		else:

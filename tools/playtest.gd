@@ -1366,6 +1366,8 @@ func _audit_signatures() -> void:
 	var game := current_scene
 	var p := game.player as PlayerBase
 	_check(InputMap.has_action("signature") and p.signature_ready(), "New mission starts with a ready signature")
+	_check(game._assist_hint.text == "E  •  Rys Assist" and game._assist_hint.modulate == Color.WHITE,
+		"Sova sees the regular Rys assist in white")
 	await _send_key(KEY_Q)
 	await _frames(2)
 	_check(p.mirror_active() and p._guard.is_visible_in_tree() and not p._weapon.visible and p._guard.get_parent() == p.gfx
@@ -1396,9 +1398,14 @@ func _audit_signatures() -> void:
 	_check(p.teamwork == PlayerBase.TEAMWORK_REFLECTION, "One guard earns a single reflection reward")
 	p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
 	p.clear_tag()
+	await process_frame
+	await process_frame
+	_check(game._assist_hint.text == "E  •  Spend all · Switch to Rys · Death From Above"
+		and game._assist_hint.modulate == Color("#ffce64"), "Sova sees the cost and switch to Rys in gold")
 	await _send_key(KEY_E)
 	_check(is_instance_valid(source) and source._hp == 14 and source.frost_remaining > 1.0
-		and p.tag_time == 0.0 and p.teamwork == 0, "Death From Above breaks through armor and spends the meter")
+		and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Rys",
+		"Death From Above breaks through armor, spends the meter and switches to Rys")
 	await _send_key(KEY_Q)
 	_check(not p.mirror_active() and not p._guard.visible and p._weapon.visible and not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
 		"Switching to Rys cannot bypass the shared six-second cooldown")
@@ -1409,6 +1416,8 @@ func _audit_signatures() -> void:
 	await _frames(365)
 	_check(p.signature_ready() and get_nodes_in_group("combat_feedback").is_empty(),
 		"Cooldown expires and transient effects clean up")
+	_check(game._assist_hint.text == "E  •  Sova Assist" and game._assist_hint.modulate == Color.WHITE,
+		"Rys sees the regular Sova assist in white")
 	var attack := {}
 	p.forest_dodge({"hit": true})
 	p.forest_dodge(attack)
@@ -1447,9 +1456,13 @@ func _audit_signatures() -> void:
 	follow_up.collision_layer = 2
 	p.earn_teamwork(PlayerBase.TEAMWORK_MAX)
 	p.clear_tag()
+	await process_frame
+	await process_frame
+	_check(game._assist_hint.text == "E  •  Spend all · Switch to Sova · The Alley-Oop"
+		and game._assist_hint.modulate == Color("#ffce64"), "Rys sees the cost and switch to Sova in gold")
 	await _send_key(KEY_E)
-	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0 and p.teamwork == 0,
-		"The Alley-Oop concentrates the partner attack on one armored target")
+	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Sova",
+		"The Alley-Oop hits one armored target, spends the meter and switches to Sova")
 	await _send_key(KEY_2)
 	await _frames(370)
 	p.position = Vector2(170, 34.7)
