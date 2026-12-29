@@ -568,7 +568,7 @@ func _partner_assist(ice: bool, origin: Vector2, color: Color, targets: Array[No
 		_tag_line(origin, enemy.lynx_target_center(), color)
 		if ice:
 			if enemy is ForestCrossing.ScoutScript:
-				enemy.crossfire_freeze()
+				enemy.rys_assist()
 			else:
 				enemy.freeze()
 		else:

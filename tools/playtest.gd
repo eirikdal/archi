@@ -211,6 +211,7 @@ func _run() -> void:
 		await _audit_heroes()
 		await _audit_signatures()
 		await _audit_gear_powers()
+		await _audit_reactions()
 		await _audit_crossfire()
 		await _audit_relay()
 		await _audit_crouch()
@@ -1583,6 +1584,42 @@ func _audit_gear_powers() -> void:
 	_check(p.health.apply_damage(10), "Braking ends dash protection")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
+
+
+func _audit_reactions() -> void:
+	for role in ["rifle", "assault"]:
+		await _start_round(false)
+		var game := current_scene
+		var p := game.player as PlayerBase
+		var target: Infantry
+		for child in game.crossing.get_children():
+			if child is Infantry and not child.elevated and child.role == role and target == null:
+				target = child
+			elif child is Infantry:
+				child.queue_free()
+		game._radio.finish()
+		var start := target.position
+		p.position.x = start.x - 115.0
+		await _frames(6)
+		var hp := target._hp
+		await _send_key(KEY_E)
+		await _frames(10)
+		_check(target.position.y < start.y - 8 and target._hp == hp and p.hero_id == "Sova"
+			and p.teamwork == PlayerBase.TEAMWORK_CROSSFIRE, role + " lifts on a regular Rys assist")
+		Input.action_press("shoot")
+		await _frames(2)
+		Input.action_release("shoot")
+		await _frames(8)
+		_check(target.position.y < start.y - 8 and target._hp == hp - 4 and target._body_angle() > 0.20,
+			role + " takes one standard standing rifle hit in midair")
+		await _frames(22)
+		_check(target.position == start and target.frost_remaining > 0.0, role + " lands before thaw")
+		var paused_timer := target._timer
+		await _frames(60)
+		_check(target.frost_remaining == 0.0 and target._timer < paused_timer,
+			role + " resumes its attack on the original freeze schedule")
+		await _send_key(KEY_ESCAPE)
+		await _frames(5)
 
 
 func _audit_crossfire() -> void:

@@ -13,6 +13,9 @@ const FIRE_HEIGHT := 22.0
 const CHARGE_SPEED := 260.0
 const WALK_RATE := 8.0
 const MARKSMAN_AIM := 0.68
+# Keep the boots below Sova's standing shot even at the apex.
+const LIFT_HEIGHT := 11.0
+const LIFT_DURATION := 0.60
 const SHIELD_STAGGER := 2.8
 
 enum FiringLane { STANDARD, HIGH, LOW, ALTERNATING }
@@ -45,6 +48,9 @@ var elevated := false
 var patrol_radius := 54.0
 var _home_x: float
 var _cooldown := 0.0
+var _lift_left := 0.0
+var _ground_y := 0.0
+var _impact_direction := 0.0
 var _flash := 0.0
 var _hp := 8
 var frost_remaining := 0.0
@@ -132,6 +138,11 @@ func _ground_process(delta: float) -> void:
 	_lunge = maxf(0.0, _lunge - delta)
 	_shot_flash = maxf(0.0, _shot_flash - delta)
 	_walking = false
+	if _lift_left > 0.0:
+		# Sample from the takeoff point so landing cannot drift or extend the freeze.
+		_lift_left = maxf(0.0, _lift_left - delta) if frost_remaining > 0.0 else 0.0
+		var t := _lift_left / LIFT_DURATION
+		position.y = _ground_y - LIFT_HEIGHT * 4.0 * t * (1.0 - t)
 	queue_redraw()
 	if frost_remaining > 0.0:
 		return
@@ -292,6 +303,16 @@ func _armored() -> bool:
 	var guarded := (role == "heavy" and state != "recover") or (role == "shield" and _shield_stagger <= 0.0)
 	return guarded and signf(player.position.x - position.x) == _facing
 
+func _light_infantry() -> bool:
+	return not elevated and role in ["rifle", "assault"]
+
+func rys_assist() -> void:
+	crossfire_freeze()
+	if _light_infantry() and _lift_left <= 0.0:
+		_ground_y = position.y
+		_lift_left = LIFT_DURATION
+		_impact_direction = signf(position.x - player.position.x)
+
 func crossfire_freeze() -> void:
 	frost_remaining = 1.6
 	if role == "shield":
@@ -344,6 +365,7 @@ func apply_damage(amount: int, pierce := false) -> bool:
 		queue_redraw()
 		return false
 	Feedback.burst(self, global_position + Vector2(0, -18), Vector2(signf(position.x - player.position.x), 0), "hit")
+	_impact_direction = signf(position.x - player.position.x)
 	_hp -= amount
 	_flash = 0.12
 	if _hp <= 0:
@@ -352,9 +374,17 @@ func apply_damage(amount: int, pierce := false) -> bool:
 		queue_free()
 	return true
 
-# Offset the upper body around the planted boots. The movement is visual only,
-# keeping collision and the established attack timings consistent.
+func _preserve_charge_pose() -> bool:
+	# Preserve the red beret's warning lean while the charge is live.
+	return role == "assault" and not elevated and state in ["windup", "charge"] and frost_remaining <= 0.0
+
 func _body_angle() -> float:
+	if _light_infantry() and not _preserve_charge_pose():
+		var kick := 0.18 * _flash / 0.12
+		if _lift_left > 0.0:
+			kick += 0.20 * (_ground_y - position.y) / LIFT_HEIGHT
+		if kick > 0.0:
+			return kick * _impact_direction * -_facing
 	if frost_remaining > 0.0:
 		return 0.0
 	if state == "windup" and _windup_total > 0.0:
@@ -372,7 +402,11 @@ func _body_angle() -> float:
 	return 0.0
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-_facing, 1))
+	if _lift_left > 0.0:
+		var floor_y := _ground_y - position.y
+		draw_rect(Rect2(-8, floor_y - 1, 16, 2), Color("#152337aa"))
+		for x in [-6, 6]:
+			draw_line(Vector2(x, 0), Vector2(x, floor_y), Color("#94ecffbb"), 1.0)
 	var tint := Color.WHITE
 	if frost_remaining > 0.0:
 		tint = Color("#a0e8ff")
@@ -380,6 +414,8 @@ func _draw() -> void:
 		tint = Color(1.32, 1.12, 0.85)
 	var pose := int(_walk_clock * WALK_RATE) % Art.WALK_FRAMES.size() if _walking else 1
 	var lunge := -roundf(_lunge / 0.17 * 4.0)
+	if _preserve_charge_pose():
+		lunge += roundf(3.0 * _flash / 0.12) * _impact_direction * -_facing
 	if _shot_flash > 0.06:
 		lunge += 2.0
 	# The sprites share a boot anchor at the origin. Lean into an attack and
