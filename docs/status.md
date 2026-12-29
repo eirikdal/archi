@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. The Teamwork HUD update and its regression checks are in [7611380](https://github.com/eirikdal/archi/commit/7611380).
+Last reviewed 29 December 2026. Reviewed implementation [9b8b605](https://github.com/eirikdal/archi/commit/9b8b605) includes the first playable 21.2 pass.
 
 ## Direction
 
@@ -12,6 +12,13 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web controls footer omits E. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 21.2 · First finisher pass
+
+- Death From Above puts Sova high behind Rys. Three descending ice trails mark the hit with a vertical camera kick and lower fusion tone. The Alley-Oop sends Rys forward above Sova’s single gold shot, with horizontal recoil and a higher tone. The controlled hero stays at the player position. Damage and control transfer still happen on E, with the existing 85 ms half-speed beat. No 21.3 reactions.
+- Godot 4.8 stable, Linux. Baseline `bash tools/check.sh --import` passed. Final `bash tools/check.sh --audit` passed 492 checks with no engine errors, including both damage and switch cases, camera direction and reset after switching.
+- Native 1152×648 captures via the configured main scene → Enter → Oak Forest, using a temporary fixed-clock pilot that ended the radio, staged a stationary heavy and filled Teamwork before each E. Both prompts switched to the expected hero with zero meter. The capture harness reported a resource still in use at shutdown before and after the change. Verbose output identified OakForestV2.mp3. The audit exited cleanly.
+- No blocking gameplay issue observed. Real-time feel, audio mix, crowded encounters and this pass in the Web build still need review. The gold prompt still needs an uncoached player.
 
 ## Teamwork HUD verification
 
@@ -40,7 +47,7 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Test the updated cue with first-time players in Kyiv. Before their first gold E, ask “What will happen if you press E now?” Listen for both a spent meter and control of the named partner without prompting. Cinematic finishers remain a separate 21.2 task.
+Test the updated cue with first-time players in Kyiv. Before their first gold E, ask “What will happen if you press E now?” Listen for both a spent meter and control of the named partner without prompting. After trying both moves, ask which hero they could steer during impact and whether they could still track incoming fire.
 
 ## Start the next chat
 
