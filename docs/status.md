@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 30 December 2026. Playable implementation [543b7d1](https://github.com/eirikdal/archi/commit/543b7d1) adds the two-hand keyboard controls.
+Last reviewed 30 December 2026. Playable implementation [82ec702](https://github.com/eirikdal/archi/commit/82ec702) adds overhead banter.
 
 ## Direction
 
@@ -12,6 +12,15 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## Overhead banter
+
+- Between patrols, Sova speaks in blue and Rys in yellow. A named Owl Radio tab carries a pointer for a visible speaker or signal bars for an absent partner. Switching with M during speech follows the speaker through the handoff without changing the line. Story calls, combat, controls and both font assets are unchanged.
+- A 1.35-second opening, a 0.20-second gap and up to 1.55 seconds for the reply. The bus keeps one short remark after the last sign. The village window opens 120 world pixels earlier so the answer can land before the next patrol. The village stop is on the far left by then. Incoming danger or team feedback can end the exchange, including during the gap. The crew skips a reply if the current run would reach another patrol within a second.
+- Godot 4.8 stable on Linux. Synced through 25ea860. Baseline `bash tools/check.sh --import` passed 156 assertions. Final `bash tools/check.sh --audit` passed 696 without engine errors. Covers both keyboard layouts, simulated controller, the outgoing partner, pause, cue interruption, retry and a new Start, rooftop warnings, both Kyiv routes and the rescue.
+- Normal-speed native OpenGL captures at 1152×648, scripted controls and dummy audio. Start → forest via simulated controller, M twice during the opening exchange. Also inspected the village with the teddy. A separate replay entered the rooftop scene directly and continued into westbound Kyiv. The 10.23-second silent clip cuts between actual gameplay takes at real speed. The temporary forest capture driver logged a resource still in use when quit mid-run. The integrated audit closed cleanly. Human reading comfort, controller hardware, keyboard rollover, Windows and tablet play remain unverified.
+
+**Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52714345359) and [Pages](https://github.com/eirikdal/archi/actions/runs/52714606873) passed. The export image still logs the ten unavailable system fontconfig messages. The [live game](https://eirikdal.github.io/archi/) returned index.pck matching blob `36a97ba` on [659c933](https://github.com/eirikdal/archi/commit/659c933) with normal curl TLS verification. All 696 assertions passed again with Godot 4.8 headless and `--main-pack` on that download. In isolated Chromium with SwiftShader and certificate errors ignored, Enter from Start, M to Rys, simulated LB to Sova, Start pause/resume, then D, J and Space through the patrol. A separate Start with D, X and spaced jumps showed Rys in yellow at 24% and Sova in blue at 28%, one at a time. Repeated jumps can leave a patrol active and skip the exchange.
 
 ## Two-hand keyboard controls
 
@@ -203,4 +212,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Try K into M at the first patrol from Start while keeping your left hand on movement. Can you hit the Crossfire window comfortably in both directions? No known progression blocker.
+From Start, clear the first lookout and run toward the first-aid kit. Try M while Rys speaks. Can you tell who is talking and catch the reply without missing the next jump? No known progression blocker.
