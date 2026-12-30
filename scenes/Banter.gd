@@ -15,6 +15,8 @@ const OPEN := 1.35
 const GAP := 0.20
 const REPLY := 1.55
 const HEIGHT := 36
+const BADGE_WIDTH := 38
+const TEXT_X := BADGE_WIDTH + 13
 var speaker := ""
 var words := ""
 var on_radio := false
@@ -99,7 +101,7 @@ func _follow(route: Crossing) -> void:
 		head = route.help_stop._partner.position + Vector2(0, -25)
 		on_radio = false
 	var point := anchor * head
-	_width = 92 + ceilf(Radio.LETTERS.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+	_width = TEXT_X + 11 + ceilf(Radio.LETTERS.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
 	var screen := get_viewport_rect().size
 	# Give way if the speaker jumps into the space reserved for objectives.
 	if point.y < 74 + HEIGHT + 10:
@@ -138,14 +140,14 @@ func _draw() -> void:
 		return
 	var accent := SOVA if speaker == "SOVA" else RYS
 	draw_rect(Rect2(0, 0, _width, HEIGHT), Color("#0b122af5"))
-	draw_rect(Rect2(3, 3, 68, HEIGHT - 6), accent)
-	var inset := 15 if on_radio else 0
+	draw_rect(Rect2(3, 3, BADGE_WIDTH, HEIGHT - 6), accent)
+	var inset := 14 if on_radio else 0
 	if on_radio:
 		for bar in 3:
-			draw_rect(Rect2(9 + 4 * bar, 20 - bar * 4, 3, 5 + bar * 4), Radio.INK)
+			draw_rect(Rect2(7 + 4 * bar, 20 - bar * 4, 3, 5 + bar * 4), Radio.INK)
 	else:
 		for step in 3:
 			var half := 7 - 2 * step
 			draw_rect(Rect2(_tip - half, HEIGHT + 3 * step, half * 2, 3), accent)
-	draw_string(Radio.DISPLAY, Vector2(3 + inset, 25), speaker, HORIZONTAL_ALIGNMENT_CENTER, 68 - inset, 21, Radio.INK)
-	draw_string(Radio.LETTERS, Vector2(81, 26), words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, accent)
+	draw_string(Radio.DISPLAY, Vector2(3 + inset, 26), speaker.left(1), HORIZONTAL_ALIGNMENT_CENTER, BADGE_WIDTH - inset, FONT_SIZE, Radio.INK)
+	draw_string(Radio.LETTERS, Vector2(TEXT_X, 26), words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, accent)
