@@ -31,6 +31,8 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 
 ## Animate the action
 
+- For future cutscenes, use Monkey Island 1 and 2 as references for the overall pixel art direction. Compose the whole frame with deliberate colour clusters, selective highlights, strong pools of light and shadow, and crisp edges in place of soft rendering. Keep richness in the scenery. Simplify character detail only slightly, preserving individual features, proportions, expressive poses and the original Owlboys designs. Keep Owl Radio lettering.
+
 - Start with the strongest existing artwork and the timing that feels best to play. Prefer character-specific pixel poses when they improve the action. A single planted stance or recoil can be enough. Leave details still when extra motion hurts quality, responsiveness or readability.
 - Subtle effects are welcome. Let a precise hit spark, frost edge or shot trail carry the action when that reads best. Keep silhouettes, hazards and controls clear. Avoid rapid flashes, heavy shake and cues that depend on color or sound alone.
 - Compare against the previous interaction from Start at normal speed, zoom and both facings. Keep the stronger version. See the [asset workflow](docs/reboot.md#asset-workflow).
