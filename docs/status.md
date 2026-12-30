@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 30 December 2026. Playable implementation [0e1907b](https://github.com/eirikdal/archi/commit/0e1907b) builds on milestone 22.
+Last reviewed 30 December 2026. Playable implementation [a03ed65](https://github.com/eirikdal/archi/commit/a03ed65) builds on milestone 22.
 
 ## Direction
 
@@ -12,6 +12,16 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 23 · Between patrols
+
+Sova notices a squeaky boot in Oak Forest. Rys has news about it in Kyiv. At the village the pair react to the bear or the rooftops, with a separate aside if they light the shelter steps in Kyiv. Rys gets four words after both signs on Petro’s roof. At most five captions on a trip. The existing radio, rescue sequences, combat, gear, audio and saves are unchanged.
+
+- Two lines share up to 3.25 seconds in the bottom margin. The bus uses only the existing 1.35-second departure. Movement stays live. Missing a quiet window skips that exchange. Nearby enemies, hostile shots, team prompts, drops into the caption area and round endings can cut it short. Pause freezes reading time. Backtracking and Retry do not replay heard beats. A new Start resets them.
+- Linux, Godot 4.8 stable. Baseline `bash tools/check.sh --import` passed 130 assertions. Final `bash tools/check.sh --import --audit` passed 676 without engine errors, including staged priority, movement, pause, expiry, death and retry checks. The simulated controller forest route returned the teddy and reached the bridge in 58.8 simulated seconds. Both rooftop crossings and both Kyiv routes passed through extraction, including the shelter reply on the street route.
+- Inspected 1152×648 native game captures at normal speed and zoom with scripted input and dummy audio. Started Lviv from the title and ran right. A separate replay entered the bus scene directly, cleared both signs and continued left through Kyiv. The first village caption competed with the child’s reply, so its trigger now waits until the reply has cleared. Human readability, hardware controllers, sound, Windows and tablets remain unverified.
+
+**Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52706887322) exported a03ed65 to [3155729](https://github.com/eirikdal/archi/commit/3155729) with the existing missing system fontconfig messages. [Pages](https://github.com/eirikdal/archi/actions/runs/52707099641) passed. The [live game](https://eirikdal.github.io/archi/) served index.pck matching Git blob `be827db` via curl with normal TLS verification. Godot 4.8 headless with `--main-pack` passed all 676 assertions on that download. In isolated Chromium with SwiftShader and certificate errors ignored, Enter from Start, D, X and Space reached the squeaky boot exchange at 26% with both names and the pixel font legible. Later scenes were checked natively.
 
 ## 22 · Wrestling tags
 
@@ -177,4 +187,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Add short, warm, funny exchanges between Sova and Rys as they progress through the levels. Keep the lines brief enough to leave room for combat cues. This is a separate writing and implementation pass. No known progression blocker.
+Try a fresh Start and run past the first elevated patrol into the first-aid clearing. Can you catch Sova’s reply without missing the next jump? No known progression blocker.
