@@ -15,12 +15,13 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 ## Lviv story scenes
 
-- Reviewed implementation `819f976`. See the [cast and cutscene guide](cutscenes.md) for visual references, sprite sheets, acting, camera timing and review steps.
+- Reviewed implementation `43d4273`. See the [cast and cutscene guide](cutscenes.md) for visual references, sprite sheets, acting, camera timing and review steps.
+- Native Godot captures confirmed PRESIDENT, GENERAL, PRESS SECRETARY and CHEF beside the original dialogue and controls. Actor IDs still drive staging and colour. All 706 checks passed with `bash tools/check.sh --audit`.
 - The palace knows only “Left” and “Right”. The print uses fixed poses and cuts to a still bus crop. In a direct 24 fps Godot capture the 104 full-photo frames and 74 close-up frames each matched pixel for pixel within their shot. The audit passed before a final crop adjustment, verified in the capture.
 - Blinov now carries the photograph across the room in the same charcoal suit and burgundy tie. The unnamed foreign minister tries to speak during the second pan and adjusts his glasses when Velikin asks for the Chef. Dialogue and running time are unchanged.
 - The earlier cast pass seated Velikin at the head of the table, gave Gerasimkin a sideways glance and brought Grubov to the kitchen phone. The rooftop uses the playable heroes’ running, jumping and idle frames.
 - Godot 4.8 Linux passed all 706 checks with `bash tools/check.sh --import --audit`. Native render review used a direct scene entry for the handoff, walk, arrival and interrupted reply. Tests include controller events, scene skips, pause, the garage and both Kyiv routes. Physical controller and iPad remain unverified.
-- The [previous Pages deployment](https://github.com/eirikdal/archi/actions/runs/52764785473) passed for `ce03375`. Chromium covered Start through the forest. Check the new deployment after push. No implementation blocker.
+- The [previous Pages deployment](https://github.com/eirikdal/archi/actions/runs/52766699699) passed for `6692adc`. Check the new deployment after push. No implementation blocker.
 - Next playtest — Can you see the minister start to answer before Velikin cuts him off, without losing the joke about the table?
 
 - Start opens on the rooftop for about 15 seconds. The radio still plays in the forest with control of Sova. Fresh Start replays the short promise. Retry, Continue and the bridge rematch bypass it.
