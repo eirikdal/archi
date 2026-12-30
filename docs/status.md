@@ -15,6 +15,8 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 ## Lviv story scenes
 
+- Velikin sits at the head of the table, reads and raises an open palm. Gerasimkin glances sideways and rubs his temple. Grubov lowers his spoon and picks up the red phone. ImageGen adapted the three supplied portrait references into pose sheets in art/night/velikin.png, gerasimkin.png and grubov.png under the same project terms. Godot keeps the actors in stage coordinates through the pan. Native render checks covered both ends of the table and the kitchen. All 706 audit checks passed.
+
 - The palace actors are about a fifth smaller. The running and jumping frames now stage the rooftop entrance, and the partners use both distinct idle poses. In the residence, a cue on each line selects the reaction, with legs animated from distance travelled. The 16 waist-up frames in art/night/gestures.png were generated with ImageGen under the same project terms, using ministry.png as reference for a transparent grid of page turns, photograph handoff, glasses adjustment, gestures and phone reactions. Godot draws them at belt anchors and uses a shared pausable scene clock. The audit passed 706 checks including cue advance and a paused stage clock. Native captures used a scripted jump to the bridge duel.
 
 - Start opens on the rooftop for about 15 seconds. The radio still plays in the forest with control of Sova. Fresh Start replays the short promise. Retry, Continue and the bridge rematch bypass it.
