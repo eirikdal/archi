@@ -54,7 +54,6 @@ var _impact_direction := 0.0
 var _flash := 0.0
 var _hp := 8
 var frost_remaining := 0.0
-var tag_hold := 0.0
 var _facing := -1.0
 var _patrol_direction := -1.0
 var _walking := false
@@ -94,12 +93,6 @@ func _ready() -> void:
 	add_child(_lock_sound)
 
 func _physics_process(delta: float) -> void:
-	if tag_hold > 0:
-		tag_hold = maxf(0, tag_hold - delta)
-		_shot_flash = maxf(0, _shot_flash - delta)
-		_flash = maxf(0, _flash - delta)
-		queue_redraw()
-		return
 	if collision_layer == 0:
 		if absf(player.position.x - position.x) > WAKE_DISTANCE:
 			return
@@ -370,10 +363,7 @@ func _reward_armor_break() -> void:
 		_armor_rewarded = true
 		player.earn_teamwork(PlayerBase.TEAMWORK_ARMOR)
 
-func team_hit(amount: int) -> bool:
-	return apply_damage(amount, true, true)
-
-func apply_damage(amount: int, pierce := false, team := false) -> bool:
+func apply_damage(amount: int, pierce := false) -> bool:
 	if _hp <= 0:
 		return false
 	if not pierce and _armored():
@@ -381,14 +371,12 @@ func apply_damage(amount: int, pierce := false, team := false) -> bool:
 		_guard_flash = 0.14
 		queue_redraw()
 		return false
-	if not team:
-		Feedback.burst(self, global_position + Vector2(0, -18), Vector2(signf(position.x - player.position.x), 0), "hit")
+	Feedback.burst(self, global_position + Vector2(0, -18), Vector2(signf(position.x - player.position.x), 0), "hit")
 	_impact_direction = signf(position.x - player.position.x)
 	_hp -= amount
 	_flash = 0.12
 	if _hp <= 0:
-		if not team:
-			Feedback.burst(self, global_position + Vector2(0, -18), Vector2(-_facing, 0), "death")
+		Feedback.burst(self, global_position + Vector2(0, -18), Vector2(-_facing, 0), "death")
 		defeated.emit()
 		queue_free()
 	return true
@@ -398,8 +386,6 @@ func _preserve_charge_pose() -> bool:
 	return role == "assault" and not elevated and state in ["windup", "charge"] and frost_remaining <= 0.0
 
 func _body_angle() -> float:
-	if tag_hold > 0:
-		return 0.12
 	if _light_infantry() and not _preserve_charge_pose():
 		var kick := 0.18 * _flash / 0.12
 		if _lift_left > 0.0:

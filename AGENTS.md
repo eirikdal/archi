@@ -11,6 +11,7 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 | Routine fixes, scene wiring, configuration and UI | GPT-6.2 Sol | Low |
 | Gameplay systems and programming | GPT-6.2 Sol | Medium |
 | Complex architecture or difficult bugs that resist a focused attempt | GPT-6.3 Astra | Medium, increase to High when justified |
+| Character animation and animation direction | GPT-6.3 Astra | Medium |
 | New artwork and image edits | ImageGen | |
 
 - Default to one implementation chat per feature. Use parallel agents only when tasks are independent and the benefit justifies their coordination and context cost.
@@ -30,9 +31,9 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 
 ## Animate the action
 
-- Prefer original, character-specific pixel art drawn frame by frame. Match the existing palette, proportions, boot anchors and nearest-neighbor scale. Make the action physically believable through weight shifts, clear silhouettes, anticipation, visible contact, a short hold and recovery.
-- Let poses carry the meaning. Use fades, glow, camera shake, particles and other effects sparingly, only to reinforce a readable action. Avoid rapid flashes and obscured hazards. Make cues work without color, sound or camera movement alone.
-- Watch real-time gameplay from Start at the normal zoom in both directions. Check hand and foot contact, hit timing, input response and readability on busy backgrounds before adding effects. See the [asset workflow](docs/reboot.md#asset-workflow).
+- Start with the strongest existing artwork and the timing that feels best to play. Prefer character-specific pixel poses when they improve the action. A single planted stance or recoil can be enough. Leave details still when extra motion hurts quality, responsiveness or readability.
+- Subtle effects are welcome. Let a precise hit spark, frost edge or shot trail carry the action when that reads best. Keep silhouettes, hazards and controls clear. Avoid rapid flashes, heavy shake and cues that depend on color or sound alone.
+- Compare against the previous interaction from Start at normal speed, zoom and both facings. Keep the stronger version. See the [asset workflow](docs/reboot.md#asset-workflow).
 
 ## Make one change playable
 
