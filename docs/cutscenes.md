@@ -1,0 +1,46 @@
+# Owlboys · Directing the long table
+
+The first mission makes a promise on a roof and keeps it on a bridge. The palace scene lets the player enjoy knowing something the people in charge have yet to discover. The bus made it.
+
+This guide covers the two Lviv scenes in Godot. [The field guide](characters.md) covers the heroes. [StoryCutscene.gd](../scenes/StoryCutscene.gd) holds the current script and durations. [StoryStage.gd](../scenes/StoryStage.gd) holds the blocking, camera and sprite regions. Change the lines there to keep one authoritative script.
+
+## The cast at a glance
+
+ImageGen adapted five supplied portrait references into original transparent pose sheets in [art/night](../art/night). The real names below identify visual inspiration only. The characters, dialogue, photograph, briefing and dinner service are fictional. Keep the source photographs outside the game. Use the existing sheets for visual continuity.
+
+| Character and visual reference | Keep visible at gameplay size | How to play the joke |
+| --- | --- | --- |
+| Velikin · Vladimir Putin · [sheet](../art/night/velikin.png) | Thinning pale hair, high forehead, small closed mouth, dark suit. Seated facing right at the left head of the table. Chair and figure occupy 82 stage pixels vertically. | He expects people to travel to him. Read, turn the page, look up, hold out a palm. Keep the expression mild. The room does the exaggerating. |
+| Gerasimkin · Valery Gerasimov · [sheet](../art/night/gerasimkin.png) | Hatless, grey side part, heavy eyelids, olive uniform, 100 pixels. | He delivers the report with complete confidence. Look sideways at Blinov, study the print, rub a temple. Let “About mathematics” explain the pause. |
+| Blinov · Dmitry Peskov · [sheet](../art/night/blinov.png) | Swept sandy grey fringe, neat moustache, charcoal suit, burgundy tie, 95 pixels. | Treat a correction as a courtesy. Hold the photo at chest height, offer it, fold empty hands, raise a finger for a precise qualification. Leave space between “A bus” and “Allegedly.” |
+| Foreign minister · Sergey Lavrov · [sheet](../art/night/minister.png) | Long face, thin silver glasses, navy suit, blue tie and folder, 100 pixels. No spoken name yet. | Wait beside the flowers. Start to volunteer an answer just as the second pan lands. Lower the hand, then adjust the glasses. Nobody acknowledges him. |
+| Grubov, the Chef · Yevgeny Prigozhin · [sheet](../art/night/grubov.png) | Bald head, red neckerchief, white chef’s coat. Frame separately behind the kitchen counter. | Thunder at the potatoes. Lower the spoon, reach for the red phone and switch immediately to immaculate restaurant manners. |
+
+The waiter carries a tray and supplies a moving measure of the table’s length. Keep him smaller at 88 pixels. The four principal palace actors have distinct silhouettes even with the captions covered. Blinov and the minister both raise a finger. Blinov finishes his correction. The minister never gets to start.
+
+## Play the sequence
+
+1. **Rooftop, about 15 seconds.** Use the game’s own running, jumping, crouching and idle frames. Rys has already promised they will go. Let Sova’s “We go” land before the radio flashes. The player still takes Petro’s call with control in the forest.
+2. **Bridge, then residence.** Give the rescue its own ending. Begin the roughly 71-second residence scene after the bus crosses. Start close enough to read a page turn. The title gives away the absurdity of the undisclosed location.
+3. **The first pan.** Take 6.5 seconds to travel 1,536 stage pixels on “Yes, Mr President.” The flowers, clock, waiter and minister establish distance. At the far end, the general’s report is twenty minutes old. The photograph is eight minutes old. Give the audience time to do the subtraction.
+4. **The long walk.** Blinov retrieves the print and sets off. Cut to “Eleven minutes later” and pick up the walk near Velikin. Match the card to the outstretched hand. The insert reuses Sova, Rys and Petro’s bus. Hold on the obvious answer.
+5. **The second pan.** The audience knows what “General” costs now. Start again, travel just 520 pixels in 1.6 seconds and stop by the flowers. During the 2.6-second hold, the minister’s raised finger falls at 0.55 seconds. He straightens his glasses at 1.18 seconds. Keep “Never mind. Get me the Chef.” with Velikin.
+6. **Kitchen.** Cut from blue windows to copper pans. Keep the handset on the cradle until Grubov answers. End on “Good evening. How many in your party?” Let the garage own the next input.
+
+## Drawing and timing
+
+Use the early Monkey Island adventures as a reference for staging, colour clusters and comic pauses. Build original Owlboys sets. Keep gilt and reflected light in the room, broad readable shapes on the actors and a few bright pixels on the prop that matters. Check at normal size before adding facial detail. Preserve the smaller ensemble proportions and the red neckerchief from cast option B.
+
+- Godot 4.8 renders a 384 × 168 stage at 3× inside the 1152 × 648 frame. Keep Owl Radio captions and input hints at full resolution outside the stage. Use the existing Effects cues and let silent beats stay silent.
+- Each beat contains a shot, seconds, speaker, line and optional action. Use stage time for a reaction that restarts with a line and the shared clock for motion spanning lines. Both respect pause. Allow a player to advance before a pose finishes.
+- Draw the hall in world coordinates. Apply the pan once. After mirroring the general, restore the negative camera offset before drawing Blinov. Keep the chair planted across page turns and align Blinov’s hips across the wider handoff cell. The walk uses his first torso over distance-driven legs.
+- The minister uses four equal cells in one row. Grubov uses four individually anchored regions in two rows. Keep transparent padding, mipmaps and the checked-in import settings. The original ministry sheet still supplies the waiter and kitchen details. The older gestures sheet is superseded.
+- The set uses generated [interiors](../art/night/residence.png), [props](../art/night/table.png) and [supporting cast](../art/night/ministry.png) under the project owner’s OpenAI output terms. Extend the middle tabletop between fixed end caps. Preserve clean sight lines above it.
+
+## Review a future change
+
+Run `bash tools/check.sh --import --audit` after sprite changes. Start fresh from the title, watch once without advancing, then try Space or West to advance and Enter or South to skip each scene independently. Pause mid-pan. Check that Continue, retry and the bridge rematch bypass the rooftop and that skipping into results does not equip anything.
+
+Watch the photo from hand to hand at normal speed. Check the far end after the camera settles, the walking silhouette, the minister’s interrupted gesture and the phone cradle. Try the scene muted. If a new line has to explain a gesture, try holding the pose first.
+
+For later chapters, the table can measure the growing distance between a report and reality. Bring it back when that distance changes. Keep the satire aimed at the officials and give civilians their own uninterrupted moments. Further appearances and a name for the minister remain open.

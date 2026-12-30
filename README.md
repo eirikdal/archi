@@ -2,7 +2,7 @@
 
 A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead, Sova and Rys promised to answer every call for help. After the Owlboys clear a bridge for Petro’s passengers, he offers them a ride. His bus now takes the team across Ukraine to help people caught in the invasion.
 
-**[Character profiles and equipment](docs/characters.md)** · **[First reboot decisions and lessons](docs/first-reboot.md)** · [Proposed next phase](docs/phase-two.md) · [Instructions for coding assistants](AGENTS.md)
+**[Character profiles and equipment](docs/characters.md)** · **[Cast and cutscene guide](docs/cutscenes.md)** · **[First reboot decisions and lessons](docs/first-reboot.md)** · [Proposed next phase](docs/phase-two.md) · [Instructions for coding assistants](AGENTS.md)
 
 ## Try it
 
