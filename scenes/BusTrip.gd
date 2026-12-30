@@ -164,7 +164,7 @@ func _draw() -> void:
 		elif speaker == "PETRO":
 			origin = Vector2(746, 63)
 			tail = 76.0
-		Radio.draw_speech(self, origin, speaker, call[line][1], tail, 1.08)
+		Radio.draw_speech(self, origin, call[line], remaining, tail, 1.08)
 	draw_rect(Rect2(0, 589, 1152, 59), Radio.INK)
 	draw_string(Radio.DISPLAY, Vector2(40, 628), "%s   /   PETRO'S GARAGE" % Campaign.STOPS[destination-1].city,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 31, Radio.GOLD)

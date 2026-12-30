@@ -930,6 +930,17 @@ func _enter_duel_for_test() -> void:
 
 func _audit_radio() -> void:
 	const Story := preload("res://scenes/StoryCutscene.gd")
+	var trip_call: Array = BusTrip.Campaign.STOPS[1].call
+	_check(ForestRadio.CALLERS.get_size() == Vector2(96, 96)
+		and ForestRadio.portrait_region(ForestRadio.LINES[2], 2.4) == Rect2(0, 0, 48, 48)
+		and ForestRadio.portrait_region(ForestRadio.LINES[2], 1.5) == Rect2(48, 0, 48, 48),
+		"Petro reacts once on Seven in the two-row radio atlas")
+	_check(ForestRadio.portrait_region(trip_call[2], 1.0) == Rect2(48, 48, 48, 48)
+		and ForestRadio.portrait_region(DawnRescue.INTRO[1], 0.1) == Rect2(0, 48, 48, 48),
+		"Olha rolls her eyes in the garage and stays serious on the siren call")
+	_check(not ForestRadio.has_portrait(trip_call[3]) and not ForestRadio.has_portrait(trip_call[1])
+		and not ForestRadio.has_portrait(DawnRescue.INTRO[2]),
+		"Local Petro and the two heroes keep plain speech bubbles")
 	var fits := true
 	for line in Story.PROLOGUE + Story.TABLE:
 		var words: String = line[3]

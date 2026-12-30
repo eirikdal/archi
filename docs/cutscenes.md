@@ -40,6 +40,18 @@ Use the early Monkey Island adventures as a reference for staging, colour cluste
 - The minister uses four equal cells in one row. Grubov uses four individually anchored regions in two rows. Keep transparent padding, mipmaps and the checked-in import settings. The original ministry sheet still supplies the waiter and kitchen details. The older gestures sheet is superseded.
 - The set uses generated [interiors](../art/night/residence.png), [props](../art/night/table.png) and [supporting cast](../art/night/ministry.png) under the project owner’s OpenAI output terms. Extend the middle tabletop between fixed end caps. Preserve clean sight lines above it.
 
+## Off-screen radio callers
+
+The caller shares the existing cream speech bubble. The portrait sits at its left edge, leaving the full two lines of Owl Radio lettering and the pointer to the receiver. A visible speaker gets the ordinary bubble. Olha calls into the garage, while Petro answers from the bus. At the Kyiv receiver both voices come over the set. Keep the pickup scenes, overhead banter and palace captions separate.
+
+[callers.png](../art/night/callers.png) is a 96 × 96 atlas. ImageGen created the original square four-pose artwork under the project owner’s output terms. The brief used a midnight background, chunky warm highlights and cool shadows, matched right-facing shoulders, and a fixed head position across each row. Godot reduced the square to 96 pixels with Lanczos sampling. Import without mipmaps and draw each 48 × 48 cell at 2× with nearest filtering before the existing scene zoom.
+
+- Row 0 follows the driver's dark peaked cap from the bridge. Give Petro a cream collar, tired eyes and a short grey beard. His sidelong smile belongs on “Seven” and the tractor request.
+- Row 1 follows [Olha's field sprite](../art/night/olha.png). Keep the copper braid, headphones, red jacket and yellow scarf. Save her upward glance for “say it twice.” Hold her level gaze through the battery warning.
+- Add a row only when a character actually calls. Register the uppercase speaker in `PORTRAIT_ROWS` in [ForestRadio.gd](../scenes/ForestRadio.gd). Put the speaking pose on the left and a small change of eyes or mouth on the right. Check the chin, hair and collar stay put at the transition.
+- In the call data, keep speaker, text and duration. Omit the fourth field for a local line. For a remote line use 0.0 to hold the first pose or a positive number of seconds from the line start to switch once. The existing line countdown controls the pose, so pauses and skips need no extra timers or input handling.
+- Review at 1152 × 648 from Start through the lookout jump, Next Call in the garage, and the left-facing Kyiv arrival. Check movement, switching, the skip footer, edge clearance and both reactions. Extend the radio atlas checks in `tools/playtest.gd` when adding rows.
+
 ## Review a future change
 
 Run `bash tools/check.sh --import --audit` after sprite changes. Start fresh from the title, watch once without advancing, then try Space or West to advance and Enter or South to skip each scene independently. Pause mid-pan. Check that Continue, retry and the bridge rematch bypass the rooftop and that skipping into results does not equip anything.
