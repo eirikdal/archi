@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 30 December 2026. Playable implementation [68c3c66](https://github.com/eirikdal/archi/commit/68c3c66) builds on milestone 22.
+Last reviewed 30 December 2026. Playable implementation [9ecbb7d](https://github.com/eirikdal/archi/commit/9ecbb7d) builds on milestone 22.
 
 ## Direction
 
@@ -12,6 +12,16 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## Owl Radio typography
+
+[Design and rebuild](owl-radio.md). The menu, pause, mission HUD, garage and speaker tabs share the pixel lettering. The artwork, original Trail Radio resource, dialogue strings and authored line breaks remain intact. Dialogue and banter keep the lighter cut.
+
+- Godot 4.8 stable on Linux, `GODOT_BIN=/tmp/godot bash tools/check.sh --import --audit` passed with 671 PASS lines and no failed assertions or engine errors. Two font builds were byte-identical. A separate Godot measurement matched the original dimensions for all ten Lviv opening and Kyiv incoming beats. The longest garage description line used 393 px.
+- Compared native 1152×648 captures before and after Start, radio, banter, garage and Next Call. Used a scripted jump to the first quiet stretch with infantry cleared and triggered the victory UI directly for captures. Also inspected Options and Pause. The local Chromium Web export entered the opening conversation by keyboard.
+- [CI](https://github.com/eirikdal/archi/actions/runs/52710883660) passed and Pages built ad0a2a7. The live index.pck matched Git blob f08166c. Chromium with SwiftShader and a certificate exception for the Cloud proxy reached the first radio bubble using Enter at 1152×648.
+- The external capture harness reported PineWatch.wav still in use on shutdown with Dummy audio. This also happened after explicit scene unload. No audio changes.
+- Next playtest — Check whether the letter O feels distinctive yet immediate in OPTIONS and OLHA. Read one garage card and follow the boot exchange while moving. Screen readers, real hardware and human reading pace remain untested.
 
 ## 23 · Between patrols
 
