@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 30 December 2026. Playable implementation [aca456a](https://github.com/eirikdal/archi/commit/aca456a) builds on milestone 22.
+Last reviewed 30 December 2026. Playable implementation [0e1907b](https://github.com/eirikdal/archi/commit/0e1907b) builds on milestone 22.
 
 ## Direction
 
@@ -13,16 +13,18 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
-## 22 · Partner choreography and group hits
+## 22 · Wrestling tags
 
-- Reused the original hero atlases. A call pairs a low brace with a slide or covering hop. Crossfire crosses the switching partners in a back vault. The lead can move, fire or jump immediately. On gold, the primary hit, spend and switch still happen on input. The second contact happens 0.17 game seconds later.
-- **Death From Above.** Sova fires down as Rys lands. The opener retains 10 piercing damage and up to six freezes. Within 124 world pixels of impact, up to five other units take 8 each.
-- **The Alley-Oop.** Rys vaults over Sova’s firing lane. The nearest target takes 26. Up to three further targets within 21 pixels either side of the shot take 12 each. Both follow-ups recheck living squad targets from the original call, cover and the original 225-pixel reach. White crosses show actual secondary hits. Boss caps and Teamwork income are unchanged.
-- **E / North.** HUD and input share a target scan. Gray means cooldown, armor or no target. Sova can intercept a round even with no vulnerable enemy. A full meter waits for a visible target or eligible boss.
-- **Checks.** Godot 4.8 stable Linux. Baseline short check passed. `bash tools/check.sh --audit` passed 648 assertions, zero engine errors. New cases cover blocked and thawed drones, intercept, empty gold, restoring the prompt, delayed damage on both sides and off-axis exclusions. The opening replay still earns and spends the meter via keyboard and simulated pad.
-- **Motion review.** Started from the title scene and Start in normal-time desktop Godot at 1152×648 with scripted input, dummy audio and a staged rifle, assault and heavy patrol in Oak Forest. Compared frame sequences from be1e56d and aca456a for both assists, both Crossfires and both finishers, facing left and right. Tag windows and gold were preset for captures. Early capture drivers reported resources at shutdown. Extra cleanup frames cleared this in the mirrored run. No human feel test, audio assessment, physical controller or low-end device measurement.
+The standing [art direction](../AGENTS.md#animate-the-action) is to make the movement readable through original pixel poses, weight, contact and holds, with subtle effects. The [cel sheet](../art/night/tag_team.png) has 24 poses per partner. No new glow, finisher shake or slow motion. The large ring, beams and extra attack tracers are gone. Small pixel marks flag real squad hits.
 
-**Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52702603490) exported [aca456a](https://github.com/eirikdal/archi/commit/aca456a) to [gh-pages 08d6238](https://github.com/eirikdal/archi/commit/08d6238). [Pages](https://github.com/eirikdal/archi/actions/runs/52702826928) passed. The [live game](https://eirikdal.github.io/archi/) served index.pck matching Git blob `6d4fb57` via curl with normal TLS verification after rollout. Isolated Chromium/SwiftShader with certificate errors ignored reached Start, the first log and the rifleman via Enter, D and Space before and after deployment. E froze the rifleman, added 20 and showed the cooldown. Full group choreography checked in native Godot only.
+- **Assist and Crossfire.** A high five opens a quick partner strike (0.56 s) or a vault across the lead (0.75 s). Their effects still resolve on input. E / North and the HUD retain the same eligibility scan, including armor, drones, sight, intercepts and a full meter without a target.
+- **Gold.** Spend and switch immediately. Each throw lasts 1.48 s. The lead can break pose to move, shoot, guard, jump or switch without canceling the committed hit. Squad damage follows the landing at 0.84 s. Boss interrupts still resolve on input with the original caps. Teamwork earnings are unchanged.
+- **Death From Above.** Rys freezes up to six on the tag, then boosts Sova into an elbow drop. The primary takes 10. Up to five others within 124 pixels take 8 each.
+- **The Alley-Oop.** Sova slings Rys into a two-boot dropkick. The setup now holds up to four enemies in the 42-pixel lane for 0.99 s to keep runners from crossing through the boots. The front takes 26. Each of up to three further targets takes 12 as the boots pass over the next 0.15 s. Both finishers recheck living targets, cover and the original 225-pixel reach.
+- **Regression.** Godot 4.8 stable Linux, headless import and `bash tools/check.sh --audit`. 657 assertions passed without engine errors, including keyboard and simulated pad opening routes, campaign, boss limits, input during the throw, recovery and the delay between front and rear hits.
+- **Motion review.** At normal speed from the configured title scene via Start in Godot, inspected both assists, both Crossfires and both finishers at 1152×648. Also reviewed the assists and finishers mirrored. The silent 14.82-second clip uses game frames at recorded wall-clock intervals with separate takes. A temporary driver staged a rifleman, runner and heavy in Oak Forest, with initial recovery, position, tag window and meter set for repeatability. No uncoached human test, audio assessment, physical controller, low-end hardware or tablet check.
+
+**Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52705374174) exported 0e1907b to [gh-pages bfa061a](https://github.com/eirikdal/archi/commit/bfa061a). [Pages](https://github.com/eirikdal/archi/actions/runs/52705617765) passed. The [live game](https://eirikdal.github.io/archi/) served index.pck matching Git blob `3fa75d2` via curl with normal TLS verification. Running the same audit on this exported pack with Godot 4.8 headless and `--main-pack` passed all 657 checks. Isolated Chromium/SwiftShader with certificate errors ignored reached Oak Forest via Start, D and Space. E froze the first rifleman, then 2 and E after cooldown produced Sova's volley and 40/100. Gold motion and the full campaign were checked in Godot, not visually in Chromium.
 
 ## 22 · Garage follow-ups
 
@@ -175,4 +177,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Try both gold moves against a packed patrol without stopping to aim. Can you tell who took the second hit and which hero you now control? No known progression blocker.
+Add short, warm, funny exchanges between Sova and Rys as they progress through the levels. Keep the lines brief enough to leave room for combat cues. This is a separate writing and implementation pass. No known progression blocker.
