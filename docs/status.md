@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 30 December 2026. Playable implementation [9ecbb7d](https://github.com/eirikdal/archi/commit/9ecbb7d) builds on milestone 22.
+Last reviewed 30 December 2026. Playable implementation [543b7d1](https://github.com/eirikdal/archi/commit/543b7d1) adds the two-hand keyboard controls.
 
 ## Direction
 
@@ -17,9 +17,9 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 The right hand can fire with J, use technique with K, call a partner or spend full Teamwork with L, use signature with I and switch heroes once per M press. Both keyboard layouts stay active. Timed switches use ordinary Crossfire. Options, the Web footer and combat prompts show the relevant bindings.
 
-- Godot 4.8 stable on Linux, `GODOT_BIN=/workspace/scratch/owlboys-godot/Godot_v4.8-stable_linux.x86_64 bash tools/check.sh --audit` passed with 687 PASS lines and no failed assertions or engine errors. The opening patrol route runs with the two-hand keys, original keyboard keys and a simulated controller. The audit checks precision and claws into Crossfire, movement with fire, M repeats and fresh presses, and technique ownership across the K and C bindings.
-- In the local Chromium Web export, Start reached the radio. Browser keyboard automation verified M switching in both directions, repeat events during a hold, D with J firing, I starting Mirror Wing, and the Options and footer text.
-- Next playtest — Try K into M at the first patrol while keeping your left hand on movement. Physical keyboard rollover, controller hardware and player comfort remain untested.
+- Godot 4.8 stable on Linux, `bash tools/check.sh --audit` passed with 687 PASS lines and no failed assertions or engine errors. The opening patrol route runs with the two-hand keys, original keyboard keys and a simulated controller. The audit checks precision and claws into Crossfire, movement with fire, M repeats and fresh presses, and technique ownership across the K and C bindings.
+- In Chromium on the deployed Pages build, Start reached the radio. Browser keyboard automation checked Options, the footer, D with J firing, I starting Mirror Wing, and M switching both ways with two repeat events during a hold. At the first patrol, L called Rys and Sova's K precision opened a Crossfire switch on M. Rys's claw-to-Crossfire chain and the full-meter L finisher were verified in the Godot audit.
+- [CI](https://github.com/eirikdal/archi/actions/runs/52712581727) passed. GitHub Pages built `cbe0b48` and the live `index.pck` matched the deployment's Git blob `7eed935`. Physical keyboard rollover, controller hardware and player comfort remain untested.
 
 ## Owl Radio typography
 
@@ -203,4 +203,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Try a fresh Start and run past the first elevated patrol into the first-aid clearing. Can you catch Sova’s reply without missing the next jump? No known progression blocker.
+Try K into M at the first patrol from Start while keeping your left hand on movement. Can you hit the Crossfire window comfortably in both directions? No known progression blocker.
