@@ -7,7 +7,6 @@ const Crew := preload("res://scenes/Player.tscn")
 const River := preload("res://scenes/NightRiver.gd")
 const Village := preload("res://scenes/Village.gd")
 const WAITER_STRIDE := Rect2(1164, 12, 304, 482)
-const CLERK_STRIDE := Rect2(50, 526, 267, 489)
 const END := 1536
 # Stage pixels, measured from the floor. Keep the kitchen close-up independent.
 const VELIKIN_HEIGHT := 82
@@ -17,9 +16,12 @@ const WAITER_HEIGHT := 88
 const Velikin := preload("res://art/night/velikin.png")
 const Gerasimkin := preload("res://art/night/gerasimkin.png")
 const Grubov := preload("res://art/night/grubov.png")
-const Gestures := preload("res://art/night/gestures.png")
+const Blinov := preload("res://art/night/blinov.png")
+const Minister := preload("res://art/night/minister.png")
+# The extended photograph needs a wider cell. Align each pose at the hips.
 const CLERK_POSES := [
-	Rect2(57, 639, 204, 284), Rect2(285, 639, 315, 284), Rect2(700, 639, 206, 284), Rect2(980, 639, 246, 284),
+	Rect2(85, 5, 299, 874), Rect2(385, 5, 462, 874),
+	Rect2(974, 5, 279, 874), Rect2(1371, 5, 331, 874),
 ]
 const CHEF_POSES := [
 	Rect2(30, 8, 583, 588), Rect2(614, 8, 600, 588), Rect2(4, 621, 676, 588), Rect2(691, 621, 555, 588),
@@ -178,14 +180,27 @@ func _staff(offset: int) -> void:
 
 
 func _clerk(x: int, frame: int) -> void:
-	var belt := 154 - roundi(BLINOV_HEIGHT * 0.54)
-	draw_texture_rect_region(Cast, Rect2(x - 20, belt, 35, 154 - belt), Rect2(853, 234, 177, 260))
 	var src: Rect2 = CLERK_POSES[frame]
-	var height := 45 + int(voice == "BLINOV" and time < 0.22)
-	var anchor: int = [105, 218, 105, 149][frame]
-	var ratio := height / src.size.y
-	var pos := Vector2(x - roundi(anchor * ratio), belt + 1 - height)
-	draw_texture_rect_region(Gestures, Rect2(pos, Vector2(roundi(src.size.x * ratio), height)), src)
+	var anchor: int = [153, 303, 137, 171][frame]
+	var scale_px := float(BLINOV_HEIGHT) / src.size.y
+	var pos := Vector2(x - roundi(anchor * scale_px), 154 - BLINOV_HEIGHT)
+	draw_texture_rect_region(Blinov, Rect2(pos, (src.size * scale_px).round()), src)
+
+
+func _minister() -> void:
+	# He has waited the whole meeting to speak. Velikin wants the Chef.
+	var frame := 0
+	if shot == "again" and time > 1.42:
+		frame = 2
+	elif shot == "flowers":
+		if time < 0.55:
+			frame = 1
+		elif time < 0.82:
+			frame = 2
+		elif time > 1.18 and time < 2.3:
+			frame = 3
+	var src := Rect2(frame * 543, 0, 543, 724)
+	draw_texture_rect_region(Minister, Rect2(755, 53, 75, 100), src)
 
 
 # Plant the supporting foot while the other swings forward. Use the same
@@ -212,9 +227,14 @@ func _walk(start: int, speed: int, waiter: bool) -> void:
 		draw_line(knee + Vector2(2, 0), ankle + Vector2(2, 0), Color("#504056"), 1)
 		draw_rect(Rect2(ankle - Vector2(8, 1), Vector2(12, 4)), outline)
 		draw_rect(Rect2(ankle - Vector2(7, 1), Vector2(4, 1)), Color("#91705b"))
-	var src := WAITER_STRIDE if waiter else CLERK_STRIDE
+	if not waiter:
+		var torso: Rect2 = CLERK_POSES[0]
+		torso.size.y = 511
+		draw_texture_rect_region(Blinov, Rect2(hip - Vector2(17, 54), Vector2(33, 56)), torso)
+		return
+	var src := WAITER_STRIDE
 	var scale_px := height / src.size.y
-	var anchor := Vector2(203 if waiter else 146, 275)
+	var anchor := Vector2(203, 275)
 	var pos := hip - (anchor * scale_px).round()
 	src.size.y = anchor.y + 8
 	draw_texture_rect_region(Cast, Rect2(pos, (src.size * scale_px).round()), src)
@@ -239,6 +259,8 @@ func _residence() -> void:
 				draw_texture_rect_region(Hall, Rect2(576 + 384 * (i - 1) + 192 * j, 0, 192, 168), src)
 	draw_rect(Rect2(0, 0, END + 384, 168), Color("#04082531"))
 	draw_texture_rect_region(Props, Rect2(1160, 10, 60, 143), Rect2(930, 235, 200, 464))
+	if offset > 755 - 384 and offset < 830:
+		_minister()
 	if offset < 384:
 		_president()
 	if offset > END - 384:
@@ -249,8 +271,8 @@ func _residence() -> void:
 		else:
 			_clerk(140, 1)
 	elif shot in ["arrival", "again"]:
-		var glasses := action == "allegedly" and time < 1.2
-		_clerk(140, 3 if glasses else 2)
+		var correction := action == "allegedly" and time < 1.2
+		_clerk(140, 3 if correction else 2)
 	if shot == "across":
 		_walk(1100, 39, true)
 	elif shot == "walk":
