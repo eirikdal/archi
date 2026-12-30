@@ -45,6 +45,11 @@ const TABLE := [
 	["ring", 1.3, "", ""],
 	["answer", 3.3, "GRUBOV", "GOOD EVENING. HOW MANY IN YOUR PARTY?"],
 ]
+# Keep actor IDs for staging, sound and color. Officials speak by office.
+const TITLES := {
+	"VELIKIN": "PRESIDENT", "GERASIMKIN": "GENERAL",
+	"BLINOV": "PRESS SECRETARY", "GRUBOV": "CHEF",
+}
 const COLORS := {
 	"SOVA": Color("#80c6ff"), "RYS": Color("#ffdf62"), "BLINOV": Color("#ceb4ff"),
 	"GERASIMKIN": Color("#98e2c4"), "GRUBOV": Color("#ffa271"), "VELIKIN": Color("#ff9691"),
@@ -171,7 +176,7 @@ func _draw() -> void:
 	else:
 		draw_texture_rect(stage.get_viewport().get_texture(), Rect2(0, 0, 1152, 504), false)
 		draw_rect(Rect2(0, 504, 1152, 3), Color("#664635"))
-		draw_string(Radio.LETTERS, Vector2(48, 544), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 29, color)
+		draw_string(Radio.LETTERS, Vector2(48, 544), TITLES.get(speaker, speaker), HORIZONTAL_ALIGNMENT_LEFT, -1, 29, color)
 		var y := 590
 		for text in words.split("\n"):
 			draw_string(Radio.LETTERS, Vector2(48, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("#fff1d6"))
