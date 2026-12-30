@@ -48,6 +48,9 @@ func _run() -> void:
 		quit(1)
 		return
 	start.pressed.emit()
+	await _frames(10)
+	var intro := current_scene.find_child("StoryCutscene", true, false)
+	_check(is_instance_valid(intro) and intro.stage.shot == "roof", "Start opens on the rooftop")
 	await scene_changed
 	await _frames(10)
 	var player := current_scene.get_node("Player") as CharacterBody2D
@@ -394,6 +397,17 @@ func _audit_campaign() -> void:
 		await physics_frame
 	await _frames(5)
 	await _send_key(KEY_ENTER)
+	await _frames(15)
+	var scene := game.find_child("StoryCutscene", true, false)
+	_check(scene != null and scene.index == 0 and not game.result.visible, "Bridge skip opens the residence before rewards")
+	await _send_key(KEY_SPACE)
+	_check(scene.index == 1, "Space advances one palace beat")
+	await _tap_pad(JOY_BUTTON_START)
+	var frozen: float = scene.elapsed
+	await _frames(15)
+	_check(paused and scene.elapsed == frozen, "Pause holds the palace scene")
+	await _tap_pad(JOY_BUTTON_START)
+	await _tap_pad(JOY_BUTTON_A)
 	await _frames(4)
 	_check(game.next_button.has_focus() and game.next_button.text.contains("KYIV"),
 		"Full victory offers the next trip alongside a replay")
@@ -899,7 +913,8 @@ func _check_fresh_round(description: String) -> void:
 func _start_round(enter_duel := true) -> void:
 	seed(1)
 	current_scene.find_child("StartButton").pressed.emit()
-	await process_frame
+	await _frames(3)
+	await _send_key(KEY_ENTER)
 	await _frames(10)
 	if enter_duel:
 		await _enter_duel_for_test()
@@ -911,6 +926,15 @@ func _enter_duel_for_test() -> void:
 	await _frames(10)
 
 func _audit_radio() -> void:
+	const Story := preload("res://scenes/StoryCutscene.gd")
+	var fits := true
+	for line in Story.PROLOGUE + Story.TABLE:
+		var words: String = line[3]
+		var bounds := ForestRadio.LETTERS.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 36)
+		fits = fits and bounds.x <= 1056 and words.count("\n") <= 1
+		for i in words.length():
+			fits = fits and (words[i] == "\n" or ForestRadio.LETTERS.has_char(words.unicode_at(i)))
+	_check(fits, "Every rooftop and table line fits the two-line Owl Radio caption")
 	await _start_round(false)
 	var radio := current_scene._radio as ForestRadio
 	for beat in radio.LINES:
@@ -1051,6 +1075,7 @@ func _audit_crossing() -> void:
 	if not _at_menu():
 		return
 	seed(1)
+	await _tap_pad(JOY_BUTTON_A)
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(10)
 	var game := current_scene
@@ -1810,6 +1835,12 @@ func _audit_gamepad() -> void:
 	await _tap_pad(JOY_BUTTON_B)
 	_check(options.start_button.has_focus(), "East returns from Options to Start")
 	await _tap_pad(JOY_BUTTON_A)
+	await _frames(12)
+	var opening := current_scene.find_child("StoryCutscene", true, false)
+	_check(opening != null and opening.index == 0, "Selecting Start does not skip the prologue")
+	await _tap_pad(JOY_BUTTON_X)
+	_check(opening.index == 1, "West advances a single line")
+	await _tap_pad(JOY_BUTTON_A)
 	await _frames(10)
 	var game := current_scene
 	_check(game.scene_file_path == "res://scenes/Game.tscn", "South starts the live forest mission")
@@ -1967,6 +1998,7 @@ func _audit_gamepad() -> void:
 	_check(_at_menu() and not paused, "Pause menu returns to title with controller only")
 	if not _at_menu():
 		return
+	await _tap_pad(JOY_BUTTON_A)
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(8)
 	current_scene._show_result(true)
@@ -2149,7 +2181,11 @@ func _audit_opening_teamwork(pad: bool, two_hand := false) -> void:
 		KEY_SPACE: JOY_BUTTON_A, KEY_E: JOY_BUTTON_Y, KEY_2: JOY_BUTTON_RIGHT_SHOULDER}
 	if pad:
 		await _tap_pad(JOY_BUTTON_A)
+		await _frames(3)
+		await _tap_pad(JOY_BUTTON_A)
 	else:
+		await _send_key(KEY_ENTER)
+		await _frames(3)
 		await _send_key(KEY_ENTER)
 	await _frames(6)
 	var game := current_scene
@@ -2959,6 +2995,8 @@ func _audit_high_routes() -> void:
 		await _frames(3)
 		await _send_key(KEY_ENTER)
 		await _frames(5)
+		await _send_key(KEY_ENTER)
+		await _frames(5)
 		_check(game.result.visible and game.title.text == "Victory" and game._result_input_ready
 			and game.detail.text.contains("DYAKUYU") and game.detail.text.contains("TRAILERS"),
 			"Fresh Enter skips to the normal victory rewards and enables the results buttons")
@@ -3219,7 +3257,8 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true, gamepad := fals
 	var patterns := {}
 	var epilogue_elapsed := 0.0
 	var is_rematch: bool = current_scene._is_rematch
-	for tick in 3300:
+	var saw_chef := false
+	for tick in 8000:
 		await physics_frame
 		if player.velocity.y >= 0.0:
 			_mission_action("jump", false, gamepad)
@@ -3227,6 +3266,9 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true, gamepad := fals
 			if gamepad and epilogue_elapsed == 0.0 and current_scene._epilogue.elapsed > 0.0:
 				_check(current_scene._epilogue.teddy_rides, "The child brings the teddy aboard")
 			epilogue_elapsed = current_scene._epilogue.elapsed
+		elif epilogue_elapsed > 0 and not saw_chef:
+			var story := current_scene.find_child("StoryCutscene", true, false)
+			saw_chef = story != null and story.stage.shot == "answer"
 		if tick > 20 and is_instance_valid(boss) and boss._state != "dead":
 			boss_height = maxf(boss_height, 11.0 - boss.position.y)
 		if win and is_instance_valid(boss):
@@ -3263,6 +3305,7 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true, gamepad := fals
 	if shooting:
 		_check(boss_height < 0.75, "Tank stays on the bridge during volleys (rise %.2f px)" % boss_height)
 	if win:
+		_check(saw_chef != is_rematch, "Only full Lviv victories reach the Chef’s phone call")
 		_check(clean_dodges > 0 and hp.current == entry_hp, "Reading each pattern opens counterattacks without further damage")
 		_check(patterns.size() == 4, "Victory encounters cannon, sweep, drone and explosive attacks")
 		_check(epilogue_elapsed == 0.0 if is_rematch else epilogue_elapsed >= 11.8,

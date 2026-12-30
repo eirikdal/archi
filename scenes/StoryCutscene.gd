@@ -1,0 +1,179 @@
+extends Control
+## Two Lviv interludes. The world runs at three screen pixels per stage pixel.
+signal finished
+
+const Radio := preload("res://scenes/ForestRadio.gd")
+const Stage := preload("res://scenes/StoryStage.gd")
+const PROLOGUE := [
+	["roof", 2.8, "LVIV", "THE NIGHT THE PHONE LINES WENT QUIET"],
+	["roof", 2.5, "RYS", "HOW LONG DO WE STAY UP HERE?"],
+	["roof", 2.0, "SOVA", "TILL SOMEBODY CALLS."],
+	["roof", 3.3, "RYS", "AND IF THEY CALL FROM THE OTHER\nSIDE OF THE COUNTRY?"],
+	["roof", 1.6, "SOVA", "WE GO."],
+	["roof", 2.1, "RYS", "GOOD. I TOLD THEM WE WOULD."],
+	["signal", 1.2, "", ""],
+]
+const TABLE := [
+	["desk", 2.5, "THE PRESIDENTIAL RESIDENCE", "AN UNDISCLOSED LOCATION"],
+	["desk", 3.2, "", "PREVIOUSLY DISCLOSED BY SEVERAL ARCHITECTS."],
+	["desk", 1.5, "VELIKIN", "GENERAL?"],
+	["across", 6.5, "GERASIMKIN", "YES, MR PRESIDENT."],
+	["staff", 4.7, "GERASIMKIN", "BRIDGE INTACT. FINAL EVACUATION VEHICLE\nDESTROYED TWENTY MINUTES AGO."],
+	["staff", 1.5, "BLINOV", "GENERAL."],
+	["staff", 2.2, "GERASIMKIN", "I AM BRIEFING THE PRESIDENT."],
+	["staff", 2.5, "BLINOV", "THEN THIS IS AN EXCELLENT TIME."],
+	["staff", 2.1, "GERASIMKIN", "WHEN WAS THIS TAKEN?"],
+	["staff", 1.8, "BLINOV", "EIGHT MINUTES AGO."],
+	["staff", 1.7, "GERASIMKIN", "ARE YOU SURE?"],
+	["staff", 1.9, "BLINOV", "ABOUT THE PHOTOGRAPH?"],
+	["staff", 2.0, "GERASIMKIN", "ABOUT MATHEMATICS."],
+	["desk", 1.9, "VELIKIN", "MAY I SEE IT?"],
+	["walk", 3.4, "", ""],
+	["later", 2.1, "", "ELEVEN MINUTES LATER"],
+	["approach", 2.5, "", ""],
+	["photo", 1.9, "VELIKIN", "WHO IS THIS?"],
+	["photo", 2.4, "BLINOV", "RYS. THE OTHER ONE IS SOVA."],
+	["bus", 1.7, "VELIKIN", "AND THIS?"],
+	["bus", 1.4, "BLINOV", "A BUS."],
+	["arrival", 1.6, "", ""],
+	["arrival", 1.8, "BLINOV", "ALLEGEDLY."],
+	["arrival", 2.5, "VELIKIN", "GENERAL, I WOULD LIKE A WORD."],
+	["again", 1.6, "", ""],
+	["flowers", 2.6, "VELIKIN", "NEVER MIND. GET ME THE CHEF."],
+	["kitchen", 2.1, "GRUBOV", "THESE ARE NOT ROASTED!"],
+	["kitchen", 2.7, "GRUBOV", "THESE ARE BOILED WITH AMBITION!"],
+	["ring", 1.3, "", ""],
+	["answer", 3.3, "GRUBOV", "GOOD EVENING. HOW MANY IN YOUR PARTY?"],
+]
+const COLORS := {
+	"SOVA": Color("#80c6ff"), "RYS": Color("#ffdf62"), "BLINOV": Color("#ceb4ff"),
+	"GERASIMKIN": Color("#98e2c4"), "GRUBOV": Color("#ffa271"), "VELIKIN": Color("#ff9691"),
+}
+var beats: Array
+var index := -1
+var elapsed := 0.0
+var stage := Stage.new()
+var _sound := AudioStreamPlayer.new()
+var _opening := false
+var _held := true
+var _done := false
+var _paused := false
+
+
+static func play(host: Node, opening: bool) -> Control:
+	var layer := CanvasLayer.new()
+	layer.layer = 22
+	host.add_child(layer)
+	var scene := new()
+	scene.name = "StoryCutscene"
+	scene._opening = opening
+	scene.beats = PROLOGUE if opening else TABLE
+	layer.add_child(scene)
+	scene.finished.connect(layer.queue_free)
+	return scene
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	texture_filter = TEXTURE_FILTER_NEAREST
+	var screen := SubViewport.new()
+	screen.size = Vector2i(384, 168)
+	screen.disable_3d = true
+	screen.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(screen)
+	screen.add_child(stage)
+	_sound.bus = &"Effects"
+	add_child(_sound)
+	_advance()
+
+
+func _advance() -> void:
+	index += 1
+	if index == beats.size():
+		_finish()
+		return
+	var beat: Array = beats[index]
+	elapsed = 0
+	stage.shot = beat[0]
+	stage.time = 0
+	stage.voice = beat[2]
+	stage.queue_redraw()
+	queue_redraw()
+	if stage.shot in ["ring", "signal"]:
+		_sound.stream = Radio.RADIO
+		_sound.pitch_scale = 1.55 if stage.shot == "ring" else 1.0
+	elif stage.voice in COLORS:
+		_sound.stream = Radio.CHIRP
+		_sound.pitch_scale = 0.78 if stage.voice in ["VELIKIN", "GRUBOV"] else 1.15
+	else:
+		return
+	_sound.volume_db = -9
+	_sound.play()
+
+
+func _finish() -> void:
+	_done = true
+	_sound.stop()
+	# South also jumps. Let its press leave the input buffer before spawning Sova.
+	if _opening:
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+	hide()
+	finished.emit()
+
+
+func _physics_process(delta: float) -> void:
+	if _done or _paused or not InputControls.current.focused:
+		return
+	if not Input.is_action_pressed("skip_scene"):
+		_held = false
+	elapsed += delta
+	stage.time = elapsed
+	stage.clock += delta
+	stage.queue_redraw()
+	if elapsed >= beats[index][1]:
+		_advance()
+	queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if _done or not InputControls.current.focused:
+		return
+	if event.is_action_pressed("ui_cancel") and _opening:
+		get_tree().reload_current_scene.call_deferred()
+	elif event.is_action_pressed("pause") and _opening:
+		_paused = not _paused
+		queue_redraw()
+	elif _paused:
+		pass
+	elif event.is_action_pressed("skip_scene") and not _held:
+		_finish()
+	elif (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE
+			or event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X):
+		if elapsed > 0.18:
+			_advance()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _draw() -> void:
+	if _done:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Radio.INK)
+	var beat: Array = beats[index]
+	var speaker: String = beat[2]
+	var words: String = beat[3]
+	var color: Color = COLORS.get(speaker, Radio.GOLD)
+	if stage.shot == "later" or _paused:
+		draw_string(Radio.DISPLAY, Vector2(0, 322), "PAUSED" if _paused else words, HORIZONTAL_ALIGNMENT_CENTER, 1152, 44, Radio.GOLD)
+	else:
+		draw_texture_rect(stage.get_viewport().get_texture(), Rect2(0, 0, 1152, 504), false)
+		draw_rect(Rect2(0, 504, 1152, 3), Color("#664635"))
+		draw_string(Radio.LETTERS, Vector2(48, 544), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 29, color)
+		var y := 590
+		for text in words.split("\n"):
+			draw_string(Radio.LETTERS, Vector2(48, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("#fff1d6"))
+			y += 40
+	var hint := InputControls.current.prompt("SPACE  NEXT    ENTER  SKIP", "WEST  NEXT    SOUTH  SKIP")
+	draw_string(Radio.LETTERS, Vector2(0, 542), "START  RESUME" if _paused else hint, HORIZONTAL_ALIGNMENT_RIGHT, 1104, 23, Color("#abc1d3"))

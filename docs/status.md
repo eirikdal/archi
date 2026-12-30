@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 30 December 2026. Playable implementation [a81883a](https://github.com/eirikdal/archi/commit/a81883a) uses compact initials for overhead banter.
+Last reviewed 30 December 2026. The Lviv rooftop and residence now bookend the first mission.
 
 ## Direction
 
@@ -12,6 +12,15 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## Lviv story scenes
+
+- Start opens on the rooftop for about 15 seconds. The radio still plays in the forest with control of Sova. Fresh Start replays the short promise. Retry, Continue and the bridge rematch bypass it.
+- Winning Lviv still saves the stop before the bridge. The residence follows the bridge for about 71 seconds, including Blinov’s walk, the photograph and the Chef’s call. Space or West advances a beat. Enter or South skips just the current scene. Results still wait for release before taking the next call.
+- StoryCutscene owns the captions, pacing and input. StoryStage draws the 384 × 168 world below a separate full-resolution Owl Radio text layer. Existing Effects cues carry the page and phone beats. No voice track.
+- Art sources in art/night are original ImageGen game assets. The residence.png prompt called for two empty side-view VGA interiors, a moonlit marble palace and a copper-lit restaurant kitchen. Ministry cast sheet ministry.png uses eight isolated standing, walking and phone poses with realistic proportions, navy shadows and amber light. The table.png prompt requested a level mahogany banquet table with gilt trim, fruit, flowers, clock, telephone and potatoes. Use under the project owner’s OpenAI output terms. Godot samples regions, repeats the tabletop and adds Velikin’s receding hairline at stage resolution. The rooftop and photo reuse existing game sprites and scenery.
+- Godot 4.8 Linux passed 706 checks with `bash tools/check.sh --import --audit`. Coverage includes caption bounds, title input, controller advance, skip and pause, natural Lviv completion through the phone call, the garage, rematch, bus and both Kyiv approaches. Physical controller and iPad still unverified.
+- Playtest question — Does the six-second pan earn its length when the camera starts down the table a second time?
 
 ## Overhead banter
 

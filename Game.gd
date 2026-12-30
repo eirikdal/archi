@@ -12,6 +12,7 @@ const DawnEpilogue := preload("res://scenes/DawnEpilogue.gd")
 var _new_gear: Array[String] = []
 const ForestCrossing := preload("res://scenes/ForestCrossing.gd")
 const ForestRadio := preload("res://scenes/ForestRadio.gd")
+const Story := preload("res://scenes/StoryCutscene.gd")
 const BridgeEpilogue := preload("res://scenes/BridgeEpilogue.gd")
 const BRIDGE_SCORE := preload("res://art/music/IronRiver.wav")
 const WIN_SCORE := preload("res://art/music/Dawn.wav")
@@ -460,8 +461,13 @@ func _begin_epilogue(at_x: float, passenger: bool) -> void:
 
 
 func _on_epilogue_finished() -> void:
-	if _round_state == RoundState.EPILOGUE:
+	if _round_state != RoundState.EPILOGUE:
+		return
+	if rescue:
 		_show_result(true)
+	else:
+		var residence := Story.play(self, false)
+		residence.finished.connect(_show_result.bind(true))
 
 
 func _on_player_died() -> void:
@@ -898,7 +904,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel") and (event is InputEventKey or _round_state == RoundState.RESULTS):
 		get_viewport().set_input_as_handled()
 		_return_to_menu()
-	elif _round_state == RoundState.EPILOGUE and _epilogue.try_skip(event):
+	elif _round_state == RoundState.EPILOGUE and is_instance_valid(_epilogue) and _epilogue.try_skip(event):
 		get_viewport().set_input_as_handled()
 	elif _round_state == RoundState.RESULTS and _result_input_ready:
 		if event.is_action_pressed("retry"):

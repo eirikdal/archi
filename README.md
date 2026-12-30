@@ -6,7 +6,7 @@ A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead,
 
 ## Try it
 
-Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Stay by the radio for the opening exchange, or run ahead or switch to Rys to cut it short. Retry Mission skips the call.
+Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. After the rooftop prologue, stay by the radio for Petro’s call, or run ahead or switch to Rys to cut it short. Retry Mission skips the call.
 
 Listen in on Sova and Rys between patrols. They speak one at a time overhead. A blue **S** marks Sova’s lines and a yellow **R** marks Rys’s. A pointer marks the speaker, and radio bars beside the initial mean your partner is out of view. Returning the teddy changes the village exchange. Keep moving as you read. Danger can cut a conversation short, and Retry skips lines you’ve already seen.
 
@@ -28,7 +28,8 @@ Open **Options** for controls. For the two-hand layout, keep your left hand on A
 | Call your partner or spend full Teamwork | L or E | North |
 | Replay the current mission after victory or defeat | R or select Retry Mission | Select Retry Mission |
 | Take the next call after a win | Select Next Call in the garage | Select Next Call in the garage |
-| Skip the current epilogue, call or map | Enter | South |
+| Advance a rooftop or residence line | Space | West |
+| Skip the current story scene, epilogue, travel call or map | Enter | South |
 | Choose a button | Arrow keys and Enter, or click | Left stick / D-pad and South |
 | Back from Options or the garage | Esc or select Back / Menu | East or select Back / Menu |
 | Pause / resume during play | | Start |
@@ -40,7 +41,7 @@ On the Web build, focus the game canvas and press a controller button so the bro
 
 ### Pack at the garage
 
-Petro’s garage opens automatically after the epilogue or a defeat. Hover or focus an attachment to preview it, even while locked. Click, press Enter or press South on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
+Finish Lviv to see the long table at the presidential residence after the bus crosses the bridge. Each scene advances automatically and skips separately. The garage opens after the story or immediately after a defeat. Retry bypasses the prologue. Hover or focus an attachment to preview it, even while locked. Click, press Enter or press South on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
 
 | Attachment | Earn it by | Tradeoff |
 | --- | --- | --- |

@@ -1,5 +1,6 @@
 extends Control
 
+const Story := preload("res://scenes/StoryCutscene.gd")
 const GAME_SCENE_PATH := "res://scenes/Game.tscn"
 const Campaign := preload("res://scripts/Campaign.gd")
 const Gear := preload("res://scripts/Gear.gd")
@@ -83,7 +84,10 @@ func _on_start_pressed() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	get_tree().change_scene_to_file.call_deferred(GAME_SCENE_PATH)
+	board.hide()
+	get_viewport().gui_release_focus()
+	var prologue := Story.play(self, true)
+	prologue.finished.connect(func(): get_tree().change_scene_to_file.call_deferred(GAME_SCENE_PATH))
 
 func _on_options_pressed() -> void:
 	board.hide()
