@@ -739,6 +739,12 @@ func _draw_guard() -> void:
 	var light := 1.0 + 0.18 * perfect + 0.85 * flash
 	_guard.draw_texture_rect_region(Weapon.GEAR, plate, region, Color(light, light, 1.0 + flash))
 
+# Share the outgoing pose with the overhead speaker marker during a normal switch.
+func swap_offset() -> Vector2:
+	var t := 1.0 - _swap_time / _swap_duration
+	return Vector2(-_swap_facing * (1.0 - pow(1.0 - t, 3.0)) * 25.0, -sin(PI * t) * 6.0)
+
+
 func _draw_swap() -> void:
 	var special := _swap_duration == CROSSFIRE_DURATION
 	var t := 1.0 - _swap_time / _swap_duration
@@ -747,7 +753,7 @@ func _draw_swap() -> void:
 	var color := Color("#72f7ff") if hero_id == "Rys" else Color("#ffce64")
 	color.a = 1.0 - smoothstep(0.35, 1.0, t)
 	# Keep the outgoing partner alongside a moving player, even mid-jump.
-	var offset := Vector2(-_swap_facing * sweep * 25.0, -sin(PI * t) * 6.0)
+	var offset := swap_offset()
 	var pose := _swap_pose
 	if special:
 		var leap := clampf(t * 2.0, 0.0, 1.0)

@@ -138,7 +138,6 @@ func _ready() -> void:
 	var hud := _create_mission_hud()
 	_banter = Banter.new(_retrying)
 	hud.add_child(_banter)
-	_banter.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	player.crossfire.connect(_crossfire)
 	player._weapon.power_changed.connect(_on_power_changed)
 	_on_power_changed(player._weapon.power)

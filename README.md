@@ -8,7 +8,7 @@ A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead,
 
 Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. Stay by the radio for the opening exchange, or run ahead or switch to Rys to cut it short. Retry Mission skips the call.
 
-Listen in on Sova and Rys between patrols. Their short exchanges appear below the action, with a different village reply if you return the teddy. Keep moving as you read. Danger can cut a conversation short, and Retry skips lines you’ve already seen.
+Listen in on Sova and Rys between patrols. They speak one at a time overhead. **Sova** speaks in blue and **Rys** in yellow. A pointer marks the speaker, and radio bars beside the name mean your partner is out of view. Returning the teddy changes the village exchange. Keep moving as you read. Danger can cut a conversation short, and Retry skips lines you’ve already seen.
 
 Open **Options** for controls. For the two-hand layout, keep your left hand on A/D, S, Space and Shift. Use J to fire, K for technique, L for assist or a full-meter finisher, I for signature and M to switch to the other hero. Both keyboard layouts are active. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Kyiv offers retries at the rail signal and at extraction once you reach them.
 

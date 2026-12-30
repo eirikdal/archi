@@ -10,6 +10,7 @@ const Tracer := preload("res://scenes/enemies/ForestShot.gd")
 const Drone := preload("res://scenes/enemies/ForestDrone.gd")
 const DawnRescue := preload("res://scenes/DawnRescue.gd")
 const ForestRadio := preload("res://scenes/ForestRadio.gd")
+const Banter := preload("res://scenes/Banter.gd")
 const BridgeEpilogue := preload("res://scenes/BridgeEpilogue.gd")
 const BusTrip := preload("res://scenes/BusTrip.gd")
 
@@ -1994,7 +1995,7 @@ func _gold_aim(player: PlayerBase) -> bool:
 func _audit_banter() -> void:
 	await _start_round(false)
 	var game := current_scene
-	var talk = game._banter
+	var talk := game._banter as Banter
 	var hero := game.player as PlayerBase
 	_check(not talk.visible and game._radio.active, "The opening call has the floor")
 	game._radio.finish()
@@ -2007,6 +2008,8 @@ func _audit_banter() -> void:
 	_check(game._team_cue.visible and not talk.visible, "Partner feedback delays conversation")
 	await _frames(20)
 	_check(talk.is_visible_in_tree() and talk.lines == talk.BOOTS, "A quiet stretch opens one exchange")
+	_check(talk.speaker == "RYS" and talk.words == talk.BOOTS[1] and talk.on_radio,
+		"Only absent Rys speaks first, with a radio badge")
 	game.pause_menu.open()
 	var left: float = talk.remaining
 	await _frames(8)
@@ -2016,7 +2019,25 @@ func _audit_banter() -> void:
 	await _frames(12)
 	_key_state(KEY_A, false)
 	_check(hero.position.x < 1790 and talk.visible, "Reading leaves movement live")
-	await _frames(190)
+	await _send_key(KEY_M)
+	await _frames(5)
+	var feet := hero.get_global_transform_with_canvas().origin
+	_check(hero.hero_id == "Rys" and talk.speaker == "RYS" and not talk.on_radio
+		and absf(talk.position.x + talk._tip - feet.x) < 2 and talk.position.y < feet.y - 120,
+		"Switching to the speaker puts the pointer over his head without advancing")
+	await _send_key(KEY_M)
+	await _frames(8)
+	feet = hero.get_global_transform_with_canvas().origin
+	_check(hero.hero_id == "Sova" and not talk.on_radio
+		and absf(talk.position.x + talk._tip - feet.x) > 10, "The pointer follows outgoing Rys")
+	await _frames(24)
+	_check(talk.speaker == "RYS" and talk.on_radio, "The pointer leaves with the outgoing partner")
+	await _frames(27)
+	_check(talk.visible and talk.speaker.is_empty() and talk.words.is_empty(), "The partners leave a silent beat")
+	await _frames(16)
+	_check(talk.speaker == "SOVA" and talk.words == talk.BOOTS[3] and not talk.on_radio,
+		"Only Sova's reply follows the gap")
+	await _frames(95)
 	_check(not talk.visible, "The exchange expires in just over three seconds")
 	hero.position.x = 1820
 	await _frames(4)
@@ -2033,6 +2054,21 @@ func _audit_banter() -> void:
 	game.player.position.x = 6390
 	await _frames(5)
 	_check(game._radio == null and not game._banter.visible, "Retry remembers heard exchanges")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+	await _start_round(false)
+	game = current_scene
+	game._radio.finish()
+	talk = game._banter
+	game.player.position.x = 6300
+	await _frames(86)
+	_check(talk.visible and talk.speaker.is_empty(), "Fresh Start reopens the village exchange")
+	game._team_feedback("No target", 0.25)
+	await _frames(3)
+	_check(not talk.visible and game._team_cue.visible, "Team feedback takes priority during the gap")
+	await _frames(40)
+	_check(not talk.visible, "An interrupted reply never arrives on its own")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
