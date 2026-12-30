@@ -13,6 +13,14 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
+## Two-hand keyboard controls
+
+The right hand can fire with J, use technique with K, call a partner or spend full Teamwork with L, use signature with I and switch heroes once per M press. Both keyboard layouts stay active. Timed switches use ordinary Crossfire. Options, the Web footer and combat prompts show the relevant bindings.
+
+- Godot 4.8 stable on Linux, `GODOT_BIN=/workspace/scratch/owlboys-godot/Godot_v4.8-stable_linux.x86_64 bash tools/check.sh --audit` passed with 687 PASS lines and no failed assertions or engine errors. The opening patrol route runs with the two-hand keys, original keyboard keys and a simulated controller. The audit checks precision and claws into Crossfire, movement with fire, M repeats and fresh presses, and technique ownership across the K and C bindings.
+- In the local Chromium Web export, Start reached the radio. Browser keyboard automation verified M switching in both directions, repeat events during a hold, D with J firing, I starting Mirror Wing, and the Options and footer text.
+- Next playtest — Try K into M at the first patrol while keeping your left hand on movement. Physical keyboard rollover, controller hardware and player comfort remain untested.
+
 ## Owl Radio typography
 
 [Design and rebuild](owl-radio.md). The menu, pause, mission HUD, garage and speaker tabs share the pixel lettering. The artwork, original Trail Radio resource, dialogue strings and authored line breaks remain intact. Dialogue and banter keep the lighter cut.

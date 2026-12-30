@@ -356,11 +356,11 @@ func _update_signature_hud() -> void:
 		_signature_hint.modulate = Color(2, 2, 2)
 		_signature_hint.create_tween().tween_property(_signature_hint, "modulate", Color.WHITE, 0.4)
 	_was_ready = ready
-	_signature_hint.text = "%s  %s  •  %s" % [InputControls.current.prompt("Q", "West"), move, status]
+	_signature_hint.text = "%s  %s  •  %s" % [InputControls.current.prompt("I/Q", "West"), move, status]
 	if player.can_fold_mirror():
-		_signature_hint.text = InputControls.current.prompt("Hold C", "Hold LT") + "  •  Drop guard to aim"
+		_signature_hint.text = InputControls.current.prompt("Hold K/C", "Hold LT") + "  •  Drop guard to aim"
 	elif player.can_brake_tag():
-		_signature_hint.text = InputControls.current.prompt("1", "LB") + "  •  Stop for Crossfire"
+		_signature_hint.text = InputControls.current.prompt("M/1", "LB") + "  •  Stop for Crossfire"
 	_signature_hint.add_theme_color_override("font_color", accent if ready or player.mirror_active() or player.can_brake_dash() else Color("#aebcd0"))
 
 func _on_power_changed(power: String) -> void:
@@ -743,7 +743,7 @@ func _team_feedback(message: String, duration := 1.0) -> void:
 
 func _update_team_cue(delta: float, charged: bool, ice: bool, ready: bool, intercept: bool) -> void:
 	var controls := InputControls.current
-	var call := controls.prompt("E", "North")
+	var call := controls.prompt("L/E", "North")
 	_result_time = maxf(0, _result_time - delta)
 	var cue := _call_result if _result_time > 0 else ""
 	var near := false
@@ -756,14 +756,14 @@ func _update_team_cue(delta: float, charged: bool, ice: bool, ready: bool, inter
 	if charged and ready:
 		cue = "%s  Finish + switch to %s" % [call, "Rys" if ice else "Sova"]
 	elif near and player.tag_time > 0 and cue.is_empty():
-		cue = "%s  Crossfire" % (controls.prompt("2", "RB") if ice else controls.prompt("1", "LB"))
+		cue = "%s  Crossfire" % controls.prompt("M", "RB" if ice else "LB")
 	elif (near or intercept) and not charged and cue.is_empty():
 		if ready:
 			cue = call + ("  Rys · Freeze" if ice else ("  Sova · Intercept" if intercept else "  Sova · Volley"))
 		elif ice:
-			cue = "Hold %s · Release on gold" % controls.prompt("C", "LT")
+			cue = "Hold %s · Release on gold" % controls.prompt("K/C", "LT")
 		else:
-			cue = controls.prompt("C", "LT") + "  Claw up close"
+			cue = controls.prompt("K/C", "LT") + "  Claw up close"
 	_team_cue.visible = not cue.is_empty()
 	_team_cue.text = cue
 	_team_cue.modulate = Color("#ffce64") if charged else Color("#92ffef")
@@ -802,7 +802,7 @@ func _process(delta: float) -> void:
 		if not ride or (ride.departure > 0 and (ride.departure < 0.15 or _banter.visible)):
 			_banter.advance(delta, crossing, rescue != null, ride != null, busy)
 		var partner := "Rys" if ice else "Sova"
-		var assist_prompt := InputControls.current.prompt("E", "North") + "  •  "
+		var assist_prompt := InputControls.current.prompt("L/E", "North") + "  •  "
 		_assist_hint.text = assist_prompt + partner
 		_missed_call = maxf(0.0, _missed_call - delta)
 		_assist_hint.visible = player._combat_enabled
@@ -818,7 +818,7 @@ func _process(delta: float) -> void:
 		_assist_hint.modulate = (Color("#ffce64") if charged else Color.WHITE) if ready else Color("#a6b5c2")
 		_tag_hint.visible = player.tag_time > 0.0
 		if _tag_hint.visible:
-			var action := InputControls.current.prompt("2  Rys", "RB  Rys") if ice else InputControls.current.prompt("1  Sova", "LB  Sova")
+			var action := InputControls.current.prompt("M/2  Rys", "RB  Rys") if ice else InputControls.current.prompt("M/1  Sova", "LB  Sova")
 			var move_name := "CROSSFIRE"
 			_tag_hint.text = "%s   %s   %.1fs" % [move_name, action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))

@@ -10,22 +10,22 @@ Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**.
 
 Listen in on Sova and Rys between patrols. Their short exchanges appear below the action, with a different village reply if you return the teddy. Keep moving as you read. Danger can cut a conversation short, and Retry skips lines you’ve already seen.
 
-Open **Options** for controls. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Kyiv offers retries at the rail signal and at extraction once you reach them.
+Open **Options** for controls. For the two-hand layout, keep your left hand on A/D, S, Space and Shift. Use J to fire, K for technique, L for assist or a full-meter finisher, I for signature and M to switch to the other hero. Both keyboard layouts are active. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Kyiv offers retries at the rail signal and at extraction once you reach them.
 
 | Action | Keyboard | Controller |
 | --- | --- | --- |
 | Move | A / D or left / right arrows | Left stick or D-pad left / right |
-| Select Sova or Rys | 1 or 2 | LB or RB |
+| Switch heroes | M toggles, 1 selects Sova, 2 selects Rys | LB or RB |
 | Jump | Space | South |
-| Sova · Glide / Precision | Hold C, release on gold | Hold LT, release on gold |
-| Rys · Claw / Pounce | Tap C | Tap LT |
-| Fire | Hold X or Z | Hold RT |
+| Sova · Glide / Precision | Hold K or C, release on gold | Hold LT, release on gold |
+| Rys · Claw / Pounce | Tap K or C | Tap LT |
+| Fire | Hold J, X or Z | Hold RT |
 | Crouch and turn in place | Hold S or Down, use left / right to face a target | Hold stick or D-pad down, use left / right to turn |
-| Fire low | Hold crouch and X or Z | Hold crouch and RT |
+| Fire low | Hold crouch and J, X or Z | Hold crouch and RT |
 | Drop through a one-way platform | Hold S or Down and tap Space | Hold down and tap South |
 | Slide on the ground | Shift | East |
-| Use the current hero's signature move | Q | West |
-| Call your partner or spend full Teamwork | E | North |
+| Use the current hero's signature move | I or Q | West |
+| Call your partner or spend full Teamwork | L or E | North |
 | Replay the current mission after victory or defeat | R or select Retry Mission | Select Retry Mission |
 | Take the next call after a win | Select Next Call in the garage | Select Next Call in the garage |
 | Skip the current epilogue, call or map | Enter | South |
@@ -60,9 +60,9 @@ Both moves share one six-second cooldown. Watch the bar under the hero names. Yo
 
 ### Spring off a patrol
 
-As Sova, jump the first log and hold **C** as you crest. The wing fans out to slow your fall. Face the patrol and let the four sights close on an exposed weak point. Release **C** while the gold ring drains to deal 12 damage and press **2** for Rys’s freezing Crossfire. Release too soon and you drop without firing. Wait too long and the shot deals only 4 damage. Aiming replaces automatic fire. Use Rys’s assist to expose a shield first.
+As Sova, jump the first log and hold **K** or **C** as you crest. The wing fans out to slow your fall. Face the patrol and let the four sights close on an exposed weak point. Release the key while the gold ring drains to deal 12 damage and press **M** or **2** for Rys’s freezing Crossfire. Release too soon and you drop without firing. Wait too long and the shot deals only 4 damage. Aiming replaces automatic fire. Use Rys’s assist to expose a shield first.
 
-As Rys, face a soldier just outside contact range and tap **C** to rake with the claws. In the air, **C** commits to a short diagonal pounce. Try jumping about 110 pixels before a rifleman, then pounce near the peak. A hit springs you back up. Steer away, use a saved second jump or press **1** for Sova’s Crossfire. Both attacks open the switch window on a hit, even while Q recharges.
+As Rys, face a soldier just outside contact range and tap **K** or **C** to rake with the claws. In the air, either key commits to a short diagonal pounce. Try jumping about 110 pixels before a rifleman, then pounce near the peak. A hit springs you back up. Steer away, use a saved second jump or press **M** or **1** for Sova’s Crossfire. Both attacks open the switch window on a hit, even while Q recharges.
 
 You can pounce once per landing. Claws hit one exposed soldier or drone. Frontal armor stops them and there’s no protection on the way in. Call Sova with white **E** to cover your approach.
 

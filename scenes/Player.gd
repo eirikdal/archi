@@ -283,19 +283,27 @@ func _input(event: InputEvent) -> void:
 		switch_hero("Sova")
 	elif event.is_action_pressed("hero2"):
 		switch_hero("Rys")
+	elif event.is_action_pressed("switch_partner"):
+		switch_hero("Rys" if hero_id == "Sova" else "Sova")
 
 func _read_technique(event: InputEvent) -> void:
 	if _technique_source:
 		if event.device == _technique_source.device and event.get_class() == _technique_source.get_class():
 			if event.is_canceled():
 				_interrupt_input(InputControls.ALL_DEVICES)
-			elif event.is_action_released("technique"):
+			elif event.is_action_released("technique") and _is_technique_source(event):
 				_technique_source = null
 				_technique_released = true
 	elif not _technique_released and event.is_action_pressed("technique") and InputControls.current.can_start_technique(event):
 		_technique_source = event
 		_technique_started = true
 		_technique_released = false
+
+
+func _is_technique_source(event: InputEvent) -> bool:
+	if event is InputEventKey and _technique_source is InputEventKey:
+		return event.physical_keycode == _technique_source.physical_keycode
+	return true
 
 
 func _interrupt_input(device: int) -> void:

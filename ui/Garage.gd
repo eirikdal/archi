@@ -14,7 +14,7 @@ const CHOICES := {
 	},
 	"Rys": {
 		"standard": ["Lynx Strike", "103 px dash · Protected through the pack\nSwitch on hit and carry Sova forward.", ""],
-		"brakes": ["Braking Claws", "90 px · Q / West again to stop and blast\nOn a dash hit, 1 / LB stops for Crossfire instead.", "Collect the workshop crate"],
+		"brakes": ["Braking Claws", "90 px · I / Q / West again to stop and blast\nOn a dash hit, M / 1 / LB stops for Crossfire.", "Collect the workshop crate"],
 	},
 }
 

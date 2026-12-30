@@ -206,6 +206,8 @@ func _run() -> void:
 			"Cancel returns to the menu")
 
 	await _audit_opening_teamwork(false)
+	await _audit_opening_teamwork(false, true)
+	await _audit_two_hand_keys()
 	await _audit_opening_teamwork(true)
 	await _audit_claws()
 	await _audit_precision()
@@ -1519,7 +1521,7 @@ func _audit_signatures() -> void:
 	var game := current_scene
 	var p := game.player as PlayerBase
 	_check(InputMap.has_action("signature") and p.signature_ready(), "New mission starts with a ready signature")
-	_check(game._assist_hint.text == "E  •  Rys · No target" and game._assist_hint.modulate == Color("#a6b5c2"),
+	_check(game._assist_hint.text == "L/E  •  Rys · No target" and game._assist_hint.modulate == Color("#a6b5c2"),
 		"Sova sees that Rys has no target")
 	await _send_key(KEY_Q)
 	await _frames(2)
@@ -1553,7 +1555,7 @@ func _audit_signatures() -> void:
 	p.clear_tag()
 	await process_frame
 	await process_frame
-	_check(game._assist_hint.text == "E  •  Spend all · Switch to Rys · Death From Above"
+	_check(game._assist_hint.text == "L/E  •  Spend all · Switch to Rys · Death From Above"
 		and game._assist_hint.modulate == Color("#ffce64"), "Sova sees the cost and switch to Rys in gold")
 	await _send_key(KEY_E)
 	_check(is_instance_valid(source) and source._hp == 14 and source.frost_remaining > 1.0
@@ -1572,7 +1574,7 @@ func _audit_signatures() -> void:
 	await _frames(365)
 	_check(p.signature_ready() and get_nodes_in_group("combat_feedback").is_empty(),
 		"Cooldown expires and transient effects clean up")
-	_check(game._assist_hint.text == "E  •  Sova · No target" and game._assist_hint.modulate == Color("#a6b5c2"),
+	_check(game._assist_hint.text == "L/E  •  Sova · No target" and game._assist_hint.modulate == Color("#a6b5c2"),
 		"Rys sees that Sova has no target")
 	var attack := {}
 	p.forest_dodge({"hit": true})
@@ -1614,7 +1616,7 @@ func _audit_signatures() -> void:
 	p.clear_tag()
 	await process_frame
 	await process_frame
-	_check(game._assist_hint.text == "E  •  Spend all · Switch to Sova · The Alley-Oop"
+	_check(game._assist_hint.text == "L/E  •  Spend all · Switch to Sova · The Alley-Oop"
 		and game._assist_hint.modulate == Color("#ffce64"), "Rys sees the cost and switch to Sova in gold")
 	await _send_key(KEY_E)
 	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Sova",
@@ -2105,7 +2107,7 @@ func _audit_environment() -> void:
 	await _frames(5)
 
 
-func _audit_opening_teamwork(pad: bool) -> void:
+func _audit_opening_teamwork(pad: bool, two_hand := false) -> void:
 	# Same 60 Hz run from the focused title button on either input device.
 	var buttons := {KEY_ENTER: JOY_BUTTON_A, KEY_D: JOY_BUTTON_DPAD_RIGHT,
 		KEY_SPACE: JOY_BUTTON_A, KEY_E: JOY_BUTTON_Y, KEY_2: JOY_BUTTON_RIGHT_SHOULDER}
@@ -2120,6 +2122,7 @@ func _audit_opening_teamwork(pad: bool) -> void:
 		"Opening patrol starts empty with both standard kits")
 	var presses := {10: KEY_D, 80: KEY_SPACE, 132: KEY_E, 143: KEY_C, 338: KEY_SPACE,
 		349: KEY_E, 363: KEY_C, 409: KEY_2, 438: KEY_E}
+	var alternate := {KEY_E: KEY_L, KEY_C: KEY_K, KEY_2: KEY_M}
 	var releases := {100: KEY_SPACE, 136: KEY_E, 170: KEY_C, 353: KEY_E, 358: KEY_SPACE,
 		388: KEY_C, 394: KEY_D, 413: KEY_2, 442: KEY_E}
 	for tick in 455:
@@ -2128,25 +2131,98 @@ func _audit_opening_teamwork(pad: bool) -> void:
 			var down := presses.has(tick)
 			var key: Key = presses[tick] if down else releases[tick]
 			if not pad:
-				_key_state(key, down)
+				_key_state(alternate.get(key, key) if two_hand else key, down)
 			elif key == KEY_C:
 				_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0 if down else 0.0)
 			else:
 				_pad_button(buttons[key], down)
 		match tick:
 			130:
-				_check(game._team_cue.text.begins_with("North" if pad else "E"), "Approach shows the partner button")
+				_check(game._team_cue.text.begins_with("North" if pad else "L/E"), "Approach shows the partner button")
 			140:
 				_check(p.teamwork == 20 and "+20" in game._team_cue.text, "Freeze shows earned charge")
 			180:
 				_check(p.teamwork == 40 and game.crossing.defeated_scouts == 1, "Gold shot rewards the first kill")
 			400:
-				_check(p.teamwork >= 80 and "Crossfire" in game._team_cue.text, "Second patrol offers a live follow-up")
+				var crossfire_key := "RB" if pad else "M"
+				_check(p.teamwork >= 80 and game._team_cue.text == crossfire_key + "  Crossfire",
+					"Second patrol shows the timed switch input")
 			425:
 				_check(p.hero_id == "Rys" and p.teamwork == 100 and "Finish" in game._team_cue.text,
 					"Crossfire fills Teamwork before eight seconds and signals the handoff")
 	_check(p.hero_id == "Sova" and p.teamwork == 0 and game.crossing.defeated_scouts == 3 and p.health.current == 100,
 		"The Alley-Oop clears the rush and hands control back at full health")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
+func _audit_two_hand_keys() -> void:
+	await _start_round(false)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	game._radio.finish()
+	var volleys := [0]
+	p._weapon.fired.connect(func(): volleys[0] += 1)
+	var start := p.position
+	_key_state(KEY_D, true)
+	_key_state(KEY_J, true)
+	await _frames(16)
+	_check(p.position.x > start.x and volleys[0] > 0, "D and J move and fire together as Sova")
+	_key_state(KEY_M, true)
+	await _frames(3)
+	start = p.position
+	var echo := InputEventKey.new()
+	echo.physical_keycode = KEY_M
+	echo.pressed = true
+	echo.echo = true
+	for tick in 3:
+		Input.parse_input_event(echo)
+		await _frames(8)
+	_check(p.hero_id == "Rys" and p.position.x > start.x and volleys[0] > 1,
+		"Held M switches once while movement and fire continue as Rys")
+	_key_state(KEY_J, false)
+	_key_state(KEY_D, false)
+	_key_state(KEY_M, false)
+	await _frames(2)
+
+	var target := Infantry.new()
+	target.player = p
+	target.role = "shield"
+	target.position = p.position + Vector2(-39, 0)
+	game.crossing.add_child(target)
+	await _frames(3)
+	target.set_physics_process(false)
+	target._facing = -1
+	_key_state(KEY_A, true)
+	_key_state(KEY_K, true)
+	await _frames(5)
+	_check(p.tag_time > 0 and "M/1" in game._tag_hint.text, "Moving left with K opens Rys's Crossfire")
+	await _send_key(KEY_M)
+	_check(p.hero_id == "Sova" and p.tag_time == 0
+		and p.teamwork == PlayerBase.TEAMWORK_TECHNIQUE + PlayerBase.TEAMWORK_CROSSFIRE,
+		"M consumes the Rys opening through ordinary Crossfire")
+	_key_state(KEY_K, false)
+	_key_state(KEY_A, false)
+	await _send_key(KEY_M)
+	_check(p.hero_id == "Rys", "A fresh M press switches after release")
+	await _send_key(KEY_M)
+	_check(p.hero_id == "Sova", "A rapid second tap switches back once")
+
+	_key_state(KEY_D, true)
+	await _send_key(KEY_I)
+	_check(p.mirror_active() and p.velocity.x > 0, "D and I move while Sova guards")
+	_key_state(KEY_D, false)
+	await _frames(80)
+	_key_state(KEY_K, true)
+	await _frames(2)
+	await _send_key(KEY_C)
+	_check(p._focusing and p._technique_source != null, "A C tap cannot release a K charge")
+	InputControls.current._set_focus(false)
+	InputControls.current._set_focus(true)
+	await _frames(2)
+	_check(not p._focusing and not Input.is_action_pressed("switch_partner"),
+		"Focus loss clears keyboard combat input")
+	_key_state(KEY_K, false)
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 

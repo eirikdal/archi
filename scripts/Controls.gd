@@ -9,7 +9,7 @@ const PAD_CONTROLS := "Left stick / D-pad  Move and crouch\nSouth  Jump    Down 
 const TRIGGER_NEUTRAL := 0.12
 const FOCUS_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"crouch", &"jump", &"slide", &"shoot",
-	&"hero1", &"hero2", &"technique", &"signature", &"assist", &"pause", &"retry", &"skip_scene",
+	&"hero1", &"hero2", &"switch_partner", &"technique", &"signature", &"assist", &"pause", &"retry", &"skip_scene",
 	&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right",
 ]
 
