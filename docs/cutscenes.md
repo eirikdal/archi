@@ -6,7 +6,7 @@ This guide covers the two Lviv scenes in Godot. [The field guide](characters.md)
 
 ## The cast at a glance
 
-Use titles in palace captions and player-facing transcripts. Velikin is PRESIDENT, Gerasimkin is GENERAL, Blinov is PRESS SECRETARY and Grubov is CHEF. The foreign minister stays silent. Keep character names in the beat data for poses, colours and sound. The rooftop still labels SOVA and RYS.
+Use titles in palace captions and player-facing transcripts. Velikin is PRESIDENT, Gerasimkin is GENERAL, Blinov is SECRETARY and Grubov is CHEF. Use MINISTER for the foreign minister, who stays silent in this scene. Keep character names in the beat data for poses, colours and sound. The rooftop still labels SOVA and RYS.
 
 ImageGen adapted five supplied portrait references into original transparent pose sheets in [art/night](../art/night). The real names below identify visual inspiration only. The characters, dialogue, photograph, briefing and dinner service are fictional. Keep the source photographs outside the game. Use the existing sheets for visual continuity.
 

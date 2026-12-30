@@ -48,7 +48,7 @@ const TABLE := [
 # Keep actor IDs for staging, sound and color. Officials speak by office.
 const TITLES := {
 	"VELIKIN": "PRESIDENT", "GERASIMKIN": "GENERAL",
-	"BLINOV": "PRESS SECRETARY", "GRUBOV": "CHEF",
+	"BLINOV": "SECRETARY", "FOREIGN MINISTER": "MINISTER", "GRUBOV": "CHEF",
 }
 const COLORS := {
 	"SOVA": Color("#80c6ff"), "RYS": Color("#ffdf62"), "BLINOV": Color("#ceb4ff"),
