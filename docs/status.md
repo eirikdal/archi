@@ -13,6 +13,12 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
+## Radio portraits
+
+- Reviewed `1ae79c9`. [Portrait workflow and cues](cutscenes.md#off-screen-radio-callers). Petro and Olha share a two-row pixel atlas. Olha reacts on the second garage call, Petro on “Seven” and the tractor request. In-person replies keep their original width. No new lines, waits or inputs. Mykola has no radio lines yet.
+- Godot 4.8 Linux passed 709 checks with `bash tools/check.sh --import --audit`, including three new portrait checks. Native captures used Start, scripted beat advances, direct garage and Kyiv entry. A final Lviv placement change was checked against the jump in 30 fps frame samples. Physical controller and iPad unverified.
+- Next playtest — Does Olha’s glance land on “twice” at normal speed? Keep reactions out of the siren warning.
+
 ## Lviv story scenes
 
 - Reviewed implementation `5ec80c8`. See the [cast and cutscene guide](cutscenes.md) for visual references, sprite sheets, acting, camera timing and review steps.
