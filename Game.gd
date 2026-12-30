@@ -510,21 +510,23 @@ func _show_result(won: bool) -> void:
 	_enable_result_input_if_released()
 
 
-func _crossfire(partner_call: bool) -> void:
-	var ice := player.hero_id == ("Sova" if partner_call else "Rys")
-	var can_spend := partner_call and player.teamwork == PlayerBase.TEAMWORK_MAX
-	var assist := partner_call and not can_spend
-	if assist and player.assist_cooldown > 0:
-		_team_feedback("Recharging", 0.6)
-		return
-	var blocked := false
-	var intercept := not ice if assist else ice
-	var move := PlayerBase.TagMove.CROSSFIRE
-	var shots: Array[Node2D] = []
-	var color := Color("#72f7ff") if ice else Color("#ffce64")
-	var origin := player.global_position + Vector2(0, -16)
+const TeamStrike := preload("res://scripts/effects/TeamStrike.gd")
+
+class TagTargets:
 	var targets: Array[Node2D] = []
-	var team_target: Node2D
+	var shots: Array[Node2D] = []
+	var armor := false
+	var tank_in_reach := false
+	var aircraft: DawnRescue.Helicopter
+
+	func available(gold: bool) -> bool:
+		return not targets.is_empty() or ((tank_in_reach or aircraft != null) if gold else not shots.is_empty())
+
+# The HUD stops at the first usable contact. Recheck on input before spending.
+func _tag_targets(partner_call: bool, gold: bool, ice: bool, origin: Vector2, preview := false) -> TagTargets:
+	var result := TagTargets.new()
+	var assist := partner_call and not gold
+	var intercept := not ice if assist else ice
 	var arena: Node = get_node_or_null("TankSupport") if duel_started else crossing
 	for unit in (arena.get_children() if arena else []):
 		if not (unit is ForestCrossing.ScoutScript or unit is ForestCrossing.DroneScript or unit is ForestCrossing.ShotScript):
@@ -533,7 +535,7 @@ func _crossfire(partner_call: bool) -> void:
 			continue
 		if unit is ForestCrossing.ShotScript:
 			if intercept and not unit.reflected:
-				shots.append(unit)
+				result.shots.append(unit)
 		elif unit.collision_layer != 0:
 			if partner_call:
 				var point: Vector2 = unit.lynx_target_center()
@@ -543,22 +545,45 @@ func _crossfire(partner_call: bool) -> void:
 			if assist and ice and unit is ForestCrossing.DroneScript and unit.frost_remaining >= 0.9:
 				continue
 			if assist and not ice and unit is ForestCrossing.ScoutScript and not unit.weak_point_open():
-				blocked = true
+				result.armor = true
 				continue
-			targets.append(unit)
-	targets.sort_custom(func(a, b): return origin.distance_squared_to(a.global_position) < origin.distance_squared_to(b.global_position))
-	if can_spend and not targets.is_empty():
-		team_target = targets[0]
+			result.targets.append(unit)
+			if preview:
+				return result
+	if assist:
+		return result
 	var tank_target := duel_started and is_instance_valid(tank) and tank.health.damage_enabled
 	var aircraft: DawnRescue.Helicopter = rescue.helicopter if rescue and not rescue.helicopter_defeated else null
 	var aircraft_in_reach := aircraft and aircraft.can_receive_charged_tag() \
 		and origin.distance_to(aircraft.global_position) <= 205.0
-	var tank_in_reach := tank_target and origin.distance_to(tank.global_position) <= 225.0
-	var charged := can_spend and (is_instance_valid(team_target) or tank_in_reach or aircraft_in_reach)
-	if (can_spend and not charged) or (assist and targets.is_empty() and shots.is_empty()):
-		_missed_call = 1.0
-		_team_feedback("Armor · Flank first" if blocked else "Out of reach · Get a clear shot")
+	result.tank_in_reach = tank_target and origin.distance_to(tank.global_position) <= 225.0
+	if aircraft_in_reach:
+		result.aircraft = aircraft
+	return result
+
+func _crossfire(partner_call: bool) -> void:
+	var ice := player.hero_id == ("Sova" if partner_call else "Rys")
+	var charged := partner_call and player.teamwork == PlayerBase.TEAMWORK_MAX
+	var assist := partner_call and not charged
+	if assist and player.assist_cooldown > 0:
+		_team_feedback("Recharging", 0.6)
 		return
+	var origin := player.global_position + Vector2(0, -16)
+	var selection := _tag_targets(partner_call, charged, ice, origin)
+	if partner_call and not selection.available(charged):
+		_missed_call = 1.0
+		_team_feedback("Armor · Flank first" if selection.armor else "Out of reach · Get a clear shot")
+		return
+	var shots := selection.shots
+	var targets := selection.targets
+	var color := Color("#72f7ff") if ice else Color("#ffce64")
+	var tank_in_reach := selection.tank_in_reach
+	var aircraft := selection.aircraft
+	var team_target: Node2D
+	var impact: Vector2
+	targets.sort_custom(func(a, b): return origin.distance_squared_to(a.global_position) < origin.distance_squared_to(b.global_position))
+	if charged and not targets.is_empty():
+		team_target = targets[0]
 	if partner_call:
 		_missed_call = 0.0
 	for shot in shots:
@@ -568,11 +593,9 @@ func _crossfire(partner_call: bool) -> void:
 		_partner_assist(ice, origin, color, targets, shots)
 		return
 	if charged:
-		move = PlayerBase.TagMove.DEATH_FROM_ABOVE if ice else PlayerBase.TagMove.ALLEY_OOP
-		var impact: Vector2
 		if team_target:
 			impact = team_target.lynx_target_center()
-		elif aircraft_in_reach:
+		elif aircraft:
 			impact = aircraft.lynx_target_center()
 		else:
 			impact = tank.global_position
@@ -581,14 +604,20 @@ func _crossfire(partner_call: bool) -> void:
 			facing = player.gfx.scale.x
 		player.spend_teamwork(facing)
 		_team_feedback("Death From Above" if ice else "The Alley-Oop")
-		if not team_target and aircraft_in_reach:
+		if not team_target and aircraft:
 			aircraft.charged_tag()
 		_finisher(ice, impact, facing)
+		var strike := TeamStrike.new()
+		add_child(strike)
+		strike.start(player, impact, ice, true)
+		if team_target:
+			strike.squad = true
+			strike.contact.connect(_follow_through.bind(ice, origin, impact, targets, strike), CONNECT_ONE_SHOT)
 	elif not shots.is_empty() or not targets.is_empty() or tank_in_reach:
 		var before := player.teamwork
 		player.earn_teamwork(PlayerBase.TEAMWORK_CROSSFIRE)
 		_team_feedback("Crossfire  +%d" % (player.teamwork - before) if before < player.teamwork else "Crossfire")
-	var focused := move == PlayerBase.TagMove.ALLEY_OOP and is_instance_valid(team_target)
+	var focused := charged and not ice and is_instance_valid(team_target)
 	if focused:
 		team_target.reflected_hit(26)
 	for index in mini(targets.size(), 6 if ice else (0 if focused else 2)):
@@ -596,6 +625,8 @@ func _crossfire(partner_call: bool) -> void:
 		var infantry := enemy is ForestCrossing.ScoutScript
 		if not charged:
 			_tag_line(origin, enemy.global_position - Vector2(0, 15 if infantry else 0), color)
+		if charged and index > 0:
+			_tag_line(impact, enemy.lynx_target_center(), color, true)
 		if ice and infantry:
 			enemy.crossfire_freeze()
 		elif ice:
@@ -604,7 +635,7 @@ func _crossfire(partner_call: bool) -> void:
 			enemy.apply_damage(18, true)
 		else:
 			enemy.apply_damage(18)
-	if move == PlayerBase.TagMove.DEATH_FROM_ABOVE and is_instance_valid(team_target):
+	if charged and ice and is_instance_valid(team_target):
 		team_target.reflected_hit(10)
 	if tank_in_reach:
 		if not charged or team_target:
@@ -613,8 +644,35 @@ func _crossfire(partner_call: bool) -> void:
 	if not charged:
 		player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")
 
+# Resolve the second beat only on exposed squad members from this call.
+# The opening strike already paid its boss damage and primary hit.
+func _follow_through(ice: bool, origin: Vector2, impact: Vector2, targets: Array[Node2D], strike: TeamStrike) -> void:
+	if _round_state != RoundState.ACTIVE:
+		return
+	var axis := origin.direction_to(impact)
+	for i in range(1, targets.size()):
+		var unit := targets[i]
+		if not is_instance_valid(unit) or unit.is_queued_for_deletion() or unit.collision_layer == 0:
+			continue
+		var point: Vector2 = unit.lynx_target_center()
+		if origin.distance_to(unit.global_position) > 225.0:
+			continue
+		if ice:
+			if impact.distance_to(point) > TeamStrike.RADIUS:
+				continue
+		else:
+			if (point - impact).dot(axis) < 0 or absf((point - origin).cross(axis)) > TeamStrike.HALF_WIDTH:
+				continue
+		var ray := PhysicsRayQueryParameters2D.create(origin, point, 1, [player.get_rid()])
+		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		if unit.reflected_hit(8 if ice else 12):
+			strike.hits.append(point)
+			if strike.hits.size() == (5 if ice else 3):
+				break
+
 func _finisher(diving: bool, impact: Vector2, facing: float) -> void:
-	# Resolve contact on the damage frame. Only the follow-through is animated.
+	# Immediate opener, including the single capped boss strike.
 	if diving:
 		var high := impact + Vector2(-facing * 31, -62)
 		for i in range(-1, 2):
@@ -634,7 +692,9 @@ func _partner_assist(ice: bool, origin: Vector2, color: Color, targets: Array[No
 	var effect := "Rys · Freeze" if ice else ("Sova · Intercept" if targets.is_empty() else "Sova · Volley")
 	_team_feedback("%s  +%d" % [effect, player.teamwork - before], 0.55)
 	var impact: Vector2 = targets[0].lynx_target_center() if not targets.is_empty() else shots[0].global_position
-	_animate_team_attack(PlayerBase.TagMove.DEATH_FROM_ABOVE if ice else PlayerBase.TagMove.ALLEY_OOP, impact, player.partner_frames())
+	var strike := TeamStrike.new()
+	add_child(strike)
+	strike.start(player, impact, ice, false)
 	for shot in shots:
 		_tag_line(origin, shot.global_position, color)
 	for index in mini(targets.size(), 3 if ice else 2):
@@ -647,27 +707,6 @@ func _partner_assist(ice: bool, origin: Vector2, color: Color, targets: Array[No
 				enemy.freeze()
 		else:
 			enemy.apply_damage(6)
-
-func _animate_team_attack(move: PlayerBase.TagMove, impact: Vector2, frames: SpriteFrames) -> void:
-	var diving := move == PlayerBase.TagMove.DEATH_FROM_ABOVE
-	var partner := Sprite2D.new()
-	partner.texture = frames.get_frame_texture(&"jumping", 4 if diving else 2)
-	partner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	partner.z_index = 5
-	add_child(partner)
-	var origin := player.anim.global_position
-	var facing := signf(impact.x - origin.x) if not is_equal_approx(impact.x, origin.x) else player.gfx.scale.x
-	partner.scale = Vector2(facing * player.anim.scale.x, player.anim.scale.y)
-	partner.global_position = origin
-	var apex := origin.lerp(impact, 0.50) + Vector2(0, -36)
-	var motion := partner.create_tween()
-	motion.tween_property(partner, "global_position", apex, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	motion.tween_callback(func(): partner.texture = frames.get_frame_texture(&"jumping", 6 if diving else 0))
-	motion.tween_property(partner, "global_position", impact - Vector2(0, 10) if diving else apex + Vector2(facing * 9, -3), 0.10)
-	motion.parallel().tween_callback(_tag_line.bind(apex, impact, Color("#72f7ff") if diving else Color("#ffce64"))).set_delay(0.06)
-	motion.parallel().tween_property(partner, "modulate:a", 0.0, 0.18).set_delay(0.07)
-	motion.tween_callback(partner.queue_free)
-	player.Feedback.burst(player, impact, Vector2(facing, 0), "claw_snap" if diving else "wing")
 
 func _tag_line(start: Vector2, end: Vector2, color: Color, thin := false) -> void:
 	var streak := Line2D.new()
@@ -688,7 +727,7 @@ func _team_feedback(message: String, duration := 1.0) -> void:
 	_call_result = message
 	_result_time = duration
 
-func _update_team_cue(delta: float, charged: bool, ice: bool) -> void:
+func _update_team_cue(delta: float, charged: bool, ice: bool, ready: bool, intercept: bool) -> void:
 	var controls := InputControls.current
 	var call := controls.prompt("E", "North")
 	_result_time = maxf(0, _result_time - delta)
@@ -700,13 +739,13 @@ func _update_team_cue(delta: float, charged: bool, ice: bool) -> void:
 					and player.global_position.distance_to(enemy.global_position) < 220:
 				near = true
 				break
-	if charged and _missed_call <= 0 and (near or _result_time > 0):
+	if charged and ready:
 		cue = "%s  Finish + switch to %s" % [call, "Rys" if ice else "Sova"]
 	elif near and player.tag_time > 0 and cue.is_empty():
 		cue = "%s  Crossfire" % (controls.prompt("2", "RB") if ice else controls.prompt("1", "LB"))
-	elif near and cue.is_empty():
-		if player.assist_cooldown <= 0:
-			cue = call + ("  Rys · Freeze" if ice else "  Sova · Volley")
+	elif (near or intercept) and not charged and cue.is_empty():
+		if ready:
+			cue = call + ("  Rys · Freeze" if ice else ("  Sova · Intercept" if intercept else "  Sova · Volley"))
 		elif ice:
 			cue = "Hold %s · Release on gold" % controls.prompt("C", "LT")
 		else:
@@ -714,7 +753,7 @@ func _update_team_cue(delta: float, charged: bool, ice: bool) -> void:
 	_team_cue.visible = not cue.is_empty()
 	_team_cue.text = cue
 	_team_cue.modulate = Color("#ffce64") if charged else Color("#92ffef")
-	_team_cue.position = (player.get_global_transform_with_canvas().origin - Vector2(180, 153)).round()
+	_team_cue.position = (player.get_global_transform_with_canvas().origin - Vector2(180, 225 if player._finishing else 153)).round()
 	if ride:
 		_team_cue.position.x = clampf(_team_cue.position.x, 8, 784)
 		_team_cue.visible = _team_cue.visible and not ride.warning() and _team_cue.position.y > 240
@@ -737,22 +776,29 @@ func _process(delta: float) -> void:
 		if _gain_time > 0:
 			_team_count.text += "   +%d" % _last_gain
 		_team_count.modulate = fill.bg_color
-		_update_team_cue(delta, charged, ice)
-		var ready := player.assist_cooldown <= 0.0
+		var cooled := player._combat_enabled and (charged or player.assist_cooldown <= 0.0)
+		var selection := _tag_targets(true, charged, ice, player.global_position + Vector2(0, -16), true) if cooled else null
+		var ready := cooled and selection.available(charged)
+		var intercept := ready and not charged and selection.targets.is_empty() and not selection.shots.is_empty()
+		if ready and _missed_call > 0:
+			_missed_call = 0.0
+			_result_time = 0.0
+		_update_team_cue(delta, charged, ice, ready, intercept)
 		var partner := "Rys" if ice else "Sova"
 		var assist_prompt := InputControls.current.prompt("E", "North") + "  •  "
 		_assist_hint.text = assist_prompt + partner
 		_missed_call = maxf(0.0, _missed_call - delta)
-		if _missed_call > 0.0:
-			_assist_hint.text = assist_prompt + _call_result
+		_assist_hint.visible = player._combat_enabled
+		if cooled and not ready:
+			_assist_hint.text += " · Armor" if selection.armor else " · No target"
 		elif charged:
 			var finisher := "Death From Above" if ice else "The Alley-Oop"
 			_assist_hint.text = assist_prompt + "Spend all · Switch to %s · %s" % [partner, finisher]
 		elif ready:
-			_assist_hint.text += " Assist"
+			_assist_hint.text += " Intercept" if intercept else " Assist"
 		else:
 			_assist_hint.text += "  %.1fs" % player.assist_cooldown
-		_assist_hint.modulate = Color("#ffce64") if charged else (Color.WHITE if ready else Color("#a6b5c2"))
+		_assist_hint.modulate = (Color("#ffce64") if charged else Color.WHITE) if ready else Color("#a6b5c2")
 		_tag_hint.visible = player.tag_time > 0.0
 		if _tag_hint.visible:
 			var action := InputControls.current.prompt("2  Rys", "RB  Rys") if ice else InputControls.current.prompt("1  Sova", "LB  Sova")

@@ -152,8 +152,8 @@ Each successful assist adds 20 Teamwork. A gold precision shot or connected claw
 
 When the bar turns gold, **E / North** immediately calls a finisher, even during assist cooldown. No timed switch is needed. A missed call costs nothing.
 
-- **Death From Above** brings in Rys to dive through armor and freeze the surrounding patrol. You take control of Rys.
-- **The Alley-Oop** brings in Sova to concentrate fire on the nearest reachable enemy. You take control of Sova.
+- **Death From Above** hands control to Rys. Sova covers his landing from above. The opening hit freezes the patrol and the frost ring damages nearby enemies.
+- **The Alley-Oop** hands control to Sova. Rys vaults over the shot as it punches through the nearest target and into enemies lined up behind it.
 
 Ordinary assists target patrols and hostile tracers. Save a gold meter to force a boss opening at close range. On the bridge, a charged move can add up to four damage within the tank’s normal counter limit. Teamwork carries onto the bridge and resets on mission start or retry.
 

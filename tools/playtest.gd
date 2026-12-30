@@ -221,6 +221,7 @@ func _run() -> void:
 		await _audit_gear_powers()
 		await _audit_reactions()
 		await _audit_crossfire()
+		await _audit_team_impact()
 		await _audit_relay()
 		await _audit_crouch()
 		await _audit_high_routes()
@@ -1505,8 +1506,8 @@ func _audit_signatures() -> void:
 	var game := current_scene
 	var p := game.player as PlayerBase
 	_check(InputMap.has_action("signature") and p.signature_ready(), "New mission starts with a ready signature")
-	_check(game._assist_hint.text == "E  •  Rys Assist" and game._assist_hint.modulate == Color.WHITE,
-		"Sova sees the regular Rys assist in white")
+	_check(game._assist_hint.text == "E  •  Rys · No target" and game._assist_hint.modulate == Color("#a6b5c2"),
+		"Sova sees that Rys has no target")
 	await _send_key(KEY_Q)
 	await _frames(2)
 	_check(p.mirror_active() and p._guard.is_visible_in_tree() and not p._weapon.visible and p._guard.get_parent() == p.gfx
@@ -1558,8 +1559,8 @@ func _audit_signatures() -> void:
 	await _frames(365)
 	_check(p.signature_ready() and get_nodes_in_group("combat_feedback").is_empty(),
 		"Cooldown expires and transient effects clean up")
-	_check(game._assist_hint.text == "E  •  Sova Assist" and game._assist_hint.modulate == Color.WHITE,
-		"Rys sees the regular Sova assist in white")
+	_check(game._assist_hint.text == "E  •  Sova · No target" and game._assist_hint.modulate == Color("#a6b5c2"),
+		"Rys sees that Sova has no target")
 	var attack := {}
 	p.forest_dodge({"hit": true})
 	p.forest_dodge(attack)
@@ -2281,6 +2282,71 @@ func _audit_reactions() -> void:
 		await _frames(5)
 
 
+func _audit_team_impact() -> void:
+	await _start_round(false)
+	var game := current_scene
+	var p := game.player as PlayerBase
+	game._radio.finish()
+	var drone := Drone.new()
+	drone.player = p
+	drone.position = p.position + Vector2(64, -16)
+	game.crossing.add_child(drone)
+	drone.set_physics_process(false)
+	drone.freeze()
+	await _frames(2)
+	_check("No target" in game._assist_hint.text, "A fully frozen drone cannot light E")
+	drone.frost_remaining = 0
+	await _frames(2)
+	_check("Rys Assist" in game._assist_hint.text and game._assist_hint.modulate == Color.WHITE,
+		"A thawed drone enables the regular call")
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	wall.add_child(shape)
+	wall.position = p.position + Vector2(32, -16)
+	game.add_child(wall)
+	await _frames(3)
+	_check("No target" in game._assist_hint.text, "Cover hides the drone from the assist cue")
+	p.teamwork = 100
+	await _frames(2)
+	_check("No target" in game._assist_hint.text and not "Finish" in game._team_cue.text,
+		"Gold without line of sight never prompts a spend")
+	await _send_key(KEY_E)
+	_check(p.teamwork == 100 and p.hero_id == "Sova", "Cover prevents a gold spend")
+	wall.queue_free()
+	drone.queue_free()
+	for direction in [1, -1]:
+		var group: Array[Infantry] = []
+		for offset in [Vector2(55, 0), Vector2(116, 0), Vector2(112, -46), Vector2(-125, 0)]:
+			var unit := Infantry.new()
+			unit.role = "heavy"
+			unit.player = p
+			unit.position = p.position + offset * Vector2(direction, 1)
+			game.crossing.add_child(unit)
+			unit.set_physics_process(false)
+			unit.collision_layer = 2
+			group.append(unit)
+		p.teamwork = 100
+		await _frames(3)
+		_check("Spend all" in game._assist_hint.text, "Valid squad immediately clears a prior miss")
+		await _send_key(KEY_E)
+		_check(group[1]._hp == 24 and p.teamwork == 0, "Spend and switch precede the second beat")
+		await _frames(18)
+		if direction == 1:
+			_check(group[0]._hp == 14 and group[1]._hp == 16 and group[2]._hp == 16
+				and group[3]._hp == 24 and group[3].frost_remaining > 0,
+				"Frost hits nearby ground and roof once and preserves distant freeze")
+		else:
+			_check(not is_instance_valid(group[0]) and group[1]._hp == 12 and group[2]._hp == 24
+				and group[3]._hp == 24, "Leftward volley pierces only the lane behind the primary")
+		for unit in group:
+			if is_instance_valid(unit):
+				unit.queue_free()
+		await _frames(20)
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
+
+
 func _audit_crossfire() -> void:
 	if not _at_menu():
 		return
@@ -2340,6 +2406,8 @@ func _audit_crossfire() -> void:
 	shot.position = p.position + Vector2(64, -16)
 	game.crossing.add_child(shot)
 	shot.set_physics_process(false)
+	await _frames(2)
+	_check("Intercept" in game._assist_hint.text, "A hostile round enables Sova despite armor")
 	await _send_key(KEY_E)
 	_check(not is_instance_valid(shot) and p.hero_id == "Rys" and p.assist_cooldown > 2.5,
 		"Sova intercepts hostile fire without taking control")

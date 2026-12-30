@@ -5,7 +5,9 @@ signal hero_changed(hero: String)
 signal air_jump_changed
 signal crossfire(partner_call: bool)
 
-enum TagMove { CROSSFIRE, DEATH_FROM_ABOVE, ALLEY_OOP }
+var _brace := 0.0
+const FINISH_BRACE := 0.26
+const TEAM_CONTACT := 0.17
 const ASSIST_COOLDOWN := 3.0
 const TEAMWORK_TECHNIQUE := 20
 var assist_cooldown := 0.0
@@ -226,6 +228,7 @@ static func make_rys_frames(sova: SpriteFrames) -> SpriteFrames:
 func switch_hero(hero: String) -> void:
 	if not _combat_enabled or hero == hero_id or hero not in ["Sova", "Rys"]:
 		return
+	_brace = 0
 	_cancel_focus()
 	_technique_started = false
 	_mirror_remaining = 0.0
@@ -255,6 +258,7 @@ func switch_hero(hero: String) -> void:
 	_weapon.fire_rate = rys_fire_rate if hero == "Rys" else _sova_fire_rate
 	hero_changed.emit(hero_id)
 	if tagging:
+		_brace = 0.14
 		_play_feedback(FUSION_SOUND)
 		crossfire.emit(false)
 
@@ -262,6 +266,7 @@ func partner_frames() -> SpriteFrames:
 	return _rys_frames if hero_id == "Sova" else _sova_frames
 
 func begin_assist() -> void:
+	_brace = 0.12
 	assist_cooldown = ASSIST_COOLDOWN
 	_play_feedback(FUSION_SOUND)
 	earn_teamwork(TEAMWORK_CROSSFIRE)
@@ -672,7 +677,9 @@ func spend_teamwork(facing: float) -> void:
 	_finishing = true
 	_swap_facing = facing
 	var diving := hero_id == "Rys"
-	_swap_pose = partner_frames().get_frame_texture(&"jumping", 2 if diving else 5)
+	_brace = FINISH_BRACE
+	if is_zero_approx(velocity.x) and not Input.is_action_pressed("shoot"):
+		gfx.scale.x = facing
 	_kick_camera(Vector2(0, 3) if diving else Vector2(-3 * facing, 0))
 	_pause_impact(0.085)
 	var sound := $CombatFeedback as AudioStreamPlayer2D
@@ -732,36 +739,34 @@ func _draw_swap() -> void:
 	var color := Color("#72f7ff") if hero_id == "Rys" else Color("#ffce64")
 	color.a = 1.0 - smoothstep(0.35, 1.0, t)
 	# Keep the outgoing partner alongside a moving player, even mid-jump.
-	var offset := Vector2(-_swap_facing * sweep * (42.0 if special else 25.0), -sin(PI * t) * (13.0 if special else 6.0))
-	if _finishing:
-		# Sova rises behind the dive. Rys vaults forward over Sova's firing lane.
-		if hero_id == "Rys":
-			offset = Vector2(-_swap_facing * (18 + 14 * sweep), -28 - 12 * sin(PI * t))
-		else:
-			offset = Vector2(_swap_facing * (14 + 48 * sweep), -29 - 18 * sin(PI * t))
+	var offset := Vector2(-_swap_facing * sweep * 25.0, -sin(PI * t) * 6.0)
+	var pose := _swap_pose
+	if special:
+		var leap := clampf(t * 2.0, 0.0, 1.0)
+		offset = Vector2(_swap_facing * (15 - 68 * leap), -12 - 27 * sin(PI * leap))
+		pose = partner_frames().get_frame_texture(&"jumping", mini(3, int(leap * 4)) * 2)
+		if leap == 1:
+			pose = partner_frames().get_frame_texture(&"sliding", 2 if t < 0.7 else 0)
+			offset.y = 0
 	draw_set_transform(center + offset, 0.0, anim.scale * Vector2(_swap_facing, 1))
-	draw_texture(_swap_pose, -_swap_pose.get_size() * 0.5, Color(0.95, 1.05, 1.2, color.a * 0.82))
+	draw_texture(pose, -pose.get_size() * 0.5, Color(0.95, 1.05, 1.2, color.a * 0.9))
 	draw_set_transform(Vector2.ZERO)
-	if _finishing:
+	if special:
+		for side in [-1, 1]:
+			var v := Vector2(28 * _swap_facing, 14 * side)
+			draw_line(center - v, center + v, Color(color, maxf(0, 1 - 4 * t)), 2)
 		return
-	var radius := 10.0 + sweep * (29.0 if special else 15.0)
+	var radius := 10.0 + sweep * 15.0
 	for side in 2:
 		var angle := side * PI + _swap_facing * t * TAU
 		draw_arc(center, radius, angle, angle + 2.15, 24, color, 2.0)
 		var tip := center + Vector2.from_angle(angle + 2.15) * radius
 		draw_circle(tip, 2.2, Color(1, 1, 1, color.a))
-	if special:
-		for i in 12:
-			var ray := Vector2.from_angle(i * TAU / 12.0 + PI / 12.0)
-			var start := center + ray * (radius + 4.0)
-			var end := start + ray * (1.0 - t) * (24 if i % 2 else 13)
-			draw_line(start, end, color, 2.0)
-			draw_line(start, start.lerp(end, 0.55), Color(1, 1, 1, color.a), 1.0)
 
 func _draw() -> void:
 	if _glide > 0:
 		_draw_glide()
-	if _swap_time > 0.0:
+	if _swap_time > 0.0 and not _finishing:
 		_draw_swap()
 	var pause := _weapon.burst_pause_remaining()
 	if pause > 0.0:
@@ -812,7 +817,10 @@ func _physics_process(delta: float) -> void:
 	if _flash_time > 0.0:
 		_flash_time -= delta
 		queue_redraw()
+	_brace = maxf(0, _brace - delta)
 	_swap_time = maxf(0.0, _swap_time - delta)
+	if _swap_time == 0:
+		_finishing = false
 	_hurt_time = maxf(0.0, _hurt_time - delta)
 	_dodge_time = maxf(0.0, _dodge_time - delta)
 	_air_jump_effect = maxf(0.0, _air_jump_effect - delta)
@@ -989,6 +997,7 @@ func handle_input(delta: float) -> void:
 			_weapon.try_fire()
 
 func update_animation() -> void:
+	var lift := 0.0
 	if _claw_left > 0.0 and _pouncing:
 		_play("jumping")
 		anim.frame = 5
@@ -1002,8 +1011,20 @@ func update_animation() -> void:
 		anim.frame = clampi(roundi(remap(velocity.y, jump_impulse, -jump_impulse, 0.0, 7.0)), 0, 7)
 	elif absf(velocity.x) > RUN_THRESHOLD:
 		_play("running")
+	elif _brace > 0 and not (_focusing or mirror_active() or _flash_time > 0 or Input.is_action_pressed("shoot")):
+		# The grounded lead compresses under the vault. Rys springs up and
+		# lands on the shock frame. All locomotion and fire take priority.
+		var elapsed := FINISH_BRACE - _brace
+		if _finishing and _swap_time > 0 and hero_id == "Rys" and elapsed > 0.04 and elapsed < TEAM_CONTACT:
+			var arc := inverse_lerp(0.04, TEAM_CONTACT, elapsed)
+			_play("jumping")
+			anim.frame = mini(3, int(arc * 4)) * 2
+			lift = roundf(10 * sin(PI * arc))
+		else:
+			_play("crouching" if _brace > 0.065 else "breathe_idle")
 	else:
 		_play("breathe_idle")
+	anim.position.y = -16 - lift
 	anim.position.x = -roundf(smoothstep(0.0, 0.065, _flash_time) * (2.0 if _weapon.slug else 1.0))
 	_sync_weapon_visual()
 
@@ -1079,7 +1100,8 @@ func set_combat_enabled(enabled: bool) -> void:
 		_air_jump_effect = 0.0
 		_shield_break_time = 0.0
 		anim.modulate = Color.WHITE
-		anim.position.x = 0.0
+		anim.position = Vector2(0, -16)
+		_brace = 0.0
 		queue_redraw()
 		_weapon.set_trigger(false)
 		_weapon.stop_sound()
