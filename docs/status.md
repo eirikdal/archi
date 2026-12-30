@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 30 December 2026. Playable implementation [82ec702](https://github.com/eirikdal/archi/commit/82ec702) adds overhead banter.
+Last reviewed 30 December 2026. Playable implementation [a81883a](https://github.com/eirikdal/archi/commit/a81883a) uses compact initials for overhead banter.
 
 ## Direction
 
@@ -15,12 +15,12 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 ## Overhead banter
 
-- Between patrols, Sova speaks in blue and Rys in yellow. A named Owl Radio tab carries a pointer for a visible speaker or signal bars for an absent partner. Switching with M during speech follows the speaker through the handoff without changing the line. Story calls, combat, controls and both font assets are unchanged.
+- Between patrols, a blue **S** identifies Sova and a yellow **R** identifies Rys. Each Owl Radio badge is 38 px wide, down from 68 px. A pointer marks a visible speaker and signal bars identify an absent partner. Switching with M during speech follows the speaker through the handoff without changing the line. Story calls, combat, controls and both font assets are unchanged.
 - A 1.35-second opening, a 0.20-second gap and up to 1.55 seconds for the reply. The bus keeps one short remark after the last sign. The village window opens 120 world pixels earlier so the answer can land before the next patrol. The village stop is on the far left by then. Incoming danger or team feedback can end the exchange, including during the gap. The crew skips a reply if the current run would reach another patrol within a second.
-- Godot 4.8 stable on Linux. Synced through 25ea860. Baseline `bash tools/check.sh --import` passed 156 assertions. Final `bash tools/check.sh --audit` passed 696 without engine errors. Covers both keyboard layouts, simulated controller, the outgoing partner, pause, cue interruption, retry and a new Start, rooftop warnings, both Kyiv routes and the rescue.
-- Normal-speed native OpenGL captures at 1152×648, scripted controls and dummy audio. Start → forest via simulated controller, M twice during the opening exchange. Also inspected the village with the teddy. A separate replay entered the rooftop scene directly and continued into westbound Kyiv. The 10.23-second silent clip cuts between actual gameplay takes at real speed. The temporary forest capture driver logged a resource still in use when quit mid-run. The integrated audit closed cleanly. Human reading comfort, controller hardware, keyboard rollover, Windows and tablet play remain unverified.
+- Godot 4.8 stable on Linux. `bash tools/check.sh --audit` passed 696 assertions without engine errors, including both keyboard layouts, simulated controller, the outgoing partner, pause, cue interruption, retry and a new Start, rooftop warnings, both Kyiv routes and the rescue.
+- Captured the initials at normal speed in native OpenGL at 1152×648 with dummy audio. Entered from Start with a simulated controller and pressed M twice during the first exchange. Both initials fit alongside the signal bars and stayed readable through both switches. Human reading comfort, controller hardware, keyboard rollover, Windows and tablet play remain unverified.
 
-**Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52714345359) and [Pages](https://github.com/eirikdal/archi/actions/runs/52714606873) passed. The export image still logs the ten unavailable system fontconfig messages. The [live game](https://eirikdal.github.io/archi/) returned index.pck matching blob `36a97ba` on [659c933](https://github.com/eirikdal/archi/commit/659c933) with normal curl TLS verification. All 696 assertions passed again with Godot 4.8 headless and `--main-pack` on that download. In isolated Chromium with SwiftShader and certificate errors ignored, Enter from Start, M to Rys, simulated LB to Sova, Start pause/resume, then D, J and Space through the patrol. A separate Start with D, X and spaced jumps showed Rys in yellow at 24% and Sova in blue at 28%, one at a time. Repeated jumps can leave a patrol active and skip the exchange.
+**Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52719465855) and [Pages](https://github.com/eirikdal/archi/actions/runs/52719709634) passed. The export image still logs missing system fontconfig support. The [live game](https://eirikdal.github.io/archi/) served index.pck matching blob `a655ad7` on [ac03fa9](https://github.com/eirikdal/archi/commit/ac03fa9) with normal curl TLS verification. All 696 checks passed on that pack via Godot 4.8 headless and `--main-pack`. In isolated Chromium with SwiftShader and certificate errors ignored, Enter from Start, D, X and spaced jumps showed yellow R with radio bars, then blue S with its pointer in Oak Forest.
 
 ## Two-hand keyboard controls
 
