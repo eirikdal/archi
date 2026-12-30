@@ -211,6 +211,7 @@ func _run() -> void:
 	await _audit_claws()
 	await _audit_precision()
 	await _audit_environment()
+	await _audit_banter()
 	await _audit_gamepad()
 	if "--audit" in OS.get_cmdline_user_args():
 		await _audit_radio()
@@ -333,6 +334,7 @@ func _ride_to_kyiv(pad: bool) -> void:
 		if tick == 40:
 			_check(p.teamwork >= 20, "A roof assist earns Teamwork")
 		if tick == 200:
+			_check(not game._banter.visible, "Roof warnings get no chatter")
 			safe_hp = p.health.current
 			_check(game.ride.boarded and p.crouching and game.ride.warning()
 				and (not pad or p.hero_id == "Rys"), "Jump left, tag the van and duck on cue")
@@ -345,6 +347,7 @@ func _ride_to_kyiv(pad: bool) -> void:
 				and camera.get_screen_center_position().is_equal_approx(Vector2(0,-9)),
 				"Both roofs stay framed through the return jump and second patrol")
 		if tick == 610:
+			_check(game._banter.visible and game._banter.lines == game._banter.BUS, "Rys waits for the last sign")
 			_check(game.ride.departure > 0 and p.health.current == safe_hp,
 				"Second sign clears Petro's roof and the van drops back")
 	await _frames(65)
@@ -468,6 +471,7 @@ func _drive_rescue(rooftop: bool) -> void:
 	var route: Node = game.rescue
 	_check(route.collected_modules.is_empty() and route.spread_guards == 3 and not route.freeze_relay.powered,
 		"Kyiv starts with a guarded case and an unpowered relay")
+	var heard_dawn := false
 	var lit := false
 	var solved := false
 	var retried := false
@@ -510,7 +514,10 @@ func _drive_rescue(rooftop: bool) -> void:
 			Input.action_press("move_left")
 			continue
 		var x := -player.position.x
+		if game._banter.visible and game._banter.lines == game._banter.DAWN:
+			heard_dawn = true
 		if not rooftop and not lit and x >= 3730:
+			_check(heard_dawn, "Westbound Kyiv pays off the forest exchange")
 			Input.action_release("move_left")
 			Input.action_release("shoot")
 			_key_state(KEY_S, true)
@@ -735,7 +742,10 @@ func _solve_kyiv_relay(game: Node) -> void:
 	Input.action_release("shoot")
 	_check(hero._weapon.power == "Spread" and not relay.lynx_strike(),
 		"The squad releases Spread but the unpowered winch cannot release Freeze")
-	await _frames(195)
+	await _frames(85)
+	_check(game._banter.visible and game._banter.lines == game._banter.LIGHTS
+		and game.rescue.help_stop.reply_finished(), "The crew waits for the shelter reply")
+	await _frames(110)
 	for i in 250:
 		if relay.pulse_active and relay.pulse_position.x > -4050 and hero.signature_ready():
 			break
@@ -1082,6 +1092,7 @@ func _audit_crossing() -> void:
 	var spread_seen := false
 	var spread_volley_seen := false
 	var stopped := false
+	var heard_bear := false
 	var village_entered := false
 	var approach_hp := 0
 	for tick in 4700:
@@ -1111,6 +1122,7 @@ func _audit_crossing() -> void:
 			_check(game.crossing.help_stop.helped, "Holding D-pad down returns the teddy")
 			_mission_action("move_right", true, true)
 			_mission_action("shoot", true, true)
+		heard_bear = heard_bear or (game._banter.visible and game._banter.lines == game._banter.BEAR)
 		if player.position.x >= game.crossing.VILLAGE_X and not game.duel_started:
 			village_entered = true
 		# Hold our ground at a gunner. Jump incoming shots and fire through recovery.
@@ -1162,6 +1174,7 @@ func _audit_crossing() -> void:
 	_check(game.crossing.defeated_scouts > 0, "Player bullets defeat forest scouts")
 	_check(not player.health.shielded and game.crossing.shield_pickups.all(func(pickup): return pickup.visible),
 		"Ground mission skips all three elevated shield caches")
+	_check(heard_bear and not game._banter.visible, "Returning the teddy changes the exchange before the bridge")
 	_check(village_entered and not game.crossing.cat_approved, "The ground route passes through the village without climbing the roofs")
 	_check(not game.crossing.relay.powered and not game.crossing.relay.is_physics_processing(),
 		"Skipping the workshop leaves no active pulse encounter during the duel")
@@ -1981,6 +1994,52 @@ func _audit_gamepad() -> void:
 
 func _gold_aim(player: PlayerBase) -> bool:
 	return player._focusing and player._sighted != null and player._focus_time >= PlayerBase.FOCUS_TIME and player._focus_time <= PlayerBase.FOCUS_END
+
+
+func _audit_banter() -> void:
+	await _start_round(false)
+	var game := current_scene
+	var talk = game._banter
+	var hero := game.player as PlayerBase
+	_check(not talk.visible and game._radio.active, "The opening call has the floor")
+	game._radio.finish()
+	for unit in get_nodes_in_group("infantry"):
+		unit.queue_free()
+	await _frames(2)
+	game._team_feedback("No target", 0.25)
+	hero.position.x = 1800
+	await _frames(4)
+	_check(game._team_cue.visible and not talk.visible, "Partner feedback delays conversation")
+	await _frames(20)
+	_check(talk.is_visible_in_tree() and talk.lines == talk.BOOTS, "A quiet stretch opens one exchange")
+	game.pause_menu.open()
+	var left: float = talk.remaining
+	await _frames(8)
+	_check(talk.remaining == left, "Pause preserves reading time")
+	game.pause_menu.resume.pressed.emit()
+	_key_state(KEY_A, true)
+	await _frames(12)
+	_key_state(KEY_A, false)
+	_check(hero.position.x < 1790 and talk.visible, "Reading leaves movement live")
+	await _frames(190)
+	_check(not talk.visible, "The exchange expires in just over three seconds")
+	hero.position.x = 1820
+	await _frames(4)
+	_check(not talk.visible, "Revisiting the lookout does not repeat it")
+	hero.position.x = 6390
+	await _frames(5)
+	_check(talk.visible and talk.lines == talk.ROOFS, "Skipping the bear gets a rooftop observation")
+	game.player_health.apply_damage(10000)
+	_check(not talk.visible, "Defeat clears the caption immediately")
+	await _frames(40)
+	await _send_key(KEY_R)
+	await _frames(8)
+	game = current_scene
+	game.player.position.x = 6390
+	await _frames(5)
+	_check(game._radio == null and not game._banter.visible, "Retry remembers heard exchanges")
+	await _send_key(KEY_ESCAPE)
+	await _frames(5)
 
 
 func _audit_environment() -> void:

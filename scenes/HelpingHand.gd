@@ -46,12 +46,16 @@ func update_help(player: PlayerBase, delta: float) -> void:
 	queue_redraw()
 
 
+func reply_finished() -> bool:
+	return helped and _after >= 2.2
+
+
 func _draw() -> void:
 	if _shelter:
 		_draw_shelter()
 	else:
 		_draw_stop()
-	if helped and _after >= 2.2:
+	if reply_finished():
 		return
 	var label := "HOLD DOWN   /   LIGHTS" if _shelter else "HOLD DOWN   /   TEDDY"
 	if helped:

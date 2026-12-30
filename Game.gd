@@ -47,6 +47,8 @@ static var _pending_rematch_power := ""
 static var _pending_rematch_hero := "Sova"
 static var _retrying := false
 static var _rescue_retry: Dictionary = {}
+const Banter := preload("res://scenes/Banter.gd")
+var _banter: Banter
 var _radio: ForestRadio
 var _epilogue: BridgeEpilogue
 var _is_rematch := false
@@ -134,6 +136,9 @@ func _ready() -> void:
 	if crossing.relay:
 		crossing.relay.supplies_collected.connect(_award_gear.bind("brakes"))
 	var hud := _create_mission_hud()
+	_banter = Banter.new(_retrying)
+	hud.add_child(_banter)
+	_banter.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	player.crossfire.connect(_crossfire)
 	player._weapon.power_changed.connect(_on_power_changed)
 	_on_power_changed(player._weapon.power)
@@ -384,6 +389,7 @@ func _stop_combat(won := false) -> void:
 	_tag_hint.hide()
 	_teamwork_meter.get_parent().hide()
 	_team_cue.hide()
+	_banter.hide()
 	_change_score(WIN_SCORE if won else LOSS_SCORE)
 	if won and rescue:
 		crossing.finish()
@@ -759,6 +765,9 @@ func _process(delta: float) -> void:
 			_missed_call = 0.0
 			_result_time = 0.0
 		_update_team_cue(delta, charged, ice, ready, intercept)
+		var busy := duel_started or (_radio and _radio.active) or _team_cue.visible or player.tag_time > 0 or player._finishing
+		if not ride or (ride.departure > 0 and (ride.departure < 0.15 or _banter.visible)):
+			_banter.advance(delta, crossing, rescue != null, ride != null, busy)
 		var partner := "Rys" if ice else "Sova"
 		var assist_prompt := InputControls.current.prompt("E", "North") + "  •  "
 		_assist_hint.text = assist_prompt + partner
