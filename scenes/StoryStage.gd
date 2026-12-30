@@ -303,8 +303,7 @@ func _photo() -> void:
 	for i in 50:
 		draw_rect(Rect2(i*83%384, i*13%168, 120, 1), Color("#7d4431"))
 	if shot == "bus":
-		var focus := smoothstep(0, 0.48, time) if voice == "VELIKIN" else 1.0
-		draw_set_transform(Vector2(-208, -62) * focus, 0, Vector2.ONE * (1.0 + 0.85 * focus))
+		draw_set_transform(Vector2(-400, -140), 0, Vector2(2.5, 2.5))
 	draw_rect(Rect2(57, 7, 270, 154), Color("#110e1e"))
 	draw_rect(Rect2(54, 4, 270, 154), Color("#ffedc5"))
 	draw_texture_rect(River.SKY, Rect2(60, 10, 258, 137), false)
@@ -317,9 +316,16 @@ func _photo() -> void:
 	for i in 16:
 		draw_rect(Rect2(60 + i * 16, 119, 15, 4), Color("#867b7c"))
 	draw_texture_rect_region(Village.ART, Rect2(168, 57, 138, 65), Village.BUS)
-	_hero(_owl, 88, 118, 0.17)
-	_hero(_lynx, 133, 118, 0.17)
+	# Keep both poses on the print under the same crop as the bus.
+	_print_pose(_owl, 88)
+	_print_pose(_lynx, 133)
 	draw_set_transform(Vector2.ZERO)
+
+
+func _print_pose(frames: SpriteFrames, x: int) -> void:
+	var pose := frames.get_frame_texture("breathe_idle", 0)
+	var origin := Vector2(x, 118) - Vector2(192, 304) * 0.17
+	draw_texture_rect(pose, Rect2(origin, pose.get_size() * 0.17), false)
 
 
 func _kitchen() -> void:
