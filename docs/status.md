@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 29 December 2026. Playable implementation [1b63b65](https://github.com/eirikdal/archi/commit/1b63b65) covers the first garage pass after the 21.10 combat review.
+Last reviewed 30 December 2026. Playable implementation [aca456a](https://github.com/eirikdal/archi/commit/aca456a) builds on milestone 22.
 
 ## Direction
 
@@ -10,8 +10,19 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 - Lviv (Oak Forest and bridge) and Kyiv (defense and extraction) have playable routes, retries, garage progression and standard-gear testing.
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
-- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
+- Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## 22 · Partner choreography and group hits
+
+- Reused the original hero atlases. A call pairs a low brace with a slide or covering hop. Crossfire crosses the switching partners in a back vault. The lead can move, fire or jump immediately. On gold, the primary hit, spend and switch still happen on input. The second contact happens 0.17 game seconds later.
+- **Death From Above.** Sova fires down as Rys lands. The opener retains 10 piercing damage and up to six freezes. Within 124 world pixels of impact, up to five other units take 8 each.
+- **The Alley-Oop.** Rys vaults over Sova’s firing lane. The nearest target takes 26. Up to three further targets within 21 pixels either side of the shot take 12 each. Both follow-ups recheck living squad targets from the original call, cover and the original 225-pixel reach. White crosses show actual secondary hits. Boss caps and Teamwork income are unchanged.
+- **E / North.** HUD and input share a target scan. Gray means cooldown, armor or no target. Sova can intercept a round even with no vulnerable enemy. A full meter waits for a visible target or eligible boss.
+- **Checks.** Godot 4.8 stable Linux. Baseline short check passed. `bash tools/check.sh --audit` passed 648 assertions, zero engine errors. New cases cover blocked and thawed drones, intercept, empty gold, restoring the prompt, delayed damage on both sides and off-axis exclusions. The opening replay still earns and spends the meter via keyboard and simulated pad.
+- **Motion review.** Started from the title scene and Start in normal-time desktop Godot at 1152×648 with scripted input, dummy audio and a staged rifle, assault and heavy patrol in Oak Forest. Compared frame sequences from be1e56d and aca456a for both assists, both Crossfires and both finishers, facing left and right. Tag windows and gold were preset for captures. Early capture drivers reported resources at shutdown. Extra cleanup frames cleared this in the mirrored run. No human feel test, audio assessment, physical controller or low-end device measurement.
+
+**Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52702603490) exported [aca456a](https://github.com/eirikdal/archi/commit/aca456a) to [gh-pages 08d6238](https://github.com/eirikdal/archi/commit/08d6238). [Pages](https://github.com/eirikdal/archi/actions/runs/52702826928) passed. The [live game](https://eirikdal.github.io/archi/) served index.pck matching Git blob `6d4fb57` via curl with normal TLS verification after rollout. Isolated Chromium/SwiftShader with certificate errors ignored reached Start, the first log and the rifleman via Enter, D and Space before and after deployment. E froze the rifleman, added 20 and showed the cooldown. Full group choreography checked in native Godot only.
 
 ## 22 · Garage follow-ups
 
@@ -164,4 +175,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Try the second patrol twice without coaching, first with standard gear and then with both attachments. Did the player give up cover or stop the dash on purpose? If the prompt arrives too late, adjust only its timing or the garage demonstration before considering more gear. No known progression blocker.
+Try both gold moves against a packed patrol without stopping to aim. Can you tell who took the second hit and which hero you now control? No known progression blocker.
