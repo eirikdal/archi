@@ -14,21 +14,21 @@ const PROLOGUE := [
 	["signal", 1.2, "", ""],
 ]
 const TABLE := [
-	["desk", 2.5, "THE PRESIDENTIAL RESIDENCE", "AN UNDISCLOSED LOCATION"],
-	["desk", 3.2, "", "PREVIOUSLY DISCLOSED BY SEVERAL ARCHITECTS."],
+	["desk", 2.5, "THE PRESIDENTIAL RESIDENCE", "AN UNDISCLOSED LOCATION", "page"],
+	["desk", 3.2, "", "PREVIOUSLY DISCLOSED BY SEVERAL ARCHITECTS.", "back"],
 	["desk", 1.5, "VELIKIN", "GENERAL?"],
 	["across", 6.5, "GERASIMKIN", "YES, MR PRESIDENT."],
 	["staff", 4.7, "GERASIMKIN", "BRIDGE INTACT. FINAL EVACUATION VEHICLE\nDESTROYED TWENTY MINUTES AGO."],
-	["staff", 1.5, "BLINOV", "GENERAL."],
-	["staff", 2.2, "GERASIMKIN", "I AM BRIEFING THE PRESIDENT."],
-	["staff", 2.5, "BLINOV", "THEN THIS IS AN EXCELLENT TIME."],
-	["staff", 2.1, "GERASIMKIN", "WHEN WAS THIS TAKEN?"],
-	["staff", 1.8, "BLINOV", "EIGHT MINUTES AGO."],
-	["staff", 1.7, "GERASIMKIN", "ARE YOU SURE?"],
-	["staff", 1.9, "BLINOV", "ABOUT THE PHOTOGRAPH?"],
-	["staff", 2.0, "GERASIMKIN", "ABOUT MATHEMATICS."],
-	["desk", 1.9, "VELIKIN", "MAY I SEE IT?"],
-	["walk", 3.4, "", ""],
+	["staff", 1.5, "BLINOV", "GENERAL.", "interrupt"],
+	["staff", 2.2, "GERASIMKIN", "I AM BRIEFING THE PRESIDENT.", "briefing"],
+	["staff", 2.5, "BLINOV", "THEN THIS IS AN EXCELLENT TIME.", "offer"],
+	["staff", 2.1, "GERASIMKIN", "WHEN WAS THIS TAKEN?", "inspect"],
+	["staff", 1.8, "BLINOV", "EIGHT MINUTES AGO.", "eight"],
+	["staff", 1.7, "GERASIMKIN", "ARE YOU SURE?", "doubt"],
+	["staff", 1.9, "BLINOV", "ABOUT THE PHOTOGRAPH?", "clarify"],
+	["staff", 2.0, "GERASIMKIN", "ABOUT MATHEMATICS.", "math"],
+	["desk", 1.9, "VELIKIN", "MAY I SEE IT?", "point"],
+	["walk", 3.4, "", "", "depart"],
 	["later", 2.1, "", "ELEVEN MINUTES LATER"],
 	["approach", 2.5, "", ""],
 	["photo", 1.9, "VELIKIN", "WHO IS THIS?"],
@@ -36,12 +36,12 @@ const TABLE := [
 	["bus", 1.7, "VELIKIN", "AND THIS?"],
 	["bus", 1.4, "BLINOV", "A BUS."],
 	["arrival", 1.6, "", ""],
-	["arrival", 1.8, "BLINOV", "ALLEGEDLY."],
-	["arrival", 2.5, "VELIKIN", "GENERAL, I WOULD LIKE A WORD."],
+	["arrival", 1.8, "BLINOV", "ALLEGEDLY.", "allegedly"],
+	["arrival", 2.5, "VELIKIN", "GENERAL, I WOULD LIKE A WORD.", "point"],
 	["again", 1.6, "", ""],
 	["flowers", 2.6, "VELIKIN", "NEVER MIND. GET ME THE CHEF."],
 	["kitchen", 2.1, "GRUBOV", "THESE ARE NOT ROASTED!"],
-	["kitchen", 2.7, "GRUBOV", "THESE ARE BOILED WITH AMBITION!"],
+	["kitchen", 2.7, "GRUBOV", "THESE ARE BOILED WITH AMBITION!", "boiled"],
 	["ring", 1.3, "", ""],
 	["answer", 3.3, "GRUBOV", "GOOD EVENING. HOW MANY IN YOUR PARTY?"],
 ]
@@ -97,6 +97,7 @@ func _advance() -> void:
 	stage.shot = beat[0]
 	stage.time = 0
 	stage.voice = beat[2]
+	stage.action = beat[4] if beat.size() > 4 else ""
 	stage.queue_redraw()
 	queue_redraw()
 	if stage.shot in ["ring", "signal"]:

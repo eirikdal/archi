@@ -12,6 +12,28 @@ const ACTORS := [
 	Rect2(735, 535, 359, 480), Rect2(1216, 526, 249, 489),
 ]
 const END := 1536
+# Stage pixels, measured from the floor. Keep the kitchen close-up independent.
+const VELIKIN_HEIGHT := 96
+const GENERAL_HEIGHT := 105
+const BLINOV_HEIGHT := 95
+const WAITER_HEIGHT := 88
+# Pose strips share a belt anchor. BELT positions the body over its feet
+# even when a hand reaches well outside its silhouette.
+const Gestures := preload("res://art/night/gestures.png")
+const POSES := [
+	Rect2(56, 23, 236, 275), Rect2(365, 23, 224, 275), Rect2(670, 23, 229, 275), Rect2(970, 23, 264, 275),
+	Rect2(24, 316, 254, 294), Rect2(335, 316, 253, 294), Rect2(641, 316, 285, 294), Rect2(954, 316, 290, 294),
+	Rect2(57, 639, 204, 284), Rect2(285, 639, 315, 284), Rect2(700, 639, 206, 284), Rect2(980, 639, 246, 284),
+	Rect2(6, 950, 299, 290), Rect2(306, 950, 322, 290), Rect2(633, 950, 317, 290), Rect2(951, 950, 302, 290),
+]
+const BELT := [95, 92, 99, 100, 130, 129, 103, 104, 105, 218, 105, 149, 169, 172, 103, 164]
+const MOUTH := [
+	Vector2(207, 111), Vector2(501, 94), Vector2(824, 110), Vector2(1128, 118),
+	Vector2(120, 438), Vector2(486, 419), Vector2(821, 455), Vector2(1110, 442),
+	Vector2(111, 749), Vector2(443, 735), Vector2(752, 738), Vector2(1081, 736),
+	Vector2(119, 1070), Vector2(420, 1075), Vector2(817, 1057), Vector2(1068, 1060),
+]
+var action := ""
 var shot := ""
 var voice := ""
 var time := 0.0
@@ -43,9 +65,25 @@ func _draw() -> void:
 
 
 func _hero(frames: SpriteFrames, x: int, y: int, scale_px: float) -> void:
-	var frame := frames.get_frame_texture("breathe_idle", int(clock * 2) % 2)
-	if frames == _owl and shot in ["roof", "signal"]:
-		frame = frames.get_frame_texture("crouching", 0)
+	var frame := frames.get_frame_texture("breathe_idle", int(clock * 1.5) % 2 * 4)
+	if shot in ["roof", "signal"]:
+		if frames == _owl:
+			if clock < 1.35:
+				x -= roundi(175 * maxf(0, 1.35 - clock))
+				frame = frames.get_frame_texture("running", int(clock * 14) % 8)
+			elif shot == "roof" or time < 0.42:
+				frame = frames.get_frame_texture("crouching", 0)
+		elif clock < 0.62:
+			x = roundi(-49 + clock * 175)
+			y = 132
+			frame = frames.get_frame_texture("running", int(clock * 14) % 8)
+		elif clock < 1.24:
+			var t := (clock - 0.62) / 0.62
+			x = roundi(lerpf(60, 152, t))
+			y = roundi(132 - 32 * t - 110 * t * (1 - t))
+			frame = frames.get_frame_texture("jumping", roundi(t * 7))
+		elif clock < 1.5 or shot == "signal" and time < 0.45:
+			frame = frames.get_frame_texture("crouching", 0)
 	draw_set_transform(Vector2(x, y), 0, Vector2.ONE * scale_px)
 	draw_texture(frame, Vector2(-192, -304))
 	draw_set_transform(Vector2.ZERO)
@@ -93,19 +131,121 @@ func _roof() -> void:
 		draw_rect(Rect2(88, 128, 3, 2), light)
 
 
-func _person(id: int, x: int, feet: int, height: int, speaking := false) -> void:
+func _pose(frame: int, x: int, belt: int, height: int, speaking: bool) -> void:
+	var src: Rect2 = POSES[frame]
+	# Inhale in a held pose, relax at the end of a line.
+	if speaking and time < 0.22 or sin(clock * 2.6 + x) > 0.75:
+		height += 1
+	var ratio := height / src.size.y
+	var pos := Vector2(x - roundi(BELT[frame] * ratio), belt - height)
+	draw_texture_rect_region(Gestures, Rect2(pos, Vector2(roundi(src.size.x * ratio), height)), src)
+	if frame < 4:
+		# Silver temples under a receding crown.
+		var crown := pos + Vector2(16 if frame < 2 else 17, 3)
+		draw_rect(Rect2(crown, Vector2(7, 2)), Color("#d79d78"))
+		draw_rect(Rect2(crown + Vector2(2, 0), Vector2(3, 1)), Color("#f7c99b"))
+		draw_rect(Rect2(crown + Vector2(3, 2), Vector2(4, 1)), Color("#bd8266"))
+	if speaking and time < 1.65 and int(time * 9) % 5 in [1, 2, 4]:
+		var lip: Vector2 = pos + ((MOUTH[frame] - src.position) * ratio).round()
+		draw_rect(Rect2(lip - Vector2(1, 0), Vector2(3, 1)), Color("#421e1d"))
+
+
+func _legs(id: int, x: int, feet: int, height: int) -> int:
 	var src: Rect2 = ACTORS[id]
+	var belt := feet - roundi(height * 0.54)
 	var width := roundi(height * src.size.x / src.size.y)
-	var nod := int(speaking and time < 0.38 and time > 0.12)
-	var pos := Vector2(x - floori(width / 2.0), feet - height + nod)
-	draw_texture_rect_region(Cast, Rect2(pos, Vector2(width, height - nod)), src)
-	if id == 0:
-		# Receding hairline, with a silver edge at the temple.
-		draw_rect(Rect2(pos + Vector2(16, 3), Vector2(8, 2)), Color("#d39774"))
-		draw_rect(Rect2(pos + Vector2(18, 5), Vector2(6, 1)), Color("#c28c70"))
-		draw_rect(Rect2(pos + Vector2(18, 2), Vector2(4, 1)), Color("#ebbc92"))
-		draw_rect(Rect2(pos + Vector2(19, 6), Vector2(5, 2)), Color("#bd8467"))
-		draw_rect(Rect2(pos + Vector2(15, 5), Vector2(3, 1)), Color("#c5b6a3"))
+	var center: int = [68, 96, 100][id]
+	draw_texture_rect_region(Cast, Rect2(x - roundi(width * center / src.size.x), belt, width, feet - belt),
+			Rect2(src.position + Vector2(0, src.size.y * 0.46), Vector2(src.size.x, src.size.y * 0.54)))
+	return belt
+
+
+func _president() -> void:
+	var belt := _legs(0, 69, 155, VELIKIN_HEIGHT)
+	var frame := 0
+	if action == "page":
+		frame = 1 if time > 0.85 and time < 1.55 else 0
+	elif action == "back":
+		frame = 1 if time > 0.4 and time < 1.15 else 0
+	elif action == "point" or shot == "again":
+		frame = 3 if time > 0.24 or shot == "again" else 2
+	elif voice == "VELIKIN" or shot in ["across", "approach"]:
+		frame = 2
+	_pose(frame, 69, belt + 1, VELIKIN_HEIGHT - 51, voice == "VELIKIN")
+
+
+func _staff() -> void:
+	var general := 4
+	var clerk := 8
+	var reach := 0
+	match action:
+		"interrupt":
+			if time > 0.65:
+				general = 5
+		"briefing":
+			general = 5 if time < 0.6 else 4
+		"offer":
+			general = 5 if time < 1.65 else 6
+			clerk = 8 if time < 0.45 else (9 if time < 1.65 else 10)
+			reach = 19
+		"inspect", "eight", "doubt", "clarify", "math":
+			reach = 19
+			general = 6
+			clerk = 10
+			if (action == "eight" and time > 0.62) or action == "doubt":
+				general = 5
+			elif action == "clarify":
+				clerk = 11 if time < 1.35 else 10
+			elif action == "math" and time > 0.3:
+				general = 7
+		"depart":
+			general = 7
+	var gx := END + 229
+	var belt := _legs(1, gx, 153, GENERAL_HEIGHT)
+	_pose(general, gx, belt + 1, 50, voice == "GERASIMKIN")
+	if shot == "walk":
+		_walk(END + 290, 100, false)
+	elif action == "offer" and time < 0.48:
+		_walk(END + 309, 40, false)
+	else:
+		_clerk(END + 309 - reach, clerk)
+
+
+func _clerk(x: int, frame: int) -> void:
+	var belt := _legs(2, x, 154, BLINOV_HEIGHT)
+	_pose(frame, x, belt + 1, 45, voice == "BLINOV")
+
+
+# Plant the supporting foot while the other swings forward. Use the same
+# travelled distance for the hip, knees and tray, even on a slow render frame.
+func _walk(start: int, speed: int, waiter: bool) -> void:
+	var distance := roundi(time * speed)
+	var x := start - distance
+	var stride := 30 if waiter else 40
+	var phase := fposmod(float(distance) / stride, 1.0) if speed else 0.19
+	var feet := 152 if waiter else 154
+	var height := WAITER_HEIGHT if waiter else BLINOV_HEIGHT
+	var hip := Vector2(x, feet - roundi(height * 0.43) + roundi(cos(phase * TAU * 2)))
+	for leg in 2:
+		var t := fposmod(phase + leg * 0.5, 1.0)
+		var swing := maxf(0, -sin(t * TAU)) if speed else 0.0
+		var dx := t - 0.25 if t < 0.5 else 0.25 - smoothstep(0.5, 1.0, t) * 0.5
+		var ankle := Vector2(x + roundi(dx * stride), feet - 3 - roundi(7 * swing))
+		var knee := hip.lerp(ankle, 0.5).round() - Vector2(2 + roundi(8 * swing), 0)
+		var outline := Color("#090917")
+		var cloth := Color("#191827") if leg == 0 else Color("#322e40")
+		var joints := PackedVector2Array([hip, knee, ankle])
+		draw_polyline(joints, outline, 9)
+		draw_polyline(joints, cloth, 7)
+		draw_line(knee + Vector2(2, 0), ankle + Vector2(2, 0), Color("#504056"), 1)
+		draw_rect(Rect2(ankle - Vector2(8, 1), Vector2(12, 4)), outline)
+		draw_rect(Rect2(ankle - Vector2(7, 1), Vector2(4, 1)), Color("#91705b"))
+	var src: Rect2 = ACTORS[3 if waiter else 4]
+	var scale_px := height / src.size.y
+	var anchor := Vector2(203 if waiter else 146, 275)
+	var pos := hip - (anchor * scale_px).round()
+	src.size.y = anchor.y + 8
+	draw_texture_rect_region(Cast, Rect2(pos, (src.size * scale_px).round()), src)
 
 
 func _residence() -> void:
@@ -127,35 +267,31 @@ func _residence() -> void:
 				draw_texture_rect_region(Hall, Rect2(576 + 384 * (i - 1) + 192 * j, 0, 192, 168), src)
 	draw_rect(Rect2(0, 0, END + 384, 168), Color("#04082531"))
 	draw_texture_rect_region(Props, Rect2(1160, 10, 60, 143), Rect2(930, 235, 200, 464))
-	_person(0, 71, 155, 120, voice == "VELIKIN")
-	_person(1, END + 218, 153, 131, voice == "GERASIMKIN")
-	if shot == "walk":
-		_walk(END + 308 - int(110 * time))
-	elif shot in ["approach", "arrival", "again"]:
-		if shot == "approach" and time < 1.8:
-			_walk(192 + roundi(176 * (1 - smoothstep(0, 1.8, time))))
+	if offset < 384:
+		_president()
+	if offset > END - 384:
+		_staff()
+	if shot == "approach":
+		if time < 1.9:
+			_walk(368, 120, false)
 		else:
-			_person(2, 192, 154, 119, voice == "BLINOV")
-	elif shot in ["staff", "across"]:
-		_person(2, END + 308, 154, 119, voice == "BLINOV")
+			_clerk(140, 9)
+	elif shot in ["arrival", "again"]:
+		var glasses := action == "allegedly" and time < 1.2
+		_clerk(140, 11 if glasses else 10)
 	if shot == "across":
-		_person(3, 1100 - int(time * 39), 152, 110 + roundi(sin(time * 12)))
+		_walk(1100, 39, true)
 	elif shot == "walk":
-		_person(3, END + 50 - int(time * 54), 151, 110 + roundi(sin(time * 12)))
+		_walk(END + 50, 54, true)
 	elif shot == "approach":
-		_person(3, 446 - int(time * 48), 151, 110 + roundi(sin(time * 12)))
+		_walk(446, 48, true)
 	elif shot == "arrival":
-		_person(3, 326, 151, 110)
+		_walk(326, 0, true)
 	_table(90, END + 193)
 	for x in [410, 1390]:
 		draw_texture_rect_region(Props, Rect2(x-28, 66, 56, 44), Rect2(40, 357, 420, 344))
 	draw_texture_rect_region(Props, Rect2(652, 29, 66, 82), Rect2(510, 299, 308, 400))
 	draw_set_transform(Vector2.ZERO)
-
-
-func _walk(x: int) -> void:
-	var passing := int(time * 8) % 2
-	_person(4 + passing, x, 154, 118 + passing * 2)
 
 
 func _table(x: int, end: int) -> void:
@@ -173,7 +309,8 @@ func _photo() -> void:
 	for i in 50:
 		draw_rect(Rect2(i*83%384, i*13%168, 120, 1), Color("#7d4431"))
 	if shot == "bus":
-		draw_set_transform(Vector2(-208, -62), 0, Vector2(1.85, 1.85))
+		var focus := smoothstep(0, 0.48, time) if voice == "VELIKIN" else 1.0
+		draw_set_transform(Vector2(-208, -62) * focus, 0, Vector2.ONE * (1.0 + 0.85 * focus))
 	draw_rect(Rect2(57, 7, 270, 154), Color("#110e1e"))
 	draw_rect(Rect2(54, 4, 270, 154), Color("#ffedc5"))
 	draw_texture_rect(River.SKY, Rect2(60, 10, 258, 137), false)
@@ -193,7 +330,13 @@ func _photo() -> void:
 
 func _kitchen() -> void:
 	draw_texture_rect_region(Hall, Rect2(-148, 0, 612, 168), Rect2(0, 492, 1672, 449))
-	_person(7 if shot == "answer" else 6, 245, 182, 161, voice == "GRUBOV")
+	var pose := 12 if time < 0.55 or (action == "boiled" and time > 1.5 and time < 2.15) else 13
+	if shot == "ring":
+		pose = 13 if time < 0.3 else 14
+	elif shot == "answer":
+		pose = 15
+	draw_texture_rect_region(Cast, Rect2(192, 97, 92, 84), Rect2(1216, 789, 249, 226))
+	_pose(pose, 239, 104, 87, voice == "GRUBOV")
 	_table(-6, 393)
 	draw_texture_rect_region(Props, Rect2(92, 70, 74, 43), Rect2(1670, 413, 480, 280))
 	for i in 5:

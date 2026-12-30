@@ -15,6 +15,8 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 ## Lviv story scenes
 
+- The palace actors are about a fifth smaller. The running and jumping frames now stage the rooftop entrance, and the partners use both distinct idle poses. In the residence, a cue on each line selects the reaction, with legs animated from distance travelled. The 16 waist-up frames in art/night/gestures.png were generated with ImageGen under the same project terms, using ministry.png as reference for a transparent grid of page turns, photograph handoff, glasses adjustment, gestures and phone reactions. Godot draws them at belt anchors and uses a shared pausable scene clock. The audit passed 706 checks including cue advance and a paused stage clock. Native captures used a scripted jump to the bridge duel.
+
 - Start opens on the rooftop for about 15 seconds. The radio still plays in the forest with control of Sova. Fresh Start replays the short promise. Retry, Continue and the bridge rematch bypass it.
 - Winning Lviv still saves the stop before the bridge. The residence follows the bridge for about 71 seconds, including Blinov’s walk, the photograph and the Chef’s call. Space or West advances a beat. Enter or South skips just the current scene. Results still wait for release before taking the next call.
 - StoryCutscene owns the captions, pacing and input. StoryStage draws the 384 × 168 world below a separate full-resolution Owl Radio text layer. Existing Effects cues carry the page and phone beats. No voice track.

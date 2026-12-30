@@ -400,12 +400,15 @@ func _audit_campaign() -> void:
 	await _frames(15)
 	var scene := game.find_child("StoryCutscene", true, false)
 	_check(scene != null and scene.index == 0 and not game.result.visible, "Bridge skip opens the residence before rewards")
+	var stage_clock: float = scene.stage.clock
 	await _send_key(KEY_SPACE)
-	_check(scene.index == 1, "Space advances one palace beat")
+	_check(scene.index == 1 and scene.stage.action == "back" and scene.stage.clock > stage_clock,
+		"Space advances the page gesture without resetting the animation clock")
 	await _tap_pad(JOY_BUTTON_START)
 	var frozen: float = scene.elapsed
+	stage_clock = scene.stage.clock
 	await _frames(15)
-	_check(paused and scene.elapsed == frozen, "Pause holds the palace scene")
+	_check(paused and scene.elapsed == frozen and scene.stage.clock == stage_clock, "Pause holds both palace dialogue and motion")
 	await _tap_pad(JOY_BUTTON_START)
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(4)
