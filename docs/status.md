@@ -15,8 +15,8 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 
 ## Lviv story scenes
 
-- Reviewed implementation `43d4273`. See the [cast and cutscene guide](cutscenes.md) for visual references, sprite sheets, acting, camera timing and review steps.
-- Native Godot captures confirmed PRESIDENT, GENERAL, PRESS SECRETARY and CHEF beside the original dialogue and controls. Actor IDs still drive staging and colour. All 706 checks passed with `bash tools/check.sh --audit`.
+- Reviewed implementation `5ec80c8`. See the [cast and cutscene guide](cutscenes.md) for visual references, sprite sheets, acting, camera timing and review steps.
+- Native Godot captures confirmed PRESIDENT, GENERAL, SECRETARY and CHEF beside the original dialogue and controls. MINISTER is reserved for the silent diplomat. Actor IDs still drive staging and colour. All 706 checks passed with `bash tools/check.sh --audit`.
 - The palace knows only “Left” and “Right”. The print uses fixed poses and cuts to a still bus crop. In a direct 24 fps Godot capture the 104 full-photo frames and 74 close-up frames each matched pixel for pixel within their shot. The audit passed before a final crop adjustment, verified in the capture.
 - Blinov now carries the photograph across the room in the same charcoal suit and burgundy tie. The unnamed foreign minister tries to speak during the second pan and adjusts his glasses when Velikin asks for the Chef. Dialogue and running time are unchanged.
 - The earlier cast pass seated Velikin at the head of the table, gave Gerasimkin a sideways glance and brought Grubov to the kitchen phone. The rooftop uses the playable heroes’ running, jumping and idle frames.
