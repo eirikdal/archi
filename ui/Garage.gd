@@ -66,7 +66,8 @@ func _make_card(hero: String) -> void:
 	content.owner = self
 	var heading := Label.new()
 	heading.text = hero.to_upper()
-	heading.add_theme_font_size_override("font_size", 19)
+	heading.add_theme_font_override("font", preload("res://art/fonts/OwlRadioDisplay-Regular.ttf"))
+	heading.add_theme_font_size_override("font_size", 24)
 	heading.add_theme_color_override("font_color", GOLD if hero == "Sova" else TEAL)
 	content.add_child(heading)
 	var row := HBoxContainer.new()
@@ -97,8 +98,8 @@ func _make_card(hero: String) -> void:
 	row.add_child(preview)
 	_previews[hero] = preview
 	var detail := Label.new()
-	detail.add_theme_constant_override("line_spacing", 0)
-	detail.add_theme_font_size_override("font_size", 15)
+	detail.add_theme_constant_override("line_spacing", 2)
+	detail.add_theme_font_size_override("font_size", 19)
 	detail.add_theme_color_override("font_color", MUTED)
 	content.add_child(detail)
 	_details[hero] = detail

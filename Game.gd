@@ -191,6 +191,12 @@ func _change_score(track: AudioStream, offset := 0.0, level_db := -14.0) -> void
 	fade.chain().tween_callback(outgoing.queue_free)
 
 
+func _style_hud_label(label: Label, font_size: int) -> void:
+	label.uppercase = true
+	label.add_theme_font_override("font", ForestRadio.LETTERS)
+	label.add_theme_font_size_override("font_size", font_size)
+
+
 func _create_mission_hud() -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -198,7 +204,9 @@ func _create_mission_hud() -> CanvasLayer:
 	_mission_label = Label.new()
 	_mission_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_mission_label.add_theme_color_override("font_color", Color("#f6dfad"))
-	_mission_label.add_theme_font_size_override("font_size", 18)
+	_mission_label.add_theme_font_override("font", ForestRadio.DISPLAY)
+	_mission_label.uppercase = true
+	_mission_label.add_theme_font_size_override("font_size", 23)
 	layer.add_child(_mission_label)
 	_mission_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_mission_label.offset_left = -420
@@ -220,7 +228,7 @@ func _create_mission_hud() -> CanvasLayer:
 	_mission_progress.offset_top = 52
 	_mission_progress.offset_bottom = 60
 	_weapon_label = Label.new()
-	_weapon_label.add_theme_font_size_override("font_size", 16)
+	_style_hud_label(_weapon_label, 20)
 	_weapon_label.add_theme_color_override("font_shadow_color", Color("#101b32"))
 	_weapon_label.add_theme_constant_override("shadow_offset_x", 1)
 	_weapon_label.add_theme_constant_override("shadow_offset_y", 2)
@@ -252,11 +260,11 @@ func _create_mission_hud() -> CanvasLayer:
 				mark.polygon = PackedVector2Array([Vector2.ZERO, Vector2(4, -11), Vector2(6, -12), Vector2(3, -2)])
 			_hero_panel.add_child(mark)
 	for hint in [_sova_hint, _rys_hint]:
-		hint.add_theme_font_size_override("font_size", 14)
+		_style_hud_label(hint, 18)
 		_hero_panel.add_child(hint)
 	_signature_hint = Label.new()
 	_signature_hint.position = Vector2(8, 42)
-	_signature_hint.add_theme_font_size_override("font_size", 14)
+	_style_hud_label(_signature_hint, 18)
 	_hero_panel.add_child(_signature_hint)
 	_charge = ColorRect.new()
 	_charge.position = Vector2(0, 63)
@@ -270,7 +278,7 @@ func _create_mission_hud() -> CanvasLayer:
 	_update_hero_hud()
 	_shield_hint = Label.new()
 	_shield_hint.text = "ARMOR"
-	_shield_hint.add_theme_font_size_override("font_size", 15)
+	_style_hud_label(_shield_hint, 19)
 	_shield_hint.add_theme_color_override("font_color", Color("#72e1de"))
 	_shield_hint.position = Vector2(24, 166)
 	layer.add_child(_shield_hint)
@@ -278,7 +286,7 @@ func _create_mission_hud() -> CanvasLayer:
 	var teamwork := Label.new()
 	teamwork.text = "TEAMWORK"
 	teamwork.position = Vector2(20, 178)
-	teamwork.add_theme_font_size_override("font_size", 12)
+	_style_hud_label(teamwork, 16)
 	layer.add_child(teamwork)
 	_teamwork_meter = ProgressBar.new()
 	_teamwork_meter.position = Vector2(79, 6)
@@ -295,10 +303,10 @@ func _create_mission_hud() -> CanvasLayer:
 	_teamwork_meter.size = Vector2(120, 9)
 	_team_count = Label.new()
 	_team_count.position = Vector2(205, -2)
-	_team_count.add_theme_font_size_override("font_size", 15)
+	_style_hud_label(_team_count, 19)
 	teamwork.add_child(_team_count)
 	_team_cue = Label.new()
-	_team_cue.add_theme_font_size_override("font_size", 17)
+	_style_hud_label(_team_cue, 21)
 	_team_cue.add_theme_constant_override("outline_size", 5)
 	_team_cue.add_theme_color_override("font_outline_color", Color("#091021"))
 	_team_cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -308,12 +316,12 @@ func _create_mission_hud() -> CanvasLayer:
 	_team_cue.hide()
 	_assist_hint = Label.new()
 	_assist_hint.position = Vector2(0, 16)
-	_assist_hint.add_theme_font_size_override("font_size", 14)
+	_style_hud_label(_assist_hint, 18)
 	_assist_hint.add_theme_color_override("font_shadow_color", Color("#091021"))
 	teamwork.add_child(_assist_hint)
 	_tag_hint = Label.new()
 	_tag_hint.position = Vector2(20, 214)
-	_tag_hint.add_theme_font_size_override("font_size", 18)
+	_style_hud_label(_tag_hint, 22)
 	_tag_hint.add_theme_color_override("font_shadow_color", Color("#091021"))
 	_tag_hint.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(_tag_hint)

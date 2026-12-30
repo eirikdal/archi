@@ -2,7 +2,8 @@ extends Node2D
 ## The first call plays at the trailhead while the player has control.
 signal finished
 
-const LETTERS := preload("res://art/fonts/TrailRadio-Regular.ttf")
+const LETTERS := preload("res://art/fonts/OwlRadio-Regular.ttf")
+const DISPLAY := preload("res://art/fonts/OwlRadioDisplay-Regular.ttf")
 const TEXT_SIZE := 35
 const RADIO := preload("res://art/effects/ng_radio.wav")
 const CHIRP := preload("res://art/effects/ng_page.wav")
@@ -155,7 +156,7 @@ static func draw_speech(canvas: CanvasItem, origin: Vector2, speaker: String, wo
 	canvas.draw_polyline(bubble, INK, 5)
 	canvas.draw_rect(Rect2(-284, 4, 114, 42), INK)
 	canvas.draw_rect(Rect2(-284, 4, 5, 42), accent)
-	canvas.draw_string(LETTERS, Vector2(-268, 36), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 31, accent)
+	canvas.draw_string(DISPLAY, Vector2(-268, 36), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 31, accent)
 	var baseline := 86 if words.contains("\n") else 105
 	canvas.draw_multiline_string(LETTERS, Vector2(-284, baseline), words, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, -1, INK)
 	canvas.draw_set_transform(Vector2.ZERO)

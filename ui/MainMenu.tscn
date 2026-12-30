@@ -1,10 +1,12 @@
-[gd_scene load_steps=11 format=3 uid="uid://cp60i4v27hr2r"]
+[gd_scene load_steps=12 format=3 uid="uid://cp60i4v27hr2r"]
 
 [ext_resource type="Script" uid="uid://djxreaqyldgab" path="res://ui/MainMenu.gd" id="1_b00nv"]
 [ext_resource type="Texture2D" path="res://art/menu/rooftop.png" id="2_rn8js"]
 [ext_resource type="AudioStream" uid="uid://cgdchpncwd4fh" path="res://art/music/OakForestV2.mp3" id="3_nmrkx"]
 
-[ext_resource type="FontFile" path="res://art/fonts/TrailRadio-Regular.ttf" id="4_title"]
+[ext_resource type="FontFile" path="res://art/fonts/OwlRadioDisplay-Regular.ttf" id="4_title"]
+
+[ext_resource type="FontVariation" path="res://art/fonts/OwlCaps.tres" id="5_caps"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 content_margin_left = 14.0
@@ -51,7 +53,8 @@ border_width_bottom = 3
 border_color = Color(0.91, 0.74, 0.41, 1)
 
 [sub_resource type="Theme" id="Theme"]
-default_font_size = 17
+default_font = ExtResource("5_caps")
+default_font_size = 21
 Button/colors/font_color = Color(0.95, 0.9, 0.8, 1)
 Button/colors/font_focus_color = Color(0.04, 0.07, 0.14, 1)
 Button/styles/normal = SubResource("Button")
@@ -179,7 +182,7 @@ theme_override_constants/separation = 26
 [node name="Controls" type="Label" parent="BoardCenter/OptionsPanel/VBoxContainer/ControlGuide"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.8, 0.87, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 text = "KEYBOARD\nA / D or Left / Right  Move\nC  Rys claws / pounce\nHold C  Sova glide / release on gold\nSpace  Jump    Shift  Slide\nS / Down  Crouch    Down + Space  Drop\nX / Z  Fire    Q  Signature    E  Assist\n1  Sova    2  Rys     Esc  Menu"
 horizontal_alignment = 1
 
@@ -187,7 +190,7 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.8, 0.87, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 horizontal_alignment = 1
 
 [node name="BackButton" type="Button" parent="BoardCenter/OptionsPanel/VBoxContainer"]

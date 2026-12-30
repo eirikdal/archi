@@ -1,6 +1,13 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/PauseMenu.gd" id="1_pause"]
+
+[ext_resource type="FontVariation" path="res://art/fonts/OwlCaps.tres" id="5_caps"]
+[ext_resource type="FontFile" path="res://art/fonts/OwlRadioDisplay-Regular.ttf" id="4_title"]
+
+[sub_resource type="Theme" id="PauseTheme"]
+default_font = ExtResource("5_caps")
+default_font_size = 22
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 content_margin_left = 32.0
@@ -29,6 +36,7 @@ anchor_bottom = 1.0
 
 [node name="Panel" type="PanelContainer" parent="Shade/Center"]
 layout_mode = 2
+theme = SubResource("PauseTheme")
 theme_override_styles/panel = SubResource("Panel")
 
 [node name="Buttons" type="VBoxContainer" parent="Shade/Center/Panel"]
@@ -38,7 +46,9 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Shade/Center/Panel/Buttons"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.52, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 32
+uppercase = true
+theme_override_fonts/font = ExtResource("4_title")
 text = "Paused"
 horizontal_alignment = 1
 
@@ -61,6 +71,6 @@ focus_neighbor_bottom = NodePath("../Resume")
 [node name="Hint" type="Label" parent="Shade/Center/Panel/Buttons"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.81, 0.88, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 18
 text = "South  Select    Start / East  Resume"
 horizontal_alignment = 1

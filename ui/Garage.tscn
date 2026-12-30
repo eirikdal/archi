@@ -1,7 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://ui/Garage.gd" id="1_garage"]
 [ext_resource type="Texture2D" path="res://art/night/garage.png" id="2_workshop"]
+
+[ext_resource type="FontVariation" path="res://art/fonts/OwlCaps.tres" id="5_caps"]
+[ext_resource type="FontFile" path="res://art/fonts/OwlRadioDisplay-Regular.ttf" id="4_title"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 content_margin_left = 13.0
@@ -48,7 +51,8 @@ border_width_bottom = 2
 border_color = Color(0.91, 0.74, 0.41, 1)
 
 [sub_resource type="Theme" id="Theme"]
-default_font_size = 16
+default_font = ExtResource("5_caps")
+default_font_size = 21
 Button/colors/font_color = Color(0.95, 0.9, 0.8, 1)
 Button/colors/font_focus_color = Color(1, 0.92, 0.7, 1)
 Button/styles/normal = SubResource("Button")
@@ -97,28 +101,30 @@ mouse_filter = 2
 [node name="Title" type="Label" parent="Header/HeaderText"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.99, 0.84, 0.61, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 34
+uppercase = true
+theme_override_fonts/font = ExtResource("4_title")
 text = "Petro’s garage"
 horizontal_alignment = 1
 
 [node name="ResultTitle" type="Label" parent="Header/HeaderText"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 25
 horizontal_alignment = 1
 
 [node name="ResultDetail" type="Label" parent="Header/HeaderText"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.88, 0.8, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 21
 horizontal_alignment = 1
 
 [node name="GearRewards" type="Label" parent="Header/HeaderText"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.89, 0.87, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 horizontal_alignment = 1
 
 [node name="Bench" type="VBoxContainer" parent="."]
@@ -128,7 +134,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 88.0
-offset_top = -275.0
+offset_top = -289.0
 offset_right = -88.0
 offset_bottom = -16.0
 theme_override_constants/separation = 8
@@ -151,7 +157,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.9, 0.87, 0.83, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 
 [node name="NextButton" type="Button" parent="Bench/Footer/FooterRow"]
 unique_name_in_owner = true

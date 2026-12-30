@@ -259,7 +259,7 @@ func _draw_dialogue() -> void:
 		draw_rect(Rect2(-340, -16, 680, 83), Color("#fff1cc"))
 		draw_rect(Rect2(-340, -16, 120, 32), RADIO.INK)
 		draw_rect(Rect2(-340, -16, 5, 32), accent)
-		draw_string(RADIO.LETTERS, Vector2(-326, 9), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, accent)
+		draw_string(RADIO.DISPLAY, Vector2(-326, 9), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, accent)
 		draw_string(RADIO.LETTERS, Vector2(-324, 49), dialogue[_line][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 35, RADIO.INK)
 	draw_string(RADIO.LETTERS, Vector2(167, 292), "ENTER  SKIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#fff1cc"))
 	draw_set_transform(Vector2.ZERO)
