@@ -116,6 +116,10 @@ Keep PC as the first playtest target. Before sharing a Web build, align the inte
 
 ### Asset workflow
 
+**Standing animation direction.** Start with a silhouette that explains the action at gameplay size. Draw individual pixel cels for each character's preparation, weight transfer, contact and recovery. Check that the planted boot stays put, a supporting hand touches its partner and hits land on the contact frame. Give the eye time to read a held pose. Preserve the game's palette and crisp pixel edges. Review at normal speed in both directions with sound off. Fades, glow, screen shake and particles should be subtle accents. Avoid rapid flashes, camera jolts, color-only signals and effects that mask incoming attacks.
+
+**Tag-team source.** [tag_team.png](../art/night/tag_team.png) is original project artwork authored by Codex for Owlboys using hand-keyed pixel masks, joint coordinates and a local sprite packer. Visual references are the project's [Sova](../art/night/sova.png) and [Rys](../art/night/rys.png) sheets. No external sprites or likenesses. Each hero has three rows of eight 64 × 56 transparent right-facing cels at native world resolution, with a boot anchor at (32, 50). [TeamStrike.gd](../scripts/effects/TeamStrike.gd) names the cels and controls the holds.
+
 The older art sessions repeatedly ran into uneven grids, missing transparency, clipped pixels and inconsistent facing. Fix the handoff between concept and playable art before commissioning a large batch.
 
 1. **Choose one reference.** Use the approved tactical owl and lynx designs from option B. Check that the amber visor and red scarf on Sova and the copper mask and teal scarf on Rys stand out against both the river and the trees.

@@ -3,6 +3,7 @@ extends SceneTree
 ## Append -- --audit to exercise round endings, retries, and sprite checks.
 
 var failures := 0
+const GameTeamStrike := preload("res://scripts/effects/TeamStrike.gd")
 const ForestProp := preload("res://scenes/ForestProp.gd")
 const Gear := preload("res://scripts/Gear.gd")
 const Infantry := preload("res://scenes/enemies/ForestScout.gd")
@@ -1542,13 +1543,14 @@ func _audit_signatures() -> void:
 	await process_frame
 	_check(game._assist_hint.text == "E  •  Spend all · Switch to Rys · Death From Above"
 		and game._assist_hint.modulate == Color("#ffce64"), "Sova sees the cost and switch to Rys in gold")
-	await _send_key(KEY_E)
-	_check(is_instance_valid(source) and source._hp == 14 and source.frost_remaining > 1.0
-		and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Rys",
-		"Death From Above breaks through armor, spends the meter and switches to Rys")
 	var camera := p.get_node("Camera2D") as Camera2D
-	_check(p._finishing and camera.offset.y > 0 and is_zero_approx(camera.offset.x),
-		"Rys lands a vertical impact while Sova covers the handoff")
+	var kick_before := camera.offset.length()
+	await _send_key(KEY_E)
+	_check(is_instance_valid(source) and source._hp == 24 and source.frost_remaining > 1.0
+		and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Rys",
+		"Death From Above freezes before contact and immediately switches to Rys")
+	_check(p._finishing and camera.offset.length() <= kick_before,
+		"The tag adds no jolt to the previous reflection kick")
 	await _send_key(KEY_Q)
 	_check(not p.mirror_active() and not p._guard.visible and p._weapon.visible and not p.signature_ready() and p._dash_remaining <= 0.0 and p.signature_cooldown > 5.5,
 		"Switching to Rys cannot bypass the shared six-second cooldown")
@@ -1604,12 +1606,15 @@ func _audit_signatures() -> void:
 	_check(game._assist_hint.text == "E  •  Spend all · Switch to Sova · The Alley-Oop"
 		and game._assist_hint.modulate == Color("#ffce64"), "Rys sees the cost and switch to Sova in gold")
 	await _send_key(KEY_E)
-	_check(not is_instance_valid(follow_up) and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Sova",
-		"The Alley-Oop hits one armored target, spends the meter and switches to Sova")
-	_check(p._finishing and camera.offset.x < 0 and is_zero_approx(camera.offset.y),
-		"Sova recoils from the shot while Rys vaults forward")
+	_check(is_instance_valid(follow_up) and follow_up._hp == 24 and p.tag_time == 0.0 and p.teamwork == 0 and p.hero_id == "Sova",
+		"Alley-Oop spends and switches before damage")
+	_check(p._finishing and camera.offset.is_zero_approx(),
+		"The wind-up leaves the camera steady")
 	await _send_key(KEY_2)
-	await _frames(370)
+	_check(p.gfx.visible and p.hero_id == "Rys", "Switch during the throw restores live controls and art")
+	await _frames(55)
+	_check(not is_instance_valid(follow_up), "Switching does not cancel a committed kick")
+	await _frames(315)
 	_check(not p._finishing and camera.offset.is_zero_approx() and Engine.time_scale == 1.0,
 		"A subsequent switch clears the finisher and camera kick")
 	p.position = Vector2(170, 34.7)
@@ -1910,7 +1915,9 @@ func _audit_gamepad() -> void:
 		_check(game._assist_hint.text.begins_with("North  •  Spend all"), "Full Teamwork names the pad finisher input")
 		before = target._hp
 		await _tap_pad(JOY_BUTTON_Y)
-		_check(p.hero_id != hero and p.teamwork == 0 and target._hp < before, "North spends Teamwork and switches from %s" % hero)
+		_check(p.hero_id != hero and p.teamwork == 0 and target._hp == before, "North immediately tags out %s" % hero)
+		await _frames(55)
+		_check(target._hp == before - (10 if hero == "Sova" else 26), "Pad finisher damages on contact from %s" % hero)
 
 	var old_game := game.get_instance_id()
 	_pad_button(JOY_BUTTON_A, true)
@@ -2063,7 +2070,7 @@ func _audit_opening_teamwork(pad: bool) -> void:
 		349: KEY_E, 363: KEY_C, 409: KEY_2, 438: KEY_E}
 	var releases := {100: KEY_SPACE, 136: KEY_E, 170: KEY_C, 353: KEY_E, 358: KEY_SPACE,
 		388: KEY_C, 394: KEY_D, 413: KEY_2, 442: KEY_E}
-	for tick in 455:
+	for tick in 501:
 		await physics_frame
 		if presses.has(tick) or releases.has(tick):
 			var down := presses.has(tick)
@@ -2331,18 +2338,26 @@ func _audit_team_impact() -> void:
 		_check("Spend all" in game._assist_hint.text, "Valid squad immediately clears a prior miss")
 		await _send_key(KEY_E)
 		_check(group[1]._hp == 24 and p.teamwork == 0, "Spend and switch precede the second beat")
-		await _frames(18)
+		await _frames(38)
+		_check(group[0]._hp == 24 and group[1]._hp == 24 and not p.gfx.visible,
+			"The airborne pose precedes both primary and group damage")
+		await _frames(15)
+		if direction < 0:
+			_check(not is_instance_valid(group[0]) and group[1]._hp == 24,
+				"Boots hit the front guard before the guard behind him")
+		await _frames(9)
 		if direction == 1:
 			_check(group[0]._hp == 14 and group[1]._hp == 16 and group[2]._hp == 16
 				and group[3]._hp == 24 and group[3].frost_remaining > 0,
 				"Frost hits nearby ground and roof once and preserves distant freeze")
 		else:
 			_check(not is_instance_valid(group[0]) and group[1]._hp == 12 and group[2]._hp == 24
-				and group[3]._hp == 24, "Leftward volley pierces only the lane behind the primary")
+				and group[3]._hp == 24, "Leftward dropkick pierces only the lane behind the primary")
 		for unit in group:
 			if is_instance_valid(unit):
 				unit.queue_free()
-		await _frames(20)
+		await _frames(40)
+		_check(p.gfx.visible and p._team_pose == null, "Recovery restores the player sprite")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)
 
@@ -2377,7 +2392,7 @@ func _audit_crossfire() -> void:
 		"Tagging Rys freezes armored infantry and clears tracers")
 	_check(p.teamwork == PlayerBase.TEAMWORK_DODGE + PlayerBase.TEAMWORK_CROSSFIRE,
 		"A clean dodge and useful Crossfire earn separate rewards")
-	_check(p._swap_time > 0.8 and p._swap_pose != null, "Crossfire keeps the outgoing partner visible")
+	_check(game.get_children().any(func(child): return child is GameTeamStrike and child.move == GameTeamStrike.Move.CROSS), "Crossfire keeps the outgoing partner visible")
 	var prior := gunner._hp
 	await _send_key(KEY_1)
 	_check(p._swap_time > 0.25 and p._swap_time < 0.4, "Ordinary swaps have a shorter handoff")

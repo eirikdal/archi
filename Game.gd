@@ -576,7 +576,6 @@ func _crossfire(partner_call: bool) -> void:
 		return
 	var shots := selection.shots
 	var targets := selection.targets
-	var color := Color("#72f7ff") if ice else Color("#ffce64")
 	var tank_in_reach := selection.tank_in_reach
 	var aircraft := selection.aircraft
 	var team_target: Node2D
@@ -589,44 +588,56 @@ func _crossfire(partner_call: bool) -> void:
 	for shot in shots:
 		shot.set_physics_process(false)
 		shot.queue_free()
+	if not targets.is_empty():
+		impact = targets[0].lynx_target_center()
+	elif aircraft and charged:
+		impact = aircraft.lynx_target_center()
+	elif tank_in_reach:
+		impact = tank.global_position
+	elif not shots.is_empty():
+		impact = shots[0].global_position
+	else:
+		impact = origin
+	var strike := TeamStrike.new()
+	add_child(strike)
 	if assist:
-		_partner_assist(ice, origin, color, targets, shots)
+		strike.start(player, impact, TeamStrike.Move.ASSIST)
+		_partner_assist(ice, targets)
 		return
 	if charged:
-		if team_target:
-			impact = team_target.lynx_target_center()
-		elif aircraft:
-			impact = aircraft.lynx_target_center()
-		else:
-			impact = tank.global_position
 		var facing := signf(impact.x - origin.x)
-		if facing == 0.0:
-			facing = player.gfx.scale.x
-		player.spend_teamwork(facing)
-		_team_feedback("Death From Above" if ice else "The Alley-Oop")
-		if not team_target and aircraft:
-			aircraft.charged_tag()
-		_finisher(ice, impact, facing)
-		var strike := TeamStrike.new()
-		add_child(strike)
-		strike.start(player, impact, ice, true)
+		player.spend_teamwork(facing if facing != 0 else player.gfx.scale.x)
+		strike.start(player, impact, TeamStrike.Move.ELBOW if ice else TeamStrike.Move.KICK)
+		_team_feedback("Death From Above" if ice else "The Alley-Oop", 0.72)
 		if team_target:
-			strike.squad = true
-			strike.contact.connect(_follow_through.bind(ice, origin, impact, targets, strike), CONNECT_ONE_SHOT)
-	elif not shots.is_empty() or not targets.is_empty() or tank_in_reach:
+			# Secure the opening on E. The partner owns the hit even if the
+			# player moves or switches again before the landing.
+			if not ice:
+				# Pin only the four bodies in the kick lane. A charging runner
+				# must not pass through the boots during the wind-up.
+				var lane: Array[Node2D] = [team_target]
+				for unit in targets:
+					if unit != team_target and _in_lane(origin, impact, unit.lynx_target_center()):
+						lane.append(unit)
+						if lane.size() == 4:
+							break
+				lane.sort_custom(func(a, b): return impact.distance_squared_to(a.lynx_target_center()) < impact.distance_squared_to(b.lynx_target_center()))
+				targets = lane
+				for unit in lane:
+					strike.lane.append(unit.lynx_target_center())
+					unit.tag_hold = TeamStrike.CONTACT + TeamStrike.DRIVE
+			strike.contact.connect(_follow_through.bind(origin, impact, targets, strike))
+		elif aircraft:
+			aircraft.charged_tag()
+	else:
+		strike.start(player, impact, TeamStrike.Move.CROSS)
+	if not charged and (not shots.is_empty() or not targets.is_empty() or tank_in_reach):
 		var before := player.teamwork
 		player.earn_teamwork(PlayerBase.TEAMWORK_CROSSFIRE)
 		_team_feedback("Crossfire  +%d" % (player.teamwork - before) if before < player.teamwork else "Crossfire")
-	var focused := charged and not ice and is_instance_valid(team_target)
-	if focused:
-		team_target.reflected_hit(26)
-	for index in mini(targets.size(), 6 if ice else (0 if focused else 2)):
+	for index in mini(targets.size(), 6 if ice else (0 if charged else 2)):
 		var enemy := targets[index]
 		var infantry := enemy is ForestCrossing.ScoutScript
-		if not charged:
-			_tag_line(origin, enemy.global_position - Vector2(0, 15 if infantry else 0), color)
-		if charged and index > 0:
-			_tag_line(impact, enemy.lynx_target_center(), color, true)
 		if ice and infantry:
 			enemy.crossfire_freeze()
 		elif ice:
@@ -635,71 +646,50 @@ func _crossfire(partner_call: bool) -> void:
 			enemy.apply_damage(18, true)
 		else:
 			enemy.apply_damage(18)
-	if charged and ice and is_instance_valid(team_target):
-		team_target.reflected_hit(10)
+	# Boss interrupts retain their original input frame, range and cap.
 	if tank_in_reach:
-		if not charged or team_target:
-			_tag_line(origin, tank.global_position, color)
 		tank.relay_strike(4 if charged and not team_target else 0)
-	if not charged:
-		player.Feedback.burst(player, origin, Vector2(player.gfx.scale.x, 0), "claw" if ice else "wing")
 
-# Resolve the second beat only on exposed squad members from this call.
-# The opening strike already paid its boss damage and primary hit.
-func _follow_through(ice: bool, origin: Vector2, impact: Vector2, targets: Array[Node2D], strike: TeamStrike) -> void:
+func _in_lane(origin: Vector2, impact: Vector2, point: Vector2) -> bool:
+	var axis := origin.direction_to(impact)
+	return not axis.is_zero_approx() and (point - impact).dot(axis) >= 0 \
+		and absf((point - origin).cross(axis)) <= TeamStrike.HALF_WIDTH
+
+func _follow_through(index: int, origin: Vector2, impact: Vector2, targets: Array[Node2D], strike: TeamStrike) -> void:
 	if _round_state != RoundState.ACTIVE:
 		return
-	var axis := origin.direction_to(impact)
-	for i in range(1, targets.size()):
+	var ice := index < 0
+	var extras := 0
+	for i in range(0 if ice else index, targets.size() if ice else index + 1):
 		var unit := targets[i]
 		if not is_instance_valid(unit) or unit.is_queued_for_deletion() or unit.collision_layer == 0:
 			continue
 		var point: Vector2 = unit.lynx_target_center()
 		if origin.distance_to(unit.global_position) > 225.0:
 			continue
-		if ice:
-			if impact.distance_to(point) > TeamStrike.RADIUS:
+		if i > 0:
+			if ice and impact.distance_to(point) > TeamStrike.RADIUS:
 				continue
-		else:
-			if (point - impact).dot(axis) < 0 or absf((point - origin).cross(axis)) > TeamStrike.HALF_WIDTH:
+			if not ice and not _in_lane(origin, impact, point):
 				continue
 		var ray := PhysicsRayQueryParameters2D.create(origin, point, 1, [player.get_rid()])
 		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
 			continue
-		if unit.reflected_hit(8 if ice else 12):
-			strike.hits.append(point)
-			if strike.hits.size() == (5 if ice else 3):
+		var damage := (10 if ice else 26) if i == 0 else (8 if ice else 12)
+		if unit.team_hit(damage):
+			strike.mark_hit(point)
+			if i > 0:
+				extras += 1
+			if extras == 5:
 				break
 
-func _finisher(diving: bool, impact: Vector2, facing: float) -> void:
-	# Immediate opener, including the single capped boss strike.
-	if diving:
-		var high := impact + Vector2(-facing * 31, -62)
-		for i in range(-1, 2):
-			var spacing := Vector2(facing * i * 6, 0)
-			_tag_line(high + spacing, impact + spacing, Color("#72f7ff"), true)
-		player.Feedback.burst(player, impact, Vector2.DOWN, "claw_snap")
-	else:
-		var origin := player.finisher_muzzle(facing)
-		var ray := origin.direction_to(impact)
-		_tag_line(origin, impact, Color("#ffce64"), true)
-		player.Feedback.burst(player, impact, ray, "wing")
-		player.Feedback.burst(player, origin, ray, "hit")
-
-func _partner_assist(ice: bool, origin: Vector2, color: Color, targets: Array[Node2D], shots: Array[Node2D]) -> void:
+func _partner_assist(ice: bool, targets: Array[Node2D]) -> void:
 	var before := player.teamwork
 	player.begin_assist()
 	var effect := "Rys · Freeze" if ice else ("Sova · Intercept" if targets.is_empty() else "Sova · Volley")
 	_team_feedback("%s  +%d" % [effect, player.teamwork - before], 0.55)
-	var impact: Vector2 = targets[0].lynx_target_center() if not targets.is_empty() else shots[0].global_position
-	var strike := TeamStrike.new()
-	add_child(strike)
-	strike.start(player, impact, ice, false)
-	for shot in shots:
-		_tag_line(origin, shot.global_position, color)
 	for index in mini(targets.size(), 3 if ice else 2):
 		var enemy := targets[index]
-		_tag_line(origin, enemy.lynx_target_center(), color)
 		if ice:
 			if enemy is ForestCrossing.ScoutScript:
 				enemy.rys_assist()
@@ -707,21 +697,6 @@ func _partner_assist(ice: bool, origin: Vector2, color: Color, targets: Array[No
 				enemy.freeze()
 		else:
 			enemy.apply_damage(6)
-
-func _tag_line(start: Vector2, end: Vector2, color: Color, thin := false) -> void:
-	var streak := Line2D.new()
-	streak.points = PackedVector2Array([start, end])
-	streak.default_color = color
-	streak.width = 2.0 if thin else 5.0
-	streak.z_index = 5
-	add_child(streak)
-	var fade := streak.create_tween()
-	fade.tween_property(streak, "width", 1.5, 0.16)
-	if thin:
-		fade.parallel().tween_property(streak, "modulate:a", 0.0, 0.20)
-	else:
-		fade.tween_property(streak, "modulate:a", 0.0, 0.44)
-	fade.tween_callback(streak.queue_free)
 
 func _team_feedback(message: String, duration := 1.0) -> void:
 	_call_result = message

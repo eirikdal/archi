@@ -10,6 +10,7 @@ const FIRE_Y := 22.0
 var player: PlayerBase
 var _hp := 8
 var frost_remaining := 0.0
+var tag_hold := 0.0
 var state := "approach"
 var _timer := 0.0
 var _flash := 0.0
@@ -63,18 +64,26 @@ func reflected_hit(amount: int) -> bool:
 func lynx_strike() -> bool:
 	return apply_damage(8)
 
-func apply_damage(amount: int) -> bool:
+func team_hit(amount: int) -> bool:
+	return apply_damage(amount, true)
+
+func apply_damage(amount: int, team := false) -> bool:
 	if _hp <= 0:
 		return false
-	Feedback.burst(self, global_position, Vector2(signf(position.x - player.position.x), 0), "hit")
+	if not team:
+		Feedback.burst(self, global_position, Vector2(signf(position.x - player.position.x), 0), "hit")
 	_hp -= amount
 	_flash = 0.14
 	if _hp <= 0:
-		Feedback.burst(self, global_position, Vector2.RIGHT, "death")
+		if not team:
+			Feedback.burst(self, global_position, Vector2.RIGHT, "death")
 		queue_free()
 	return true
 
 func _physics_process(delta: float) -> void:
+	if tag_hold > 0:
+		tag_hold = maxf(0, tag_hold - delta)
+		return
 	_age += delta
 	if _age > 18.0:
 		queue_free()

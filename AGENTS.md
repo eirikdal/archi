@@ -28,6 +28,12 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 - Correct the status if tests are pending or fail. Do not treat simulator/automated checks as a real-device or human playtest, and distinguish proposed work from explicitly approved work.
 - Finish with a short summary, commit/reference, verification and next step. Keep unrelated ideas in the plan, not in the active task.
 
+## Animate the action
+
+- Prefer original, character-specific pixel art drawn frame by frame. Match the existing palette, proportions, boot anchors and nearest-neighbor scale. Make the action physically believable through weight shifts, clear silhouettes, anticipation, visible contact, a short hold and recovery.
+- Let poses carry the meaning. Use fades, glow, camera shake, particles and other effects sparingly, only to reinforce a readable action. Avoid rapid flashes and obscured hazards. Make cues work without color, sound or camera movement alone.
+- Watch real-time gameplay from Start at the normal zoom in both directions. Check hand and foot contact, hit timing, input response and readability on busy backgrounds before adding effects. See the [asset workflow](docs/reboot.md#asset-workflow).
+
 ## Make one change playable
 
 - Prefer subtle in-world animation, lighting and artwork for gameplay hints. Give players room to discover the solution without large written instructions.
