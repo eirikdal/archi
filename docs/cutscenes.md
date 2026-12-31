@@ -1,10 +1,20 @@
-# Owlboys · Directing the long table
+# Owlboys · Cutscene direction
 
 The first mission makes a promise on a roof and keeps it on a bridge. The palace scene lets the player enjoy knowing something the people in charge have yet to discover. The bus made it.
 
-This guide covers the two Lviv scenes and the Kyiv callback in Godot. See the [campaign bible](story-bible.md) for the full arc. [The field guide](characters.md) covers the heroes. [StoryCutscene.gd](../scenes/StoryCutscene.gd) holds the current script and durations. [StoryStage.gd](../scenes/StoryStage.gd) holds the blocking, camera and sprite regions. Change the lines there to keep one authoritative script.
+This guide covers the two Lviv scenes and the Kyiv callback in Godot. See the [campaign bible](story-bible.md) for the full arc. [The field guide](characters.md) covers the heroes. [StoryCutscene.gd](../scenes/StoryCutscene.gd) holds the current script and durations. [StoryStage.gd](../scenes/StoryStage.gd) holds the blocking, camera and sprite regions. Edit spoken lines in StoryCutscene.gd first and carry the changes into the bible.
 
-## The cast at a glance
+## Direction for every scene
+
+- Establish where and when we are. Name Ukraine early. Add an intertitle only to orient the player or land a joke. Give the picture time to answer it.
+- Track what each side knows. Lviv gives the Ministry two unknowns, Left and Right. Kyiv adds the same bus. Save the network for Poltava. Check the bible and the preceding shot before revealing a name, prop or clue.
+- Let Rys volunteer them both. Give Sova the dry, economical reply. Alternate quiet human beats with official farce. Let curiosity earn an occasional visual joke. Never gate progress on it or interrupt a rescue.
+- Identify partners by helmet portrait and colour in play. Keep Sova blue and Rys yellow, with one readable line at a time. In staged scenes give the actors room. Check silhouettes and palette against the source sprites and record new art sources here.
+- When a combat stance reads wrong, draw a relaxed pose for the scene. Play a thought with a glance, a hand or a shift of weight. Hold still long enough to see the response.
+- Start around three seconds for a short staged line. On longer lines, allow a second to find the speaker and roughly 12–15 characters per second to read. Tune by watching. Give a glance or punchline an extra beat when it earns one. Advance automatically when the hold ends. Let Space or West advance early and Enter or South skip. Pause freezes both acting and dialogue. Playable overhead banter stays short, never blocks input and yields to danger.
+- Keep the next objective clear after a skip or retry. Watch from the real entry point at normal speed, pause and advance, then inspect rendered screenshots at game scale for eyelines, caption clearance and continuity.
+
+## Current cast and staging
 
 Use titles in palace captions and player-facing transcripts. Velikin is PRESIDENT, Gerasimkin is GENERAL, Blinov is SECRETARY and Grubov is CHEF. Use MINISTER for the foreign minister, who stays silent in this scene. Keep character names in the beat data for poses, colours and sound. The rooftop still labels SOVA and RYS.
 
@@ -22,28 +32,41 @@ The waiter carries a tray and supplies a moving measure of the table’s length.
 
 ## Play the sequence
 
-1. **Rooftop, about 15 seconds.** Use the game’s own running, jumping, crouching and idle frames. Rys has already promised they will go. Let Sova’s “We go” land before the radio flashes. The player still takes Petro’s call with control in the forest.
-2. **Bridge, then residence.** Give the rescue its own ending. Begin the roughly 76-second residence scene after the bus crosses. Start close enough to read a page turn. The title gives away the absurdity of the undisclosed location.
+1. **Rooftop, about 23 seconds.** Let the partners wait together in relaxed poses. Rys has already promised they will go. Let Sova’s “We go” land before the radio flashes. The player still takes Petro’s call with control in the forest.
+2. **Bridge, then residence.** Give the rescue its own ending. Begin the roughly 106-second residence scene after the bus crosses. Start close enough to read a page turn. The title gives away the absurdity of the undisclosed location.
 3. **The first pan.** Take 6.5 seconds to travel 1,536 stage pixels on “Yes, Mr President.” The flowers, clock, waiter and minister establish distance. At the far end, the general’s report is twenty minutes old. The photograph is eight minutes old. Give the audience time to do the subtraction.
 4. **The long walk.** Blinov retrieves the print and sets off. Cut to “Eleven minutes later” and pick up the walk near Velikin. Match the card to the outstretched hand. The print proves the bus survived. The palace has no names for the two figures yet. Blinov calls them “Left” and “Right” with complete professional confidence. Save any identification for a scene that earns it. Cut to a closer view of the bus for the next question.
-5. **The second pan.** The President wants the two people who stopped a tank found. The audience knows what “General” costs now. Start again, travel just 520 pixels in 1.6 seconds and stop by the flowers. During the 2.6-second hold, the minister’s raised finger falls at 0.55 seconds. He straightens his glasses at 1.18 seconds. Keep “Never mind. Get me the Chef.” with Velikin.
+5. **The second pan.** The President wants the two people who stopped a tank found. The audience knows what “General” costs now. Start again, travel just 520 pixels in 1.6 seconds and stop by the flowers. During the hold, the minister’s raised finger falls at 0.55 seconds. He straightens his glasses at 1.18 seconds. Keep “Never mind. Get me the Chef.” with Velikin.
 6. **Kitchen.** Cut from blue windows to copper pans. Keep the handset on the cradle until Grubov answers. End on “Good evening. How many in your party?” Let the garage own the next input.
-7. **Kyiv, about 21 seconds.** Finish boarding first. Cut directly to the Secretary with the photograph. Recognise the two figures before the plate. The President signed the report, so the Secretary finds a way to leave it intact. The Chef did find the pair. Withholding his fee until he stops them changes the contract. Use the two fixed ends of the table, with no pan.
+7. **Kyiv, about 30 seconds.** Finish boarding first. Cut directly to the Secretary with the photograph. Recognise the two figures before the plate. The President signed the report, so the Secretary finds a way to leave it intact. The Chef did find the pair. Withholding his fee until he stops them changes the contract. Use the two fixed ends of the table, with no pan.
+
+## Intertitles
+
+Orient the player once per journey. LVIV, UKRAINE appears over the rooftop’s caption strip for nearly four seconds. Leave the moving sky and street lights visible. The first trip to the palace opens on a two-line gold card that locates us in Russia and withholds the address. The architects answer over the room. Preserve ELEVEN MINUTES LATER as a single line. Cut straight to the Secretary on the next visit.
+
+The 9.9-second transition includes the original 6.8-second travel map. Stamp the destination at 5.5 seconds and leave the last 3.1 seconds for KYIV, THE FOLLOWING MORNING. It skips with the map. Future map stops supply their own `arrival` in [Campaign.gd](../scripts/Campaign.gd). Use a card to cover distance, a changed season or a comic delay. Pass on it if the next shot already does the job.
 
 ## Drawing and timing
 
 Use the early Monkey Island adventures as a reference for staging, colour clusters and comic pauses. Build original Owlboys sets. Keep gilt and reflected light in the room, broad readable shapes on the actors and a few bright pixels on the prop that matters. Check at normal size before adding facial detail. Preserve the smaller ensemble proportions and the red neckerchief from cast option B.
 
 - Godot 4.8 renders a 384 × 168 stage at 3× inside the 1152 × 648 frame. Keep Owl Radio captions and input hints at full resolution outside the stage. Use the existing Effects cues and let silent beats stay silent.
-- Each beat contains a shot, seconds, speaker, line and optional action. Use stage time for a reaction that restarts with a line and the shared clock for motion spanning lines. Both respect pause. Allow a player to advance before a pose finishes.
+- Each beat contains a shot, seconds, speaker, line and optional action. Use stage time for a reaction that restarts with a line and the shared clock for motion spanning lines. Both respect pause. `hold_seconds` keeps the last pose up for any extra reading time, while the shared clock keeps the scenery alive. Silent moves retain their authored duration. Time radio lines by hand with the same reading budget and keep movement live where available.
+- ImageGen adapted the game sprites into unarmed poses for [rooftop.png](../art/night/rooftop.png) under the project owner’s output terms. Downsample with Lanczos, clean the alpha edges and register each lower body in an 80 × 80 cell. Sova looks level, up and down on row one. Seated Rys rests, offers a palm, points to himself and lifts his chin on row two. Keep his boots clear of the radio. Use the beat’s action tag so skipping resets the gesture.
 - Draw the hall in world coordinates. Apply the pan once. After mirroring the general, restore the negative camera offset before drawing Blinov. Keep the chair planted across page turns and align Blinov’s hips across the wider handoff cell. The walk uses his first torso over distance-driven legs.
 - Treat the photo as one still. Sample a fixed pose for each hero in print coordinates. Keep the live rooftop animation separate. The bus close-up crops the same composition without moving anything inside the frame.
 - The minister uses four equal cells in one row. Grubov uses four individually anchored regions in two rows. Keep transparent padding, mipmaps and the checked-in import settings. The original ministry sheet still supplies the waiter and kitchen details. The older gestures sheet is superseded.
 - The set uses generated [interiors](../art/night/residence.png), [props](../art/night/table.png) and [supporting cast](../art/night/ministry.png) under the project owner’s OpenAI output terms. Extend the middle tabletop between fixed end caps. Preserve clean sight lines above it.
 
+## Partner portraits
+
+ImageGen adapted the original gameplay helmets from sova.png and rys.png into [partners.png](../art/night/partners.png) under the project owner’s output terms. Keep a plain midnight field, silver swept brow and gold lens for Sova on the left, copper tufts and cyan visor for Rys on the right. Godot reduced the paired image with Lanczos sampling to two 48 × 48 cells. Keep mipmaps off and use nearest filtering.
+
+Use one 30-pixel portrait inside the existing 36-pixel overhead line. Keep the helmet still so it reads during a jump. Signal bars occupy a separate strip when the speaker is absent. A visible speaker gets the pointer instead, including during a handoff. Local radio replies reuse the same art beside the name in the existing tab. Let the actors carry the performance in full cutscenes.
+
 ## Off-screen radio callers
 
-The caller shares the existing cream speech bubble. The portrait sits at its left edge, leaving the full two lines of Owl Radio lettering and the pointer to the receiver. A visible speaker gets the ordinary bubble. Olha calls into the garage, while Petro answers from the bus. At the Kyiv receiver both voices come over the set. Keep the pickup scenes, overhead banter and palace captions separate.
+The caller shares the existing cream speech bubble. The portrait sits at its left edge, leaving the full two lines of Owl Radio lettering and the pointer to the receiver. A local hero gets the smaller portrait tab. Olha calls into the garage, while Petro answers from the bus. At the Kyiv receiver both voices come over the set. Keep the pickup scenes, overhead banter and palace captions separate.
 
 [callers.png](../art/night/callers.png) is a 96 × 96 atlas. ImageGen created the original square four-pose artwork under the project owner’s output terms. The brief used a midnight background, chunky warm highlights and cool shadows, matched right-facing shoulders, and a fixed head position across each row. Godot reduced the square to 96 pixels with Lanczos sampling. Import without mipmaps and draw each 48 × 48 cell at 2× with nearest filtering before the existing scene zoom.
 
@@ -55,8 +78,8 @@ The caller shares the existing cream speech bubble. The portrait sits at its lef
 
 ## Review a future change
 
-Run `bash tools/check.sh --import --audit` after sprite changes. Start fresh from the title, watch once without advancing, then try Space or West to advance and Enter or South to skip each scene independently. Pause mid-pan. Check that Continue, retry and the bridge rematch bypass the rooftop and that skipping into results does not equip anything.
+Run `bash tools/check.sh --import --audit` after sprite changes. Start fresh from the title, watch once without advancing, then try Space or West to advance and Enter or South to skip each scene independently. Pause mid-pan. Check that Continue, retry and the bridge rematch bypass the rooftop and that a skip preserves progress, gear and settings. Read the next objective without relying on a skipped line.
 
-Watch the photo from hand to hand at normal speed. Check the far end after the camera settles, the walking silhouette, the minister’s interrupted gesture and the phone cradle. Try the scene muted. If a new line has to explain a gesture, try holding the pose first.
+Read each line at normal speed while watching the actors. Inspect real screenshots at 3× for foot placement, hand contact and text clearance. Watch the photo from hand to hand. Check the far end after the camera settles, the walking silhouette, the minister’s interrupted gesture and the phone cradle. Try the scene muted. If a new line has to explain a gesture, try holding the pose first.
 
 For later chapters, the table can measure the growing distance between a report and reality. Bring it back when that distance changes. Keep the satire aimed at the officials and give civilians their own uninterrupted moments. The next planned visit introduces the trolley. The Minister still has no spoken name.

@@ -8,7 +8,7 @@ A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead,
 
 Open `project.godot` in **Godot 4.8 stable**, press **F5** and select **Start**. After the rooftop prologue, stay by the radio for Petro’s call, or run ahead or switch to Rys to cut it short. Retry Mission skips the call.
 
-Listen in on Sova and Rys between patrols. They speak one at a time overhead. A blue **S** marks Sova’s lines and a yellow **R** marks Rys’s. A pointer marks the speaker, and radio bars beside the initial mean your partner is out of view. Returning the teddy changes the village exchange. Keep moving as you read. Danger can cut a conversation short, and Retry skips lines you’ve already seen.
+Listen in on Sova and Rys between patrols. They speak one at a time overhead. Look for Sova’s owl helmet in blue or Rys’s lynx visor in yellow. A pointer marks a visible speaker. Radio bars beside a portrait mean your partner is out of view. Returning the teddy changes the village exchange. Keep moving as you read. Danger can cut a conversation short, and Retry skips lines you’ve already seen.
 
 Open **Options** for controls. For the two-hand layout, keep your left hand on A/D, S, Space and Shift. Use J to fire, K for technique, L for assist or a full-meter finisher, I for signature and M to switch to the other hero. Both keyboard layouts are active. Follow the arrows to the right and jump over logs. The green first-aid kit restores up to 25 HP if you're hurt. Your remaining health carries onto the bridge. Kyiv offers retries at the rail signal and at extraction once you reach them.
 

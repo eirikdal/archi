@@ -41,7 +41,7 @@ Compress the seasons openly. Lviv night runs into Kyiv dawn. A late-summer cut l
 
 Three people in animal gear. An owl waits for the right instant. A lynx gets there early. A hedgehog makes it possible for somebody else to be late.
 
-### Sova · Owl · Blue S
+### Sova · Owl · Blue owl portrait
 
 Round lenses, layered wing plates, one earcup always lifted for the people behind him. He can tell which sound in a room has stopped. He remembers names, counts twice and sometimes waits for a pattern that won’t repeat.
 
@@ -53,7 +53,7 @@ Mirror Wing makes patience playable. Catch, return, give Rys a clear landing. Sp
 
 He starts by checking Petro’s count. At the ferry he accepts Nadia’s word. In the last scene he hears a stranger answering the radio and leaves the headset where it is.
 
-### Rys · Lynx · Yellow R
+### Rys · Lynx · Yellow lynx portrait
 
 Tufted hood, forward lean, claws already testing the sill. He spots a landing before he spots a chair. He tells people the step is his favourite seat so the passenger who gets carsick can have the window.
 
@@ -169,6 +169,8 @@ Six families, one bridge and the man who went back for Rys’s mother.
 
 ### Before the call · live
 
+**LVIV, UKRAINE** · THE NIGHT THE PHONE LINES WENT QUIET
+
 On a moonlit rooftop Rys has already made a promise on Sova’s behalf.
 
 **Rys**  How long do we stay up here?
@@ -231,9 +233,11 @@ Mykola loads a curved blue plate onto the trailer. A yellow crescent of old pain
 
 ### The long table · live
 
-THE PRESIDENTIAL RESIDENCE  /  AN UNDISCLOSED LOCATION
+**MEANWHILE, SOMEWHERE IN RUSSIA…**
 
-PREVIOUSLY DISCLOSED BY SEVERAL ARCHITECTS
+AT AN UNDISCLOSED LOCATION
+
+Cut to THE PRESIDENTIAL RESIDENCE. Hold the room under PREVIOUSLY DISCLOSED BY SEVERAL ARCHITECTS.
 
 Velikin turns a page. It is blank. He turns it back.
 
@@ -314,6 +318,8 @@ Everyone heard Olha’s warning. Someone has to notice her chair is empty.
 **Olha**  Так. Somebody had to stay to say it twice.
 
 **Petro**  Owlboys, get in. From now on, wherever they call, we go.
+
+The ticket route gives way to **KYIV, THE FOLLOWING MORNING** before the bus roof becomes playable.
 
 At dawn Olha gives Petro the west stop and budgets the last warning herself. Sova answers, “We’ll hold the station. You call the last bus.” Leave the handoff in the objective if the radio is cut short. REACH OLHA’S STATION points west even on a fresh mission retry.
 
@@ -565,6 +571,8 @@ Taras passes him the spanner without being asked. The two men shake hands with t
 
 ### 03D · Express service
 
+**MEANWHILE, AT THE OTHER END OF THE TABLE…**
+
 The waiter finally reaches the President with his tea. He touches the cup. “Could I have this hot?” Cut to the waiter strapping a kettle to Blinov’s little electric trolley. Beside it is the photograph. Cut straight to the President taking the cup.
 
 **President**  Which one had Left and Right?
@@ -584,6 +592,8 @@ The Chef’s carbon copy rides underneath the saucer. A new line charges for thr
 One room is warm. Borys wants everybody in it before he sits down.
 
 ### 04A · The culture hall
+
+**KHARKIV · THE FIRST SNOW**
 
 Snow hangs in the blue hour between tram wires. A man in slippers has cleared exactly one path through it. Rys bounds over the last drift.
 
@@ -1243,6 +1253,8 @@ Hold one more stop. Iryna takes a pencilled name off the departures board and ha
 
 ### Credits · Spring work
 
+**THE FOLLOWING MORNING · PLANTING SEASON**
+
 The Harvester unfolds with the full ceremony of the boss reveal. A tiny attachment on two familiar trolley wheels plants one sunflower seed. Mykola checks the spacing. Perfect. Pull back to an immense field. The planting continues under the names.
 
 ### 08H · Correction
@@ -1303,7 +1315,7 @@ If the player skipped the boot exchange, the nut still belongs to Rys. If the pl
 
 Give the residence a fixed horizon, cream stone and absurd empty space. Give the bus crowded silhouettes and warm practical lights. Spend animation on a lifted earcup, a hand hesitating at a key ring and one dashboard pixel. Hold the big camera move for the Harvester.
 
-During play, use Owl Radio capitals and one speaker at a time. Keep blue S, yellow R and proposed orange Y legible by shape and letter. Anchor to the visible speaker, use radio bars for an absent partner and leave a beat before a reply. Danger, rescues and action prompts take priority. Pause freezes the exchange. Skip stale replies after a retry.
+During play, use Owl Radio capitals and one speaker at a time. Use blue for the owl helmet, yellow for the lynx visor and eventually orange for the hedgehog’s raised welding mask. Test the silhouettes without colour. Anchor to the visible speaker, use radio bars for an absent partner and leave a beat before a reply. Danger, rescues and action prompts take priority. Pause freezes the exchange. Skip stale replies after a retry.
 
 ### History and invention
 

@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 31 December 2026 against `de82542`. [Campaign story bible](story-bible.md) is the eight-chapter writing reference.
+Last reviewed 31 December 2026 against `73bae91`. [Campaign story bible](story-bible.md) is the eight-chapter writing reference.
 
 ## Direction
 
@@ -12,6 +12,13 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Milestone 21.1 is implemented in the baseline: one-button partner assists and direct Teamwork finishers. Earlier 19.3–19.4 controls are historical; see the current [phase-two plan](phase-two.md#211--partner-assists-and-direct-finishers).
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
+
+## Story pacing and partner portraits
+
+- Start opens on LVIV, UKRAINE. Sova watches the set while Rys sits and gestures. The first palace visit opens in Russia and Kyiv follows the travel map the next morning. See [cutscene direction](cutscenes.md) for the acting, portrait sources and reading guidelines.
+- Staged lines advance automatically after the reading hold. Space or West moves on early and Enter or South skips the scene. The camera keeps its original timing. Both pickups and radio calls allow more time to read. The short overhead exchanges still give way to combat.
+- Linux Godot 4.8 passed all 740 checks with `bash tools/check.sh --audit` after asset import. The uninterrupted story exceeded the old 60,000-frame test limit, now 70,000 in both runners. Coverage includes natural completion, skip, pause, retries, keyboard layouts, simulated gamepad, hero changes, both Kyiv paths and portrait bounds. Native 3× review from Start checked the seated pose, radio and portrait handoffs. No hardware controller or tablet test.
+- Next playtest — Can first-time readers catch Rys’s gesture and the reply while following the captions? Check whether the long table still earns its pauses at the new pace.
 
 ## The Ministry of Victory
 
@@ -32,21 +39,21 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Native Godot captures confirmed PRESIDENT, GENERAL, SECRETARY and CHEF beside the original dialogue and controls. MINISTER is reserved for the silent diplomat. Actor IDs still drive staging and colour. All 706 checks passed with `bash tools/check.sh --audit`.
 - The palace knows only “Left” and “Right”. The print uses fixed poses and cuts to a still bus crop. In a direct 24 fps Godot capture the 104 full-photo frames and 74 close-up frames each matched pixel for pixel within their shot. The audit passed before a final crop adjustment, verified in the capture.
 - Blinov now carries the photograph across the room in the same charcoal suit and burgundy tie. The unnamed foreign minister tries to speak during the second pan and adjusts his glasses when Velikin asks for the Chef. The cast pass kept the original timing. The subsequent story pass extends the order to find the pair.
-- The earlier cast pass seated Velikin at the head of the table, gave Gerasimkin a sideways glance and brought Grubov to the kitchen phone. The rooftop uses the playable heroes’ running, jumping and idle frames.
+- The earlier cast pass seated Velikin at the head of the table, gave Gerasimkin a sideways glance and brought Grubov to the kitchen phone.
 - Godot 4.8 Linux passed all 706 checks with `bash tools/check.sh --import --audit`. Native render review used a direct scene entry for the handoff, walk, arrival and interrupted reply. Tests include controller events, scene skips, pause, the garage and both Kyiv routes. Physical controller and iPad remain unverified.
 - The [previous Pages deployment](https://github.com/eirikdal/archi/actions/runs/52766699699) passed for `6692adc`. Check the new deployment after push. No implementation blocker.
 - Next playtest — Can you see the minister start to answer before Velikin cuts him off, without losing the joke about the table?
 
-- Start opens on the rooftop for about 15 seconds. The radio still plays in the forest with control of Sova. Fresh Start replays the short promise. Retry, Continue and the bridge rematch bypass it.
-- Winning Lviv still saves the stop before the bridge. The residence follows the bridge for about 76 seconds, including Blinov’s walk, the photograph and the Chef’s call. Space or West advances a beat. Enter or South skips just the current scene. Results still wait for release before taking the next call.
+- Start opens on the rooftop for about 23 seconds. The radio still plays in the forest with control of Sova. Fresh Start replays the short promise. Retry, Continue and the bridge rematch bypass it.
+- Winning Lviv still saves the stop before the bridge. The residence follows the bridge for about 106 seconds, including Blinov’s walk, the photograph and the Chef’s call. Space or West advances a beat. Enter or South skips just the current scene. Results still wait for release before taking the next call.
 - StoryCutscene owns the captions, pacing and input. StoryStage draws the 384 × 168 world below a separate full-resolution Owl Radio text layer. Existing Effects cues carry the page and phone beats. No voice track.
 
 ## Overhead banter
 
-- Between patrols, a blue **S** identifies Sova and a yellow **R** identifies Rys. Each Owl Radio badge is 38 px wide, down from 68 px. A pointer marks a visible speaker and signal bars identify an absent partner. Switching with M during speech follows the speaker through the handoff without changing the line. Story calls, combat, controls and both font assets are unchanged.
+- Between patrols, a blue owl portrait identifies Sova and a yellow lynx portrait identifies Rys. Each 30 px helmet replaces the old initial. A pointer marks a visible speaker and signal bars identify an absent partner. Switching with M during speech follows the speaker through the handoff without changing the line. Story calls, combat, controls and both font assets are unchanged.
 - A 1.35-second opening, a 0.20-second gap and up to 1.55 seconds for the reply. The bus keeps one short remark after the last sign. The village window opens 120 world pixels earlier so the answer can land before the next patrol. The village stop is on the far left by then. Incoming danger or team feedback can end the exchange, including during the gap. The crew skips a reply if the current run would reach another patrol within a second.
 - Godot 4.8 stable on Linux. `bash tools/check.sh --audit` passed 696 assertions without engine errors, including both keyboard layouts, simulated controller, the outgoing partner, pause, cue interruption, retry and a new Start, rooftop warnings, both Kyiv routes and the rescue.
-- Captured the initials at normal speed in native OpenGL at 1152×648 with dummy audio. Entered from Start with a simulated controller and pressed M twice during the first exchange. Both initials fit alongside the signal bars and stayed readable through both switches. Human reading comfort, controller hardware, keyboard rollover, Windows and tablet play remain unverified.
+- Earlier baseline captured the initials at normal speed in native OpenGL at 1152×648 with dummy audio. Entered from Start with a simulated controller and pressed M twice during the first exchange. Both initials fit alongside the signal bars and stayed readable through both switches. Human reading comfort, controller hardware, keyboard rollover, Windows and tablet play remain unverified.
 
 **Web test.** [CI](https://github.com/eirikdal/archi/actions/runs/52719465855) and [Pages](https://github.com/eirikdal/archi/actions/runs/52719709634) passed. The export image still logs missing system fontconfig support. The [live game](https://eirikdal.github.io/archi/) served index.pck matching blob `a655ad7` on [ac03fa9](https://github.com/eirikdal/archi/commit/ac03fa9) with normal curl TLS verification. All 696 checks passed on that pack via Godot 4.8 headless and `--main-pack`. In isolated Chromium with SwiftShader and certificate errors ignored, Enter from Start, D, X and spaced jumps showed yellow R with radio bars, then blue S with its pointer in Oak Forest.
 
