@@ -2,7 +2,7 @@
 
 The first mission makes a promise on a roof and keeps it on a bridge. The palace scene lets the player enjoy knowing something the people in charge have yet to discover. The bus made it.
 
-This guide covers the two Lviv scenes in Godot. [The field guide](characters.md) covers the heroes. [StoryCutscene.gd](../scenes/StoryCutscene.gd) holds the current script and durations. [StoryStage.gd](../scenes/StoryStage.gd) holds the blocking, camera and sprite regions. Change the lines there to keep one authoritative script.
+This guide covers the two Lviv scenes and the Kyiv callback in Godot. See the [campaign bible](story-bible.md) for the full arc. [The field guide](characters.md) covers the heroes. [StoryCutscene.gd](../scenes/StoryCutscene.gd) holds the current script and durations. [StoryStage.gd](../scenes/StoryStage.gd) holds the blocking, camera and sprite regions. Change the lines there to keep one authoritative script.
 
 ## The cast at a glance
 
@@ -23,11 +23,12 @@ The waiter carries a tray and supplies a moving measure of the table’s length.
 ## Play the sequence
 
 1. **Rooftop, about 15 seconds.** Use the game’s own running, jumping, crouching and idle frames. Rys has already promised they will go. Let Sova’s “We go” land before the radio flashes. The player still takes Petro’s call with control in the forest.
-2. **Bridge, then residence.** Give the rescue its own ending. Begin the roughly 71-second residence scene after the bus crosses. Start close enough to read a page turn. The title gives away the absurdity of the undisclosed location.
+2. **Bridge, then residence.** Give the rescue its own ending. Begin the roughly 76-second residence scene after the bus crosses. Start close enough to read a page turn. The title gives away the absurdity of the undisclosed location.
 3. **The first pan.** Take 6.5 seconds to travel 1,536 stage pixels on “Yes, Mr President.” The flowers, clock, waiter and minister establish distance. At the far end, the general’s report is twenty minutes old. The photograph is eight minutes old. Give the audience time to do the subtraction.
 4. **The long walk.** Blinov retrieves the print and sets off. Cut to “Eleven minutes later” and pick up the walk near Velikin. Match the card to the outstretched hand. The print proves the bus survived. The palace has no names for the two figures yet. Blinov calls them “Left” and “Right” with complete professional confidence. Save any identification for a scene that earns it. Cut to a closer view of the bus for the next question.
-5. **The second pan.** The audience knows what “General” costs now. Start again, travel just 520 pixels in 1.6 seconds and stop by the flowers. During the 2.6-second hold, the minister’s raised finger falls at 0.55 seconds. He straightens his glasses at 1.18 seconds. Keep “Never mind. Get me the Chef.” with Velikin.
+5. **The second pan.** The President wants the two people who stopped a tank found. The audience knows what “General” costs now. Start again, travel just 520 pixels in 1.6 seconds and stop by the flowers. During the 2.6-second hold, the minister’s raised finger falls at 0.55 seconds. He straightens his glasses at 1.18 seconds. Keep “Never mind. Get me the Chef.” with Velikin.
 6. **Kitchen.** Cut from blue windows to copper pans. Keep the handset on the cradle until Grubov answers. End on “Good evening. How many in your party?” Let the garage own the next input.
+7. **Kyiv, about 21 seconds.** Finish boarding first. Cut directly to the Secretary with the photograph. Recognise the two figures before the plate. The President signed the report, so the Secretary finds a way to leave it intact. The Chef did find the pair. Withholding his fee until he stops them changes the contract. Use the two fixed ends of the table, with no pan.
 
 ## Drawing and timing
 
@@ -58,4 +59,4 @@ Run `bash tools/check.sh --import --audit` after sprite changes. Start fresh fro
 
 Watch the photo from hand to hand at normal speed. Check the far end after the camera settles, the walking silhouette, the minister’s interrupted gesture and the phone cradle. Try the scene muted. If a new line has to explain a gesture, try holding the pose first.
 
-For later chapters, the table can measure the growing distance between a report and reality. Bring it back when that distance changes. Keep the satire aimed at the officials and give civilians their own uninterrupted moments. Further appearances and a name for the minister remain open.
+For later chapters, the table can measure the growing distance between a report and reality. Bring it back when that distance changes. Keep the satire aimed at the officials and give civilians their own uninterrupted moments. The next planned visit introduces the trolley. The Minister still has no spoken name.

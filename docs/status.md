@@ -1,6 +1,6 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 30 December 2026. The Lviv rooftop and residence now bookend the first mission.
+Last reviewed 31 December 2026 against `de82542`. [Campaign story bible](story-bible.md) is the eight-chapter writing reference.
 
 ## Direction
 
@@ -13,6 +13,13 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Assists give distinct choices. Rys exposes a shield for follow-up fire. Sova can stop a marksman shot while Rys advances. At full Teamwork with a target, the gold E line says “Spend all · Switch to Rys” or “Spend all · Switch to Sova”, followed by the finisher name. Normal assists still name the partner. The web footer lists keyboard and controller shortcuts. The active hero name and HP use separate areas above the health bar.
 - Real iPad touch controls/native iPad export are not verified. Keep them separate from the current PC combat pass.
 
+## The Ministry of Victory
+
+- Lviv and Kyiv are playable. The first photograph puts Left and Right under investigation. Kyiv returns to the residence after boarding for a separately skippable exchange about the same two figures, the registration plate, the signed report and the Chef’s unpaid bill. There is no additional unlocked stop.
+- The opening HUD gives the bridge or station objective after a call, including on early departure and retries. Olha chooses the pickup and asks for the next call. On the village roof, stand beside the cat and hold Down for 0.55 seconds. Its crown is cosmetic. Returning the teddy, lighting the steps, gaining the shield and taking the cat aboard have no new requirements.
+- Godot 4.8 Linux passed 730 checks with `bash tools/check.sh --audit`. Coverage includes early exit, retries, caption bounds, crown timing and reset, both Kyiv paths, controller skip and natural completion. Native review used staged rooftop positions and a direct 24 fps capture of the Lviv ending and Kyiv exchange. Physical controller and iPad unverified.
+- Next playtest — Is the second visit quick enough after Olha boards? Check that the players remember who hired the Chef. Poltava, the longer garage inserts, third hero and tractor are planned only.
+
 ## Radio portraits
 
 - Reviewed `1ae79c9`. [Portrait workflow and cues](cutscenes.md#off-screen-radio-callers). Petro and Olha share a two-row pixel atlas. Olha reacts on the second garage call, Petro on “Seven” and the tractor request. In-person replies keep their original width. No new lines, waits or inputs. Mykola has no radio lines yet.
@@ -24,14 +31,14 @@ A playable PC-first Godot 4.8 pixel-art action game about two partners helping p
 - Reviewed implementation `5ec80c8`. See the [cast and cutscene guide](cutscenes.md) for visual references, sprite sheets, acting, camera timing and review steps.
 - Native Godot captures confirmed PRESIDENT, GENERAL, SECRETARY and CHEF beside the original dialogue and controls. MINISTER is reserved for the silent diplomat. Actor IDs still drive staging and colour. All 706 checks passed with `bash tools/check.sh --audit`.
 - The palace knows only “Left” and “Right”. The print uses fixed poses and cuts to a still bus crop. In a direct 24 fps Godot capture the 104 full-photo frames and 74 close-up frames each matched pixel for pixel within their shot. The audit passed before a final crop adjustment, verified in the capture.
-- Blinov now carries the photograph across the room in the same charcoal suit and burgundy tie. The unnamed foreign minister tries to speak during the second pan and adjusts his glasses when Velikin asks for the Chef. Dialogue and running time are unchanged.
+- Blinov now carries the photograph across the room in the same charcoal suit and burgundy tie. The unnamed foreign minister tries to speak during the second pan and adjusts his glasses when Velikin asks for the Chef. The cast pass kept the original timing. The subsequent story pass extends the order to find the pair.
 - The earlier cast pass seated Velikin at the head of the table, gave Gerasimkin a sideways glance and brought Grubov to the kitchen phone. The rooftop uses the playable heroes’ running, jumping and idle frames.
 - Godot 4.8 Linux passed all 706 checks with `bash tools/check.sh --import --audit`. Native render review used a direct scene entry for the handoff, walk, arrival and interrupted reply. Tests include controller events, scene skips, pause, the garage and both Kyiv routes. Physical controller and iPad remain unverified.
 - The [previous Pages deployment](https://github.com/eirikdal/archi/actions/runs/52766699699) passed for `6692adc`. Check the new deployment after push. No implementation blocker.
 - Next playtest — Can you see the minister start to answer before Velikin cuts him off, without losing the joke about the table?
 
 - Start opens on the rooftop for about 15 seconds. The radio still plays in the forest with control of Sova. Fresh Start replays the short promise. Retry, Continue and the bridge rematch bypass it.
-- Winning Lviv still saves the stop before the bridge. The residence follows the bridge for about 71 seconds, including Blinov’s walk, the photograph and the Chef’s call. Space or West advances a beat. Enter or South skips just the current scene. Results still wait for release before taking the next call.
+- Winning Lviv still saves the stop before the bridge. The residence follows the bridge for about 76 seconds, including Blinov’s walk, the photograph and the Chef’s call. Space or West advances a beat. Enter or South skips just the current scene. Results still wait for release before taking the next call.
 - StoryCutscene owns the captions, pacing and input. StoryStage draws the 384 × 168 world below a separate full-resolution Owl Radio text layer. Existing Effects cues carry the page and phone beats. No voice track.
 
 ## Overhead banter

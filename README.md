@@ -2,7 +2,7 @@
 
 A PC-first pixel-art run-and-gun set in Ukraine. When the phone lines went dead, Sova and Rys promised to answer every call for help. After the Owlboys clear a bridge for Petro’s passengers, he offers them a ride. His bus now takes the team across Ukraine to help people caught in the invasion.
 
-**[Character profiles and equipment](docs/characters.md)** · **[Cast and cutscene guide](docs/cutscenes.md)** · **[First reboot decisions and lessons](docs/first-reboot.md)** · [Proposed next phase](docs/phase-two.md) · [Instructions for coding assistants](AGENTS.md)
+**[Campaign story bible](docs/story-bible.md)** · **[Character profiles and equipment](docs/characters.md)** · **[Cast and cutscene guide](docs/cutscenes.md)** · **[First reboot decisions and lessons](docs/first-reboot.md)** · [Proposed next phase](docs/phase-two.md) · [Instructions for coding assistants](AGENTS.md)
 
 ## Try it
 
@@ -41,7 +41,7 @@ On the Web build, focus the game canvas and press a controller button so the bro
 
 ### Pack at the garage
 
-Finish Lviv to see the long table at the presidential residence after the bus crosses the bridge. Each scene advances automatically and skips separately. The garage opens after the story or immediately after a defeat. Retry bypasses the prologue. Hover or focus an attachment to preview it, even while locked. Click, press Enter or press South on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
+Finish Lviv to see the long table at the presidential residence after the bus crosses the bridge. Kyiv has a short return to the residence after Olha boards. Each scene advances automatically and skips separately. The garage opens after the story or immediately after a defeat. Retry bypasses the prologue. Hover or focus an attachment to preview it, even while locked. Click, press Enter or press South on an unlocked choice to equip it. Each hero carries one attachment. You can always return to the standard powers.
 
 | Attachment | Earn it by | Tradeoff |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ Each upper route offers a shield that absorbs one hit. You can carry one shield 
 
 ### Cross the village
 
-At 82%, look for a bus shelter and a teal bus. After the bus, double jump as Rys toward the workshop with blue and yellow flags. Jump again near the right edge to reach the brick building. A cat guards the last shield. Both roofs are optional. The street leads past two more soldiers and on to the bridge.
+At 82%, look for a bus shelter and a teal bus. After the bus, double jump as Rys toward the workshop with blue and yellow flags. Jump again near the right edge to reach the brick building. A cat guards the last shield. Stand still beside the inspector and hold Down to bow. Both roofs are optional. The street leads past two more soldiers and on to the bridge.
 
 At the shelter, either hero can hold **S / Down** or controller down by the teddy for half a second. Watch the bus windows after the bridge. Look for another chance to help at the dark steps in the Kyiv rail yard. Both stops are optional and use no Teamwork.
 
