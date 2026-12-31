@@ -9,10 +9,10 @@ const FreezeRelay := preload("res://scenes/KyivFreezeRelay.gd")
 const INTRO := [
 	["PETRO", "KYIV OUTSKIRTS. I'LL BRING THE BUS AROUND.
 MEET ME WEST OF THE WARNING STATION.", 4.0, 0.0],
-	["OLHA", "STILL HERE. THE SIREN'S ON BATTERIES.
-I CAN GIVE THEM ONE MORE WARNING.", 4.0, 0.0],
-	["SOVA", "KEEP THE RADIO PACKED, OLHA.
-WE'LL GET YOU TO THE STOP.", 3.8],
+	["OLHA", "PETRO, WEST STOP. SIREN'S ON BATTERIES.
+I'VE GOT ONE WARNING LEFT.", 4.0, 0.0],
+	["SOVA", "WE'LL HOLD THE STATION.
+YOU CALL THE LAST BUS.", 3.8],
 ]
 const STOP_X := -7380.0
 const HELICOPTER_X := -7430.0
@@ -322,7 +322,7 @@ func objective() -> String:
 		return "←  RAIL YARD"
 	if x <= -1450:
 		return "←  CHECKPOINT"
-	return "←  KYIV   •   OUTSKIRTS"
+	return "←  REACH OLHA'S STATION"
 
 
 func _physics_process(delta: float) -> void:

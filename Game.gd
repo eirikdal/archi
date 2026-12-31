@@ -463,11 +463,8 @@ func _begin_epilogue(at_x: float, passenger: bool) -> void:
 func _on_epilogue_finished() -> void:
 	if _round_state != RoundState.EPILOGUE:
 		return
-	if rescue:
-		_show_result(true)
-	else:
-		var residence := Story.play(self, false)
-		residence.finished.connect(_show_result.bind(true))
+	var residence := Story.play(self, false, Story.BREAKFAST if rescue else Story.TABLE)
+	residence.finished.connect(_show_result.bind(true))
 
 
 func _on_player_died() -> void:
@@ -502,9 +499,9 @@ func _show_result(won: bool) -> void:
 	if won:
 		detail.add_theme_font_override("font", ForestRadio.LETTERS)
 		detail.add_theme_font_size_override("font_size", 23)
-		detail.text = "PETRO  •  ALL ACROSS, ALL SAFE. DYAKUYU!\nTANK NEED TWO TRAILERS."
+		detail.text = "PETRO  •  ALL ACROSS, ALL SAFE. DYAKUYU!\nTHE TANK NEEDS TWO TRAILERS."
 		if rescue:
-			detail.text = "OLHA  •  ALL ABOARD. EVEN THE RADIO.\nEND OF THIS SHIFT."
+			detail.text = "OLHA  •  ALL ABOARD. EVEN THE RADIO.\nI'LL TAKE THE NEXT CALL."
 	else:
 		detail.text = "The bridge is still blocked." if duel_started else "Petro is still waiting."
 		if ride:
@@ -844,13 +841,17 @@ func _process(delta: float) -> void:
 			_begin_duel()
 		else:
 			_mission_progress.value = distance
-			var place := "OAK FOREST"
+			var place := "CLEAR BRIDGE FOR BUS" if distance < 1100 else "OAK FOREST"
 			if distance >= ForestCrossing.VILLAGE_X:
 				place = "VILLAGE"
 			elif distance > 3600.0:
 				place = "DEEP WOODS"
 			if crossing.cat_notice > 0.0:
-				place = "CAT INSPECTION  •  Passed."
+				place = "CAT INSPECTION  •  PASSED"
+				if crossing.village.crowned:
+					place = "HIS MAJESTY"
+				elif crossing.beside_cat():
+					place = "CAT INSPECTION  •  HOLD DOWN"
 			elif crossing.relay.notice > 0.0:
 				place = "SUPPLIES  •  Armor"
 				if crossing.relay.healed_amount > 0:

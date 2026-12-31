@@ -192,7 +192,7 @@ func _minister() -> void:
 	var frame := 0
 	if shot == "again" and time > 1.42:
 		frame = 2
-	elif shot == "flowers":
+	elif shot == "flowers" and action == "dismiss":
 		if time < 0.55:
 			frame = 1
 		elif time < 0.82:

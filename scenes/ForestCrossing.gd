@@ -43,6 +43,7 @@ var village: VillageScript
 var relay: RelayScript
 var cat_notice := 0.0
 var cat_approved := false
+var _bow_time := 0.0
 var player: PlayerBase
 var pickup_collected := false
 var collected_modules: Array[String] = []
@@ -199,15 +200,28 @@ func finish() -> void:
 		if child is Prop or child is ScoutScript or child is CapsuleScript or child is ShotScript or child is DroneScript:
 			child.queue_free()
 
+func beside_cat() -> bool:
+	return player.is_on_floor() and absf(player.position.x - CAT_X) < 24.0 \
+		and absf(player.position.y - VILLAGE_ROOFS[1].y) < 2.0
+
+
 func _physics_process(delta: float) -> void:
 	if active:
 		help_stop.update_help(player, delta)
 	cat_notice = maxf(0.0, cat_notice - delta)
-	if active and not cat_approved and player.is_on_floor():
-		if absf(player.position.x - CAT_X) < 24.0 and absf(player.position.y - VILLAGE_ROOFS[1].y) < 2.0:
+	if active and not village.crowned:
+		var near_cat := beside_cat()
+		if near_cat and not cat_approved:
 			cat_approved = true
 			village.cat_approved = true
 			cat_notice = 4.0
+		# A deliberate bow, never a passing slide or low shot.
+		var bow := near_cat and player.crouching and absf(player.velocity.x) < 1.0 \
+			and not Input.is_action_pressed("shoot")
+		_bow_time = _bow_time + delta if bow else 0.0
+		if _bow_time >= 0.55:
+			village.crowned = true
+			cat_notice = 2.4
 	shield_notice = maxf(0.0, shield_notice - delta)
 	if active and not player.health.shielded:
 		for pickup in shield_pickups:

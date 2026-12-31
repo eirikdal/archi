@@ -23,7 +23,7 @@ func begin(player: PlayerBase, camera: Camera2D, stop_x: float, shortcut: bool) 
 		["RYS", "ROOF'S CLEAR. SKY TOO." if shortcut else "STREET'S CLEAR. SKY TOO.", 2.35],
 		["OLHA", "KEEP A SEAT FOR THE RADIO.", 4.25],
 		["PETRO", "WINDOW SEAT. IT CAN MAKE THE NEXT CALL.", 6.70],
-		["OLHA", "SHELTER LIT. KYIV, WE'RE MOVING." if lights else "KYIV, THIS IS OLHA. WE'RE MOVING.", 8.25],
+		["OLHA", "SHELTER LIT. NEXT STOP, CALL IN." if lights else "OLHA HERE. NEXT STOP, CALL IN.", 8.25],
 	]
 
 

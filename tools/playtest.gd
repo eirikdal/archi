@@ -453,10 +453,16 @@ func _audit_campaign() -> void:
 	Gear.equip("Sova", "standard")
 	await _send_key(KEY_R)
 	await _frames(8)
+	_check(current_scene._mission_label.text.contains("OLHA"), "Kyiv retry names the station objective")
 	_check(current_scene.mission_index == 1 and current_scene._radio == null,
 		"Dawn retry skips travel and dialogue and stays in Kyiv")
 	await _drive_rescue(true)
 	await _send_key(KEY_ENTER)
+	await _frames(5)
+	var breakfast := current_scene.find_child("StoryCutscene", true, false)
+	_check(breakfast != null and breakfast.stage.shot == "staff" and not current_scene.result.visible,
+		"Kyiv cuts straight to the Secretary after boarding")
+	await _tap_pad(JOY_BUTTON_A)
 	await _frames(5)
 	_check(current_scene.result.visible and not current_scene.next_button.visible,
 		"Skipping the last epilogue reaches the garage without a phantom mission")
@@ -479,7 +485,7 @@ func _audit_campaign() -> void:
 	_check(current_scene.mission_index == 1 and current_scene._radio.active,
 		"Skipping travel enters the same playable intro")
 	await _drive_rescue(false)
-	await _frames(735)
+	await _frames(2100)
 	_check(current_scene.result.visible and current_scene.detail.text.contains("OLHA") and Gear.last_cleared == 1,
 		"Natural completion brings Olha home and records the rescue")
 
@@ -942,7 +948,7 @@ func _audit_radio() -> void:
 		and not ForestRadio.has_portrait(DawnRescue.INTRO[2]),
 		"Local Petro and the two heroes keep plain speech bubbles")
 	var fits := true
-	for line in Story.PROLOGUE + Story.TABLE:
+	for line in Story.PROLOGUE + Story.TABLE + Story.BREAKFAST:
 		var words: String = line[3]
 		var bounds := ForestRadio.LETTERS.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 36)
 		fits = fits and bounds.x <= 1056 and words.count("\n") <= 1
@@ -951,7 +957,7 @@ func _audit_radio() -> void:
 	_check(fits, "Every rooftop and table line fits the two-line Owl Radio caption")
 	await _start_round(false)
 	var radio := current_scene._radio as ForestRadio
-	for beat in radio.LINES:
+	for beat in radio.LINES + DawnRescue.INTRO + trip_call:
 		var words: String = beat[1]
 		var size := radio.LETTERS.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, radio.TEXT_SIZE)
 		var covered := true
@@ -1113,6 +1119,7 @@ func _audit_crossing() -> void:
 	_check(player.position.x < 210.0 and player.position.x > 170.0, "The first log blocks walking and teaches jumping")
 	_check(not game._radio.active and game._mission_label.is_visible_in_tree(),
 		"Running ahead ends the radio exchange before the first log")
+	_check(game._mission_label.text.contains("CLEAR BRIDGE"), "Skipping Petro keeps the bus objective visible")
 	var elapsed := 180
 	_mission_action("jump", true, true)
 	await _frames(1)
@@ -2976,6 +2983,18 @@ func _audit_high_routes() -> void:
 	Input.action_release("move_left")
 	await _frames(5)
 	_check(crossing.cat_notice == 0.0 and crossing.cat_approved, "Returning to the approved cat does not replay its notice")
+	player.position.x = crossing.CAT_X - 19
+	Input.action_press("crouch")
+	await _frames(15)
+	_check(not crossing.village.crowned, "Brief crouches leave the inspection alone")
+	Input.action_release("crouch")
+	await _frames(8)
+	Input.action_press("crouch")
+	await _frames(40)
+	Input.action_release("crouch")
+	_check(crossing.village.crowned and game._mission_label.text.contains("MAJESTY"), "A deliberate bow crowns the cat")
+	await _frames(155)
+	_check(crossing.village.crowned and crossing.cat_notice == 0, "The crown stays after the notice expires")
 	await _enter_duel_for_test()
 	for tick in 360:
 		if not player.health.shielded:
@@ -3022,6 +3041,7 @@ func _audit_high_routes() -> void:
 	_check(not current_scene.player.health.shielded and current_scene.crossing.shield_pickups.all(func(pickup): return pickup.visible),
 		"Retry restores all three shield caches and starts without a shield")
 	_check(not current_scene.crossing.cat_approved and current_scene.crossing.cat_notice == 0.0, "Retry resets the completed rooftop cat event")
+	_check(not current_scene.crossing.village.crowned and current_scene._mission_label.text.contains("BRIDGE"), "Retry restores the objective and clears the crown")
 	_check(current_scene._radio == null, "Retry starts directly on the trail without replaying the call")
 	await _send_key(KEY_ESCAPE)
 	await _frames(5)

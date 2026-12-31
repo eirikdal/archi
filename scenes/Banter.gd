@@ -2,9 +2,9 @@ extends Control
 ## One overhead voice at a time. A radio badge replaces the pointer when offscreen.
 const Radio := preload("res://scenes/ForestRadio.gd")
 const Crossing := preload("res://scenes/ForestCrossing.gd")
-const BOOTS := ["RYS", "QUIET LANDING, EH?", "SOVA", "LEFT BOOT SQUEAKS."]
+const BOOTS := ["RYS", "SILENT AS EVER.", "SOVA", "LEFT BOOT SQUEAKS."]
 const BEAR := ["SOVA", "BEAR ACCOUNTED FOR.", "RYS", "GOOD HUG. STRONG GRIP."]
-const ROOFS := ["RYS", "NICE ROOFS.", "SOVA", "WE HAVE A ROAD."]
+const ROOFS := ["RYS", "I FOUND A SHORTCUT.", "SOVA", "THAT'S A CHIMNEY."]
 const BUS := ["RYS", "DIBS ON THE INSIDE."]
 const DAWN := ["RYS", "FIXED THE SQUEAK.", "SOVA", "I MISS IT."]
 const LIGHTS := ["RYS", "LIT THE STEPS.", "SOVA", "TRY USING THEM."]

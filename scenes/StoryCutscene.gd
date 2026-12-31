@@ -1,5 +1,5 @@
 extends Control
-## Two Lviv interludes. The world runs at three screen pixels per stage pixel.
+## Rooftop and residence interludes. The world runs at three screen pixels per stage pixel.
 signal finished
 
 const Radio := preload("res://scenes/ForestRadio.gd")
@@ -37,13 +37,27 @@ const TABLE := [
 	["bus", 1.4, "BLINOV", "A BUS."],
 	["arrival", 1.6, "", ""],
 	["arrival", 1.8, "BLINOV", "ALLEGEDLY.", "allegedly"],
-	["arrival", 2.5, "VELIKIN", "GENERAL, I WOULD LIKE A WORD.", "point"],
+	["arrival", 2.6, "VELIKIN", "THOSE TWO STOPPED A TANK?", "point"],
+	["arrival", 2.4, "VELIKIN", "GENERAL, FIND ME LEFT AND RIGHT.", "point"],
 	["again", 1.6, "", ""],
-	["flowers", 2.6, "VELIKIN", "NEVER MIND. GET ME THE CHEF."],
+	["flowers", 2.6, "VELIKIN", "NEVER MIND. GET ME THE CHEF.", "dismiss"],
+	["flowers", 2.3, "VELIKIN", "HE CAN FIND ANYONE."],
 	["kitchen", 2.1, "GRUBOV", "THESE ARE NOT ROASTED!"],
 	["kitchen", 2.7, "GRUBOV", "THESE ARE BOILED WITH AMBITION!", "boiled"],
 	["ring", 1.3, "", ""],
 	["answer", 3.3, "GRUBOV", "GOOD EVENING. HOW MANY IN YOUR PARTY?"],
+]
+# Hard cuts between the ends of the table. The audience knows the distance.
+const BREAKFAST := [
+	["staff", 2.7, "BLINOV", "KYIV. LEFT AND RIGHT AGAIN.", "offer"],
+	["staff", 2.1, "GERASIMKIN", "LEFT IS ON THE RIGHT.", "inspect"],
+	["staff", 2.3, "BLINOV", "I'VE STARTED A SECOND FILE.", "clarify"],
+	["staff", 2.2, "GERASIMKIN", "IS THAT THE SAME BUS?", "doubt"],
+	["staff", 1.8, "BLINOV", "SAME PLATE.", "math"],
+	["desk", 3.0, "VELIKIN", "I SIGNED THE REPORT THAT SAID\nWE DESTROYED IT.", "back"],
+	["staff", 2.1, "BLINOV", "A VERY COMMON PLATE.", "clarify"],
+	["staff", 2.6, "BLINOV", "THE CHEF'S BILL FOR FINDING THEM.", "offer"],
+	["desk", 2.4, "VELIKIN", "PAY HIM WHEN HE STOPS THEM.", "page"],
 ]
 # Keep actor IDs for staging, sound and color. Officials speak by office.
 const TITLES := {
@@ -65,14 +79,14 @@ var _done := false
 var _paused := false
 
 
-static func play(host: Node, opening: bool) -> Control:
+static func play(host: Node, opening: bool, residence: Array = TABLE) -> Control:
 	var layer := CanvasLayer.new()
 	layer.layer = 22
 	host.add_child(layer)
 	var scene := new()
 	scene.name = "StoryCutscene"
 	scene._opening = opening
-	scene.beats = PROLOGUE if opening else TABLE
+	scene.beats = PROLOGUE if opening else residence
 	layer.add_child(scene)
 	scene.finished.connect(layer.queue_free)
 	return scene
