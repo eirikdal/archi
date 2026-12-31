@@ -1,5 +1,6 @@
 extends Node2D
 ## Small side-on sets for the Lviv story. All coordinates are stage pixels.
+const Rooftop := preload("res://art/night/rooftop.png")
 const Props := preload("res://art/night/table.png")
 const Hall := preload("res://art/night/residence.png")
 const Cast := preload("res://art/night/ministry.png")
@@ -57,29 +58,34 @@ func _draw() -> void:
 			_residence()
 
 
-func _hero(frames: SpriteFrames, x: int, y: int, scale_px: float) -> void:
-	var frame := frames.get_frame_texture("breathe_idle", int(clock * 1.5) % 2 * 4)
-	if shot in ["roof", "signal"]:
-		if frames == _owl:
-			if clock < 1.35:
-				x -= roundi(175 * maxf(0, 1.35 - clock))
-				frame = frames.get_frame_texture("running", int(clock * 14) % 8)
-			elif shot == "roof" or time < 0.42:
-				frame = frames.get_frame_texture("crouching", 0)
-		elif clock < 0.62:
-			x = roundi(-49 + clock * 175)
-			y = 132
-			frame = frames.get_frame_texture("running", int(clock * 14) % 8)
-		elif clock < 1.24:
-			var t := (clock - 0.62) / 0.62
-			x = roundi(lerpf(60, 152, t))
-			y = roundi(132 - 32 * t - 110 * t * (1 - t))
-			frame = frames.get_frame_texture("jumping", roundi(t * 7))
-		elif clock < 1.5 or shot == "signal" and time < 0.45:
-			frame = frames.get_frame_texture("crouching", 0)
-	draw_set_transform(Vector2(x, y), 0, Vector2.ONE * scale_px)
-	draw_texture(frame, Vector2(-192, -304))
-	draw_set_transform(Vector2.ZERO)
+func _night_watch() -> void:
+	# One planted stance each. Sova watches the set, Rys watches Sova.
+	# Pose indices follow the beat, so advancing never leaves a gesture behind.
+	var sova := 0 # Level, chin up, radio.
+	var rys := 0 # Rest, open palm, thumb, chin up.
+	match action:
+		"ask":
+			sova = 1 if time > 0.65 else 0
+			rys = 3 if time < 0.25 else 0
+		"listen":
+			sova = 1 if time < 0.45 else (0 if time < 0.58 else 2)
+		"far":
+			sova = 2 if time < 1.25 else (0 if time < 2.5 else 1)
+			if time > 0.35 and time < 2.65:
+				rys = 1 if time > 0.7 and time < 2.4 else 3
+		"go":
+			sova = 0 if time > 0.38 and time < 0.62 else 1
+		"promise":
+			sova = 1
+			rys = 2 if time > 0.48 and time < 1.85 else 0
+		_:
+			if shot == "signal":
+				sova = 1 if time < 0.14 else (0 if time < 0.26 else 2)
+			else:
+				sova = 2 if time < 1.6 else 0
+				rys = 3 if time > 2.1 else 0
+	draw_texture_rect_region(Rooftop, Rect2(14, 55, 80, 80), Rect2(sova * 80, 0, 80, 80))
+	draw_texture_rect_region(Rooftop, Rect2(93, 50, 80, 80), Rect2(rys * 80, 80, 80, 80))
 
 
 func _roof() -> void:
@@ -110,8 +116,7 @@ func _roof() -> void:
 			draw_rect(Rect2(pos, Vector2(width - 1, 1)), Color("#745047"))
 	draw_rect(Rect2(0, 132, 177, 5), Color("#383549"))
 	draw_rect(Rect2(0, 132, 177, 1), Color("#a9a6af"))
-	_hero(_owl, 44, 132, 0.26)
-	_hero(_lynx, 152, 100, 0.26)
+	_night_watch()
 	draw_rect(Rect2(84, 121, 20, 11), Color("#100f1a"))
 	draw_line(Vector2(86, 121), Vector2(81, 106), Color("#100f1a"))
 	draw_rect(Rect2(85, 122, 18, 1), Color("#b9a482"))

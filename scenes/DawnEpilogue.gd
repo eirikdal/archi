@@ -18,12 +18,14 @@ func begin(player: PlayerBase, camera: Camera2D, stop_x: float, shortcut: bool) 
 	_rys.position.x = 117
 	_sova.flip_h = true
 	_rys.flip_h = true
+	duration = 16.0
+	captions_end = 14.8
 	dialogue = [
 		["PETRO", "THAT SHORTCUT STILL OPEN?" if shortcut else "YOU CLEAR THE STREET?", 0.60],
-		["RYS", "ROOF'S CLEAR. SKY TOO." if shortcut else "STREET'S CLEAR. SKY TOO.", 2.35],
-		["OLHA", "KEEP A SEAT FOR THE RADIO.", 4.25],
-		["PETRO", "WINDOW SEAT. IT CAN MAKE THE NEXT CALL.", 6.70],
-		["OLHA", "SHELTER LIT. NEXT STOP, CALL IN." if lights else "OLHA HERE. NEXT STOP, CALL IN.", 8.25],
+		["RYS", "ROOF'S CLEAR. SKY TOO." if shortcut else "STREET'S CLEAR. SKY TOO.", 3.2],
+		["OLHA", "KEEP A SEAT FOR THE RADIO.", 5.8],
+		["PETRO", "WINDOW SEAT. IT CAN MAKE THE NEXT CALL.", 8.6],
+		["OLHA", "SHELTER LIT. NEXT STOP, CALL IN." if lights else "OLHA HERE. NEXT STOP, CALL IN.", 12.0],
 	]
 
 
@@ -31,8 +33,8 @@ func _advance_coach() -> void:
 	var boarding := smoothstep(3.5, 5.4, elapsed)
 	_olha.position = Vector2(lerpf(-20, -38, boarding), -absf(sin(boarding * 13)) * 2 - 6 * boarding)
 	_olha.modulate.a = 1 - smoothstep(0.82, 1, boarding)
-	_engine.volume_db = -17.0 - 15.0 * smoothstep(9.8, DURATION, elapsed)
-	_engine.pitch_scale = 0.8 + 0.4 * smoothstep(8.8, 11.0, elapsed)
+	_engine.volume_db = -17.0 - 15.0 * smoothstep(13.8, duration, elapsed)
+	_engine.pitch_scale = 0.8 + 0.4 * smoothstep(12.8, 15.0, elapsed)
 	for i in 2:
 		var hero := _sova if i == 0 else _rys
 		var t := smoothstep(6.0 + i * 0.6, 7.5 + i * 0.6, elapsed)
@@ -43,7 +45,7 @@ func _advance_coach() -> void:
 
 
 func _bus_x() -> float:
-	return -161.0 - 46.0 * pow(minf(0.0, elapsed - 2.6), 2) + 54.0 * pow(maxf(0.0, elapsed - 9.0), 2)
+	return -161.0 - 46.0 * pow(minf(0.0, elapsed - 2.6), 2) + 54.0 * pow(maxf(0.0, elapsed - 13.0), 2)
 
 
 func _draw() -> void:

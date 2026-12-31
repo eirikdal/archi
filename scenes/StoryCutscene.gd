@@ -5,17 +5,17 @@ signal finished
 const Radio := preload("res://scenes/ForestRadio.gd")
 const Stage := preload("res://scenes/StoryStage.gd")
 const PROLOGUE := [
-	["roof", 2.8, "LVIV", "THE NIGHT THE PHONE LINES WENT QUIET"],
-	["roof", 2.5, "RYS", "HOW LONG DO WE STAY UP HERE?"],
-	["roof", 2.0, "SOVA", "TILL SOMEBODY CALLS."],
-	["roof", 3.3, "RYS", "AND IF THEY CALL FROM THE OTHER\nSIDE OF THE COUNTRY?"],
-	["roof", 1.6, "SOVA", "WE GO."],
-	["roof", 2.1, "RYS", "GOOD. I TOLD THEM WE WOULD."],
+	["roof", 3.0, "LVIV, UKRAINE", "THE NIGHT THE PHONE LINES WENT QUIET"],
+	["roof", 2.5, "RYS", "HOW LONG DO WE STAY UP HERE?", "ask"],
+	["roof", 2.0, "SOVA", "TILL SOMEBODY CALLS.", "listen"],
+	["roof", 3.3, "RYS", "AND IF THEY CALL FROM THE OTHER\nSIDE OF THE COUNTRY?", "far"],
+	["roof", 1.6, "SOVA", "WE GO.", "go"],
+	["roof", 3.6, "RYS", "GOOD. I TOLD THEM WE WOULD.", "promise"],
 	["signal", 1.2, "", ""],
 ]
 const TABLE := [
-	["desk", 2.5, "THE PRESIDENTIAL RESIDENCE", "AN UNDISCLOSED LOCATION", "page"],
-	["desk", 3.2, "", "PREVIOUSLY DISCLOSED BY SEVERAL ARCHITECTS.", "back"],
+	["later", 3.7, "", "MEANWHILE, SOMEWHERE IN RUSSIA...\nAT AN UNDISCLOSED LOCATION"],
+	["desk", 3.4, "THE PRESIDENTIAL RESIDENCE", "PREVIOUSLY DISCLOSED BY SEVERAL ARCHITECTS.", "back"],
 	["desk", 1.5, "VELIKIN", "GENERAL?"],
 	["across", 6.5, "GERASIMKIN", "YES, MR PRESIDENT."],
 	["staff", 4.7, "GERASIMKIN", "BRIDGE INTACT. FINAL EVACUATION VEHICLE\nDESTROYED TWENTY MINUTES AGO."],
@@ -26,7 +26,7 @@ const TABLE := [
 	["staff", 1.8, "BLINOV", "EIGHT MINUTES AGO.", "eight"],
 	["staff", 1.7, "GERASIMKIN", "ARE YOU SURE?", "doubt"],
 	["staff", 1.9, "BLINOV", "ABOUT THE PHOTOGRAPH?", "clarify"],
-	["staff", 2.0, "GERASIMKIN", "ABOUT MATHEMATICS.", "math"],
+	["staff", 3.2, "GERASIMKIN", "ABOUT MATHEMATICS.", "math"],
 	["desk", 1.9, "VELIKIN", "MAY I SEE IT?", "point"],
 	["walk", 3.4, "", "", "depart"],
 	["later", 2.1, "", "ELEVEN MINUTES LATER"],
@@ -36,7 +36,7 @@ const TABLE := [
 	["bus", 1.7, "VELIKIN", "AND THIS?"],
 	["bus", 1.4, "BLINOV", "A BUS."],
 	["arrival", 1.6, "", ""],
-	["arrival", 1.8, "BLINOV", "ALLEGEDLY.", "allegedly"],
+	["arrival", 3.0, "BLINOV", "ALLEGEDLY.", "allegedly"],
 	["arrival", 2.6, "VELIKIN", "THOSE TWO STOPPED A TANK?", "point"],
 	["arrival", 2.4, "VELIKIN", "GENERAL, FIND ME LEFT AND RIGHT.", "point"],
 	["again", 1.6, "", ""],
@@ -45,7 +45,7 @@ const TABLE := [
 	["kitchen", 2.1, "GRUBOV", "THESE ARE NOT ROASTED!"],
 	["kitchen", 2.7, "GRUBOV", "THESE ARE BOILED WITH AMBITION!", "boiled"],
 	["ring", 1.3, "", ""],
-	["answer", 3.3, "GRUBOV", "GOOD EVENING. HOW MANY IN YOUR PARTY?"],
+	["answer", 4.5, "GRUBOV", "GOOD EVENING. HOW MANY IN YOUR PARTY?"],
 ]
 # Hard cuts between the ends of the table. The audience knows the distance.
 const BREAKFAST := [
@@ -55,7 +55,7 @@ const BREAKFAST := [
 	["staff", 2.2, "GERASIMKIN", "IS THAT THE SAME BUS?", "doubt"],
 	["staff", 1.8, "BLINOV", "SAME PLATE.", "math"],
 	["desk", 3.0, "VELIKIN", "I SIGNED THE REPORT THAT SAID\nWE DESTROYED IT.", "back"],
-	["staff", 2.1, "BLINOV", "A VERY COMMON PLATE.", "clarify"],
+	["staff", 3.25, "BLINOV", "A VERY COMMON PLATE.", "clarify"],
 	["staff", 2.6, "BLINOV", "THE CHEF'S BILL FOR FINDING THEM.", "offer"],
 	["desk", 2.4, "VELIKIN", "PAY HIM WHEN HE STOPS THEM.", "page"],
 ]
@@ -70,6 +70,7 @@ const COLORS := {
 }
 var beats: Array
 var index := -1
+var _hold := 0.0
 var elapsed := 0.0
 var stage := Stage.new()
 var _sound := AudioStreamPlayer.new()
@@ -106,6 +107,15 @@ func _ready() -> void:
 	_advance()
 
 
+# The authored time directs the action. Give readers the final pose for any extra time.
+static func hold_seconds(beat: Array) -> float:
+	var words: String = beat[3]
+	if words.is_empty():
+		return beat[1]
+	var reading := maxf(3.0, 1.0 + words.length() / 13.0)
+	return maxf(beat[1], reading)
+
+
 func _advance() -> void:
 	index += 1
 	if index == beats.size():
@@ -113,6 +123,7 @@ func _advance() -> void:
 		return
 	var beat: Array = beats[index]
 	elapsed = 0
+	_hold = hold_seconds(beat)
 	stage.shot = beat[0]
 	stage.time = 0
 	stage.voice = beat[2]
@@ -148,10 +159,10 @@ func _physics_process(delta: float) -> void:
 	if not Input.is_action_pressed("skip_scene"):
 		_held = false
 	elapsed += delta
-	stage.time = elapsed
+	stage.time = minf(elapsed, beats[index][1])
 	stage.clock += delta
 	stage.queue_redraw()
-	if elapsed >= beats[index][1]:
+	if elapsed >= _hold:
 		_advance()
 	queue_redraw()
 
@@ -186,7 +197,11 @@ func _draw() -> void:
 	var words: String = beat[3]
 	var color: Color = COLORS.get(speaker, Radio.GOLD)
 	if stage.shot == "later" or _paused:
-		draw_string(Radio.DISPLAY, Vector2(0, 322), "PAUSED" if _paused else words, HORIZONTAL_ALIGNMENT_CENTER, 1152, 44, Radio.GOLD)
+		var card := "PAUSED" if _paused else words
+		var lines := card.split("\n")
+		for i in lines.size():
+			var y := 336 + 60 * i - 30 * (lines.size() - 1)
+			draw_string(Radio.DISPLAY, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 1152, 44, Radio.GOLD)
 	else:
 		draw_texture_rect(stage.get_viewport().get_texture(), Rect2(0, 0, 1152, 504), false)
 		draw_rect(Rect2(0, 504, 1152, 3), Color("#664635"))

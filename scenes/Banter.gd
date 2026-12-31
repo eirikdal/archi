@@ -15,7 +15,7 @@ const OPEN := 1.35
 const GAP := 0.20
 const REPLY := 1.55
 const HEIGHT := 36
-const BADGE_WIDTH := 38
+const BADGE_WIDTH := 46
 const TEXT_X := BADGE_WIDTH + 13
 var speaker := ""
 var words := ""
@@ -33,6 +33,7 @@ func _init(retry: bool) -> void:
 	if not retry:
 		_heard.clear()
 	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_NEAREST
 	hide()
 
 
@@ -109,11 +110,14 @@ func _follow(route: Crossing) -> void:
 		return
 	var y := minf(point.y - HEIGHT - 10, screen.y - HEIGHT - 12)
 	# Leave the upper-left status panel and the top-right objective unobstructed.
-	var left := 330 if y < 240 else 12
-	var x := clampf(point.x - _width * 0.5, left, screen.x - _width - 12)
+	var x := safe_left(point.x, y, _width, screen.x)
 	position = Vector2(x, y).round()
 	_tip = clampf(roundf(point.x - position.x), 9, _width - 9)
 	queue_redraw()
+
+
+static func safe_left(center: float, y: float, width: float, screen_width: float) -> float:
+	return clampf(center - width * 0.5, 330 if y < 240 else 12, screen_width - width - 12)
 
 
 func _danger(route: Crossing, answering := false) -> bool:
@@ -140,14 +144,14 @@ func _draw() -> void:
 		return
 	var accent := SOVA if speaker == "SOVA" else RYS
 	draw_rect(Rect2(0, 0, _width, HEIGHT), Color("#0b122af5"))
-	draw_rect(Rect2(3, 3, BADGE_WIDTH, HEIGHT - 6), accent)
-	var inset := 14 if on_radio else 0
+	var face := Rect2(5, 3, 30, 30)
+	draw_rect(face.grow(2), accent)
+	draw_texture_rect_region(Radio.PARTNERS, face, Radio.hero_region(speaker))
 	if on_radio:
 		for bar in 3:
-			draw_rect(Rect2(7 + 4 * bar, 20 - bar * 4, 3, 5 + bar * 4), Radio.INK)
+			draw_rect(Rect2(40 + 4 * bar, 20 - bar * 4, 3, 5 + bar * 4), accent)
 	else:
 		for step in 3:
 			var half := 7 - 2 * step
 			draw_rect(Rect2(_tip - half, HEIGHT + 3 * step, half * 2, 3), accent)
-	draw_string(Radio.DISPLAY, Vector2(3 + inset, 26), speaker.left(1), HORIZONTAL_ALIGNMENT_CENTER, BADGE_WIDTH - inset, FONT_SIZE, Radio.INK)
 	draw_string(Radio.LETTERS, Vector2(TEXT_X, 26), words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, accent)

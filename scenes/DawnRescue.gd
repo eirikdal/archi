@@ -8,11 +8,11 @@ const KyivArt := preload("res://scenes/KyivArt.gd")
 const FreezeRelay := preload("res://scenes/KyivFreezeRelay.gd")
 const INTRO := [
 	["PETRO", "KYIV OUTSKIRTS. I'LL BRING THE BUS AROUND.
-MEET ME WEST OF THE WARNING STATION.", 4.0, 0.0],
+MEET ME WEST OF THE WARNING STATION.", 6.9, 0.0],
 	["OLHA", "PETRO, WEST STOP. SIREN'S ON BATTERIES.
-I'VE GOT ONE WARNING LEFT.", 4.0, 0.0],
+I'VE GOT ONE WARNING LEFT.", 6.0, 0.0],
 	["SOVA", "WE'LL HOLD THE STATION.
-YOU CALL THE LAST BUS.", 3.8],
+YOU CALL THE LAST BUS.", 4.6],
 ]
 const STOP_X := -7380.0
 const HELICOPTER_X := -7430.0

@@ -168,7 +168,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 589, 1152, 59), Radio.INK)
 	draw_string(Radio.DISPLAY, Vector2(40, 628), "%s   /   PETRO'S GARAGE" % Campaign.STOPS[destination-1].city,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 31, Radio.GOLD)
-	draw_string(Radio.LETTERS, Vector2(958, 626), "ENTER   SKIP", HORIZONTAL_ALIGNMENT_RIGHT, 156, 25, Color("#fff1cc"))
+	draw_string(Radio.LETTERS, Vector2(958, 626), InputControls.current.prompt("ENTER   SKIP", "SOUTH   SKIP"), HORIZONTAL_ALIGNMENT_RIGHT, 156, 25, Color("#fff1cc"))
 
 
 func _draw_radio() -> void:

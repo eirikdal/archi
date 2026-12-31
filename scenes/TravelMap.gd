@@ -4,7 +4,9 @@ const Campaign := preload("res://scripts/Campaign.gd")
 const Chart := preload("res://scenes/Ukraine.gd")
 const Village := preload("res://scenes/Village.gd")
 const Radio := preload("res://scenes/ForestRadio.gd")
-const DURATION := 6.8
+const DURATION := 9.9
+const ARRIVAL := 5.5
+const CARD := 6.8
 const RED := Color("#df4331")
 const INK := Color("#152439")
 const SEA := Color("#163450")
@@ -47,10 +49,10 @@ func begin(stop: int) -> void:
 
 
 func advance(seconds: float) -> void:
-	if time < 5.5 and seconds >= 5.5:
+	if time < ARRIVAL and seconds >= ARRIVAL:
 		_stamp.play()
 	time = seconds
-	distance = road.get_baked_length() * smoothstep(0.9, 5.5, time)
+	distance = road.get_baked_length() * smoothstep(0.9, ARRIVAL, time)
 	queue_redraw()
 
 
@@ -141,7 +143,7 @@ func _draw_paper() -> void:
 	_text(_paper, Vector2(146, 524), stop.title, 36, INK)
 	_paper.draw_line(Vector2(146, 537), Vector2(394, 537), Color("#a57759"), 2)
 	_text(_paper, Vector2(146, 570), "%s   >   %s" % [Campaign.STOPS[destination - 1].city, stop.city], 28, INK)
-	_text(_paper, Vector2(970, 596), "ENTER   SKIP", 25, CREAM)
+	_text(_paper, Vector2(970, 596), InputControls.current.prompt("ENTER   SKIP", "SOUTH   SKIP"), 25, CREAM)
 
 
 func _draw_compass(center: Vector2) -> void:
@@ -157,6 +159,12 @@ func _draw_compass(center: Vector2) -> void:
 
 
 func _draw() -> void:
+	if time >= CARD:
+		draw_rect(Rect2(0, 0, 1152, 648), Radio.INK)
+		draw_string(Radio.DISPLAY, Vector2(0, 336), Campaign.STOPS[destination].arrival,
+			HORIZONTAL_ALIGNMENT_CENTER, 1152, 44, Radio.GOLD)
+		_text(self, Vector2(970, 596), InputControls.current.prompt("ENTER   SKIP", "SOUTH   SKIP"), 25, CREAM)
+		return
 	var start := road.get_point_position(0)
 	var end := road.get_point_position(road.point_count - 1)
 	var bus := road.sample_baked(distance)
@@ -179,13 +187,13 @@ func _draw() -> void:
 		draw_circle(p, 11, INK)
 		draw_circle(p, 8, Color("#fff6cd"))
 		draw_circle(p, 5, RED)
-	if time < 5.5:
+	if time < ARRIVAL:
 		var size := Vector2(78, 42)
 		var pos := bus - Vector2(39, 51 + roundf(1.4 * sin(time * 21)))
 		draw_rect(Rect2(bus - Vector2(26, 8), Vector2(52, 5)), Color("#442c2780"))
 		draw_texture_rect_region(Village.ART, Rect2(pos, size), Village.BUS)
 	else:
-		var t := clampf((time - 5.5) / 0.9, 0, 1)
+		var t := clampf((time - ARRIVAL) / (CARD - ARRIVAL), 0, 1)
 		draw_arc(end, 12 + t * 30, 0, TAU, 44, Color(RED, 1.0 - t), 4)
-	var fade := maxf(1.0 - smoothstep(0, 0.32, time), smoothstep(DURATION - 0.38, DURATION, time))
+	var fade := maxf(1.0 - smoothstep(0, 0.32, time), smoothstep(CARD - 0.28, CARD, time))
 	draw_rect(Rect2(0, 0, 1152, 648), Color(Radio.INK, fade))

@@ -11,17 +11,18 @@ const INK := Color("#0b0b24")
 const GOLD := Color("#ffd27b")
 const TEAL := Color("#72e1de")
 const CALLERS := preload("res://art/night/callers.png")
+const PARTNERS := preload("res://art/night/partners.png")
 const HERO_COLORS := {"SOVA": Color("#74baff"), "RYS": Color("#ffdf54")}
 const PORTRAIT_ROWS := {"PETRO": 0, "OLHA": 1}
 const RADIO_X := 46.0
 # A fourth field marks an off-screen caller. Positive seconds cue a reaction.
 const LINES := [
-	["PETRO", "АЛЛО, OWLBOYS. SMALL PROBLEM.\nSIX FAMILIES ON BOARD. TANK ON BRIDGE.", 4.8, 0.0],
-	["RYS", "YOU GOT МАМА OUT THAT FIRST NIGHT.\nSIX TRIPS BACK. I KEPT COUNT!", 4.5],
-	["PETRO", "SEVEN. BUS GOES BOTH WAYS, RYS.", 2.4, 0.72],
-	["SOVA", "YOU CALL, WE COME.\nWE'LL CLEAR THE BRIDGE.", 3.6],
-	["PETRO", "MYKOLA'S HERE WITH HIS TRACTOR.\nLEAVE THE TANK IN ONE PIECE, ТАК?", 4.3, 2.65],
-	["SOVA", "ОЙ. HE'LL NEED A TRAILER.", 2.5],
+	["PETRO", "АЛЛО, OWLBOYS. SMALL PROBLEM.\nSIX FAMILIES ON BOARD. TANK ON BRIDGE.", 6.2, 0.0],
+	["RYS", "YOU GOT МАМА OUT THAT FIRST NIGHT.\nSIX TRIPS BACK. I KEPT COUNT!", 5.8],
+	["PETRO", "SEVEN. BUS GOES BOTH WAYS, RYS.", 3.4, 0.72],
+	["SOVA", "YOU CALL, WE COME.\nWE'LL CLEAR THE BRIDGE.", 4.2],
+	["PETRO", "MYKOLA'S HERE WITH HIS TRACTOR.\nLEAVE THE TANK IN ONE PIECE, ТАК?", 6.0, 2.65],
+	["SOVA", "ОЙ. HE'LL NEED A TRAILER.", 3.0],
 ]
 
 var dialogue: Array = LINES
@@ -152,6 +153,9 @@ func _draw_bubble(anchor: Vector2) -> void:
 	var top := maxf(anchor.y - (84 if lookout else 60), _camera.global_position.y - 94)
 	draw_speech(self, Vector2(center, top), dialogue[line], _remaining, tail, 1.0 / 3.0)
 
+static func hero_region(speaker: String) -> Rect2:
+	return Rect2(0 if speaker == "SOVA" else 48, 0, 48, 48)
+
 static func has_portrait(beat: Array) -> bool:
 	return beat.size() > 3 and beat[0] in PORTRAIT_ROWS
 
@@ -181,9 +185,13 @@ static func draw_speech(canvas: CanvasItem, origin: Vector2, beat: Array, remain
 		canvas.draw_rect(Rect2(-415, 31, 110, 112), INK)
 		canvas.draw_rect(Rect2(-410, 37, 100, 100), accent)
 		canvas.draw_texture_rect_region(CALLERS, Rect2(-408, 39, 96, 96), source)
-	canvas.draw_rect(Rect2(-284, 4, 114, 42), INK)
+	var local_hero := speaker in HERO_COLORS
+	var extra := 36 if local_hero else 0
+	canvas.draw_rect(Rect2(-284, 4, 114 + extra, 42), INK)
 	canvas.draw_rect(Rect2(-284, 4, 5, 42), accent)
-	canvas.draw_string(DISPLAY, Vector2(-268, 36), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 31, accent)
+	if local_hero:
+		canvas.draw_texture_rect_region(PARTNERS, Rect2(-276, 7, 36, 36), hero_region(speaker))
+	canvas.draw_string(DISPLAY, Vector2(-268 + extra, 36), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 31, accent)
 	var baseline := 86 if words.contains("\n") else 105
 	canvas.draw_multiline_string(LETTERS, Vector2(-284, baseline), words, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, -1, INK)
 	canvas.draw_set_transform(Vector2.ZERO)

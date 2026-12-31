@@ -51,6 +51,7 @@ func _run() -> void:
 	await _frames(10)
 	var intro := current_scene.find_child("StoryCutscene", true, false)
 	_check(is_instance_valid(intro) and intro.stage.shot == "roof", "Start opens on the rooftop")
+	_check(intro.stage.voice == "LVIV, UKRAINE", "The opening locates the rooftop in Ukraine")
 	await scene_changed
 	await _frames(10)
 	var player := current_scene.get_node("Player") as CharacterBody2D
@@ -400,6 +401,7 @@ func _audit_campaign() -> void:
 	await _frames(15)
 	var scene := game.find_child("StoryCutscene", true, false)
 	_check(scene != null and scene.index == 0 and not game.result.visible, "Bridge skip opens the residence before rewards")
+	_check(scene.stage.shot == "later" and scene.beats[0][3].contains("RUSSIA"), "The first palace visit opens on the Russia intertitle")
 	var stage_clock: float = scene.stage.clock
 	await _send_key(KEY_SPACE)
 	_check(scene.index == 1 and scene.stage.action == "back" and scene.stage.clock > stage_clock,
@@ -422,7 +424,7 @@ func _audit_campaign() -> void:
 		return
 	_check(trip.line == 0 and not trip.chart and not game.player.is_physics_processing(),
 		"Boarding starts with Olha's call and combat stays stopped")
-	for tick in 970:
+	for tick in 1400:
 		if trip.chart:
 			break
 		await physics_frame
@@ -439,7 +441,10 @@ func _audit_campaign() -> void:
 	var road: Curve2D = trip.chart.road
 	_check(not [road.get_point_position(0), road.get_point_position(road.point_count - 1), Vector2(840, 493)].any(is_occupied),
 		"Occupation shading clears both bus stops and the Sea of Azov")
-	await _frames(290)
+	await _frames(300)
+	_check(trip.chart.time >= trip.chart.CARD and trip.chart.time < trip.chart.DURATION
+		and trip.chart.DURATION - trip.chart.CARD >= 3.0, "Kyiv gets a readable morning card inside the map transition")
+	await _frames(160)
 	await _ride_recovery()
 	await _ride_to_kyiv(false)
 	game = current_scene
@@ -485,7 +490,7 @@ func _audit_campaign() -> void:
 	_check(current_scene.mission_index == 1 and current_scene._radio.active,
 		"Skipping travel enters the same playable intro")
 	await _drive_rescue(false)
-	await _frames(2100)
+	await _frames(2900)
 	_check(current_scene.result.visible and current_scene.detail.text.contains("OLHA") and Gear.last_cleared == 1,
 		"Natural completion brings Olha home and records the rescue")
 
@@ -938,7 +943,7 @@ func _audit_radio() -> void:
 	const Story := preload("res://scenes/StoryCutscene.gd")
 	var trip_call: Array = BusTrip.Campaign.STOPS[1].call
 	_check(ForestRadio.CALLERS.get_size() == Vector2(96, 96)
-		and ForestRadio.portrait_region(ForestRadio.LINES[2], 2.4) == Rect2(0, 0, 48, 48)
+		and ForestRadio.portrait_region(ForestRadio.LINES[2], 3.4) == Rect2(0, 0, 48, 48)
 		and ForestRadio.portrait_region(ForestRadio.LINES[2], 1.5) == Rect2(48, 0, 48, 48),
 		"Petro reacts once on Seven in the two-row radio atlas")
 	_check(ForestRadio.portrait_region(trip_call[2], 1.0) == Rect2(48, 48, 48, 48)
@@ -946,8 +951,19 @@ func _audit_radio() -> void:
 		"Olha rolls her eyes in the garage and stays serious on the siren call")
 	_check(not ForestRadio.has_portrait(trip_call[3]) and not ForestRadio.has_portrait(trip_call[1])
 		and not ForestRadio.has_portrait(DawnRescue.INTRO[2]),
-		"Local Petro and the two heroes keep plain speech bubbles")
+		"Local replies never show the remote caller panel")
 	var fits := true
+	_check(Story.Stage.Rooftop.get_size() == Vector2(320, 160)
+		and Story.PROLOGUE[5][4] == "promise", "The promise uses the rooftop poses")
+	_check(Story.hold_seconds(Story.TABLE[4]) > 5.0 and Story.hold_seconds(Story.TABLE[3]) == 6.5
+		and Story.hold_seconds(Story.PROLOGUE[4]) >= 3.0, "Long lines breathe, short lines hold and the pan keeps its timing")
+	var cards := [BusTrip.Campaign.STOPS[1].arrival]
+	for beat in Story.TABLE:
+		if beat[0] == "later":
+			cards.append(beat[3])
+	for card in cards:
+		var bounds := ForestRadio.DISPLAY.get_multiline_string_size(card, HORIZONTAL_ALIGNMENT_CENTER, -1, 44)
+		_check(bounds.x <= 1056 and card.count("\n") <= 1, "Intertitle fits the stage at display size")
 	for line in Story.PROLOGUE + Story.TABLE + Story.BREAKFAST:
 		var words: String = line[3]
 		var bounds := ForestRadio.LETTERS.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 36)
@@ -972,7 +988,7 @@ func _audit_radio() -> void:
 	await _frames(90)
 	_check(radio.partner.position.y == 19 and radio.partner.animation == &"breathe_idle",
 		"Rys lands beside Sova after jumping from the lookout")
-	for tick in 1300:
+	for tick in 1900:
 		if not radio.active:
 			break
 		await physics_frame
@@ -2046,6 +2062,11 @@ func _gold_aim(player: PlayerBase) -> bool:
 
 
 func _audit_banter() -> void:
+	_check(ForestRadio.PARTNERS.get_size() == Vector2(96, 48)
+		and ForestRadio.hero_region("RYS") == Rect2(48, 0, 48, 48)
+		and ForestRadio.hero_region("SOVA") == Rect2(0, 0, 48, 48), "Two distinct helmet portraits share the hero atlas")
+	_check(Banter.safe_left(0, 160, 280, 1152) == 330 and Banter.safe_left(0, 300, 280, 1152) == 12
+		and Banter.safe_left(1152, 300, 280, 1152) == 860, "Portrait and reply clear the HUD and both viewport edges")
 	await _start_round(false)
 	var game := current_scene
 	var talk := game._banter as Banter
@@ -3292,7 +3313,7 @@ func _finish_round(win: bool, shooting: bool, allow_tag := true, gamepad := fals
 	var epilogue_elapsed := 0.0
 	var is_rematch: bool = current_scene._is_rematch
 	var saw_chef := false
-	for tick in 8000:
+	for tick in 10600:
 		await physics_frame
 		if player.velocity.y >= 0.0:
 			_mission_action("jump", false, gamepad)

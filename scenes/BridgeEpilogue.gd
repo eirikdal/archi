@@ -6,12 +6,14 @@ const RADIO := preload("res://scenes/ForestRadio.gd")
 const VILLAGE := preload("res://scenes/Village.gd")
 const DURATION := 12.0
 const LINES := [
-	["RYS", "ALL SIX FAMILIES?", 1.4],
-	["PETRO", "SAFE. TELL YOUR МАМА I'LL BE LATE.", 3.3],
-	["RYS", "YOU'RE GOING BACK?", 5.9],
-	["PETRO", "BUS GOES BOTH WAYS, RYS.", 8.0],
+	["RYS", "ALL SIX FAMILIES?", 0.9],
+	["PETRO", "SAFE. TELL YOUR МАМА I'LL BE LATE.", 3.4],
+	["RYS", "YOU'RE GOING BACK?", 6.7],
+	["PETRO", "BUS GOES BOTH WAYS, RYS.", 9.1],
 ]
 
+var duration := DURATION
+var captions_end := 11.5
 var elapsed := 0.0
 var dialogue: Array = LINES
 var teddy_rides := false
@@ -71,7 +73,7 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	if not Input.is_action_pressed("skip_scene"):
 		_can_skip = true
-	if elapsed >= DURATION:
+	if elapsed >= duration:
 		finish()
 		return
 	if _line + 1 < dialogue.size() and elapsed >= float(dialogue[_line + 1][2]):
@@ -252,16 +254,16 @@ func _draw_tractor() -> void:
 func _draw_dialogue() -> void:
 	# Opening radio typography at a fixed HUD scale, away from the moving bus.
 	draw_set_transform(Vector2(0, -114), 0, Vector2.ONE / 2.25)
-	if _line >= 0 and elapsed < 9.8:
+	if _line >= 0 and elapsed < captions_end:
 		var speaker: String = dialogue[_line][0]
-		var accent := RADIO.TEAL if speaker == "RYS" else RADIO.GOLD
+		var accent := RADIO.HERO_COLORS.get(speaker, RADIO.GOLD) as Color
 		draw_rect(Rect2(-344, -20, 688, 91), RADIO.INK)
 		draw_rect(Rect2(-340, -16, 680, 83), Color("#fff1cc"))
 		draw_rect(Rect2(-340, -16, 120, 32), RADIO.INK)
 		draw_rect(Rect2(-340, -16, 5, 32), accent)
 		draw_string(RADIO.DISPLAY, Vector2(-326, 9), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, accent)
 		draw_string(RADIO.LETTERS, Vector2(-324, 49), dialogue[_line][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 35, RADIO.INK)
-	draw_string(RADIO.LETTERS, Vector2(167, 292), "ENTER  SKIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#fff1cc"))
+	draw_string(RADIO.LETTERS, Vector2(167, 292), InputControls.current.prompt("ENTER  SKIP", "SOUTH  SKIP"), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#fff1cc"))
 	draw_set_transform(Vector2.ZERO)
 
 
