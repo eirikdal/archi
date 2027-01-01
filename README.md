@@ -205,7 +205,7 @@ The lane opens after the wreck slides to a stop. Walk up to Olha to board the bu
 After Kyiv, **Next Call • POLTAVA** goes straight to the next trip. Move right once for Olha’s optional radio. A save with Kyiv cleared offers **Continue • POLTAVA** at the title.
 
 - Follow the depot arrows. At the pit, match the numbers on the nut and tool. Move left or right, then Space or West to choose. The questions are optional. Enter or South skips the current scene.
-- Read the other driver's tilted board. When it says **NOW**, run toward the gap and hold jump near the edge. Petro comes first. Take Lida or wait for Levko. On the last leg look for **04 NADIA**. A different driver can bring you round again.
+- Read the number, driver and stop below the coach windows. When the upper-right prompt changes from **WAIT** to **JUMP NOW**, follow the arrow and hold jump near the edge. Petro comes first. Take Lida or wait for Levko. On the last leg look for **04 NADIA**. A different driver can bring you round again.
 - Duck under the claw or leave the striped patch. A missed jump costs health and puts you back on your roof. On Nadia’s roof, switch partners to release the bus.
 - Defeat on the roofs offers **Retry Convoy**. Victory adds Mykola’s hook. **Retry Mission** returns to the fields. The title offers **Replay • POLTAVA**. Kharkiv and playable Taras are still planned.
 
