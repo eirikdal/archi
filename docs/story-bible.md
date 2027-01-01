@@ -3,7 +3,7 @@
 
 **Campaign bible · second edition, editorial revision.** This is the working story reference for the eight chapters. It supersedes development draft 01. [The cutscene guide](cutscenes.md) governs the shipped art and staging. [The field guide](characters.md) covers partner mechanics. Where a line differs in punctuation or casing, the [running script](../scenes/StoryCutscene.gd) wins.
 
-**In the build** — Lviv and Kyiv, the rooftop, both calls and pickups, the long table, the kitchen and the short Kyiv return to the residence. The salvage inserts and the extended window-seat exchange are marked planned. Chapters 3–8, their interactions, later partners and the finale are direction for production. The current garage ends after Kyiv. [Campaign.gd](../scripts/Campaign.gd) lists both stops. Cast sketches, proposed staging and play trials below describe intentions. See [status](status.md) for verification and [narrative review](narrative-review.md) for how to test a change.
+**In the build** — Lviv and Kyiv, the rooftop, both calls and pickups, the long table, the kitchen and the short Kyiv return to the residence. Mykola’s first two loads appear in the garage. Olha’s radio offers a short, optional call there after Kyiv. The longer window-seat exchange is an alternative draft. Chapters 3–8, their interactions, later partners and the finale are direction for production. The current garage ends after Kyiv. [Campaign.gd](../scripts/Campaign.gd) lists both stops. Cast sketches, proposed staging and play trials below describe intentions. See [status](status.md) for verification and [narrative review](narrative-review.md) for how to test a change.
 
 > “You call, we come.” The hard part is believing someone else will come too.
 
@@ -29,7 +29,7 @@ At first Rys volunteers them both and Sova stays to make sure the job is done. T
 ### What the Ministry knows
 
 - **Lviv.** The photograph contradicts the General. The dangerous discovery is that two strangers did this. “Left” and “Right” describe positions on a print. The President calls the Chef. We hear him pick up. We learn what he was hired to do from the bill in Kyiv.
-- **Kyiv.** The pair turn up together again. The General recognises the bus. The Secretary confirms the plate. A correction would put the President’s signature under a lie. The Secretary supplies an escape and the President shifts the terms of the Chef’s contract.
+- **Kyiv.** The pair turn up together again. The Secretary recognises the bus and confirms the plate. A correction would put the President’s signature under a lie. The Secretary supplies an escape and the President shifts the terms of the Chef’s contract.
 - **Poltava.** Both suspects are accounted for on one roof while help arrives on three others. The print proves there are four buses. The President has to ask who sent them. We know about the timetable. He doesn’t.
 - **Winter.** All three volunteers allow the hall to broadcast their call signs in Kharkiv. The Ministry can finally label the photograph. Borys keeps the hall open while all three sleep. The General tries to absorb the people he owes. By the thaw, a library can carry on even when a file disappears.
 - **Spring.** The Professor promises one measurable answer. He offers to match Petro’s plate. The picture can’t tell him who’s riding. A perfect picture of an empty bus gives the President what he asked for. His mobile studio makes one last attempt to turn a working depot into an empty backdrop.
@@ -93,7 +93,7 @@ Faded cap, overalls, a moustache wider than Taras’s and an eye for useful curv
 
 ### Nadia · The relief driver
 
-Silver hair, purple tracksuit, sunglasses in all weather, municipal keys on a ring as big as a saucer. Petro’s oldest professional rival. She asks after his clutch before she asks after him. Bring her back over the radio from other routes until the player can recognise the jangle alone. She gets the keys.
+Silver hair, purple tracksuit, sunglasses in all weather, municipal keys on a ring as big as a saucer. Petro’s oldest professional rival. On the radio she checks his arithmetic. Save the clutch for their next meeting. Bring her back over the radio from other routes until the player can recognise the jangle alone. She gets the keys.
 
 ### Borys · The caretaker
 
@@ -161,9 +161,9 @@ Keep the long, skippable scenes. Who sets the pace depends on where we are.
 - **Player.** Hand over the spanner now or spend nearly another minute talking. Let the last tractor gag wait for an input. Try immediate discovery, a day’s delay and no remembered setup.
 - **Game.** [Banter](../scenes/Banter.gd) has at most 1.35 s, a 0.20 s gap and a 1.55 s reply. Danger can swallow the answer and Retry can leave it gone. Pause freezes the exchange. Put the next objective in the world.
 
-**Timing check on the live scripts.** Without early advance, allow roughly 23 s to forest control, then 28.6 s for Petro if you stay. Lviv victory to garage takes about 118 s (12 + 106). Next Call to playable roof takes about 33 s including boarding and map. Kyiv victory to garage takes about 46 s (16 + 29.6). These are sums using [reading holds](../scenes/StoryCutscene.gd), [travel](../scenes/BusTrip.gd) and fixed pickup times, excluding loading and pauses. Check reading comfort with people. Advance staged beats with Space or West and skip scenes separately with Enter or South.
+**Timing check on the live scripts.** Without early advance, allow roughly 23 s to forest control, then 28.6 s for Petro if you stay. Lviv victory to garage takes about 118 s (12 + 106). Next Call to playable roof takes about 33 s including boarding and map. Kyiv victory to garage takes about 43 s (16 + 26.6). The optional garage radio runs another 23.9 s if selected. These are sums using [reading holds](../scenes/StoryCutscene.gd), [travel](../scenes/BusTrip.gd) and fixed pickup times, excluding loading and pauses. Check reading comfort with people. Advance staged beats with Space or West and skip scenes separately with Enter or South.
 
-### The garage changes behind the player · planned
+### The garage changes behind the player · first two loads live
 
 Give each guaranteed find a readable shape in the yard, even if its scene was skipped. Keep earlier edges visible as the pile grows. These are Mykola’s decisions, never a collection quest.
 
@@ -243,7 +243,11 @@ The open spaces teach the partners to cover one another. Blue pines become warm 
 
 Keep the window payoff if the teddy was returned. The [little tractor](../scenes/BridgeEpilogue.gd) already appears at 9 s. Finish the 12 s crossing before any new shot. Mykola has no live line here.
 
-### 01C · One piece · planned insert
+### 01C · One piece · live garage still
+
+Mykola has kept the curved blue plate. A crescent of old paint catches the moon. Look left of the trailer after the table, even if both scenes were skipped.
+
+**Alternative bridge insert, unproduced**
 
 A farmer studies the remains. Rys holds up a nut. Mykola takes it seriously, tries it on three different bolts and returns it to him.
 
@@ -371,19 +375,23 @@ Both routes
 
 **Olha**  Keep a seat for the radio.
 
-**Petro**  Window seat. It can make the next call.
+**Petro**  Window seat. One way?
 
-**Olha**  Shelter lit. Next stop, call in.
+Olha lifts the set. Instead of answering Petro, she asks everyone on the channel.
+
+**Olha**  Shelter lit. Who needs a lift?
 
 If the steps stayed dark
 
-**Olha**  Olha here. Next stop, call in.
+**Olha**  Olha here. Who needs a lift?
 
-Let the last step onto the bus land before the next cut. The live game goes directly to 02E. The result card leaves Olha with the next call. Keep 02B → 02E → garage as the control. The [pickup](../scenes/DawnEpilogue.gd) gives the route the first exchange and the light just the first words of the last line. Olha asks for the next call either way. Test that distinction before the card supplies the answer.
+The invitation stands either way. Cut to 02E, then the garage. Olha’s ticket is paid in full. The radio has the better view.
 
-**Departure trial, planned.** Keep the scene IDs. Try 02C as a change in the garage after 02E. Use 02D as Next Call on departure for Poltava. On Continue, open on that same changed yard. No second briefing. The shared lines alone could take about 48 s under the staged reading rule, before the reply, choice or acting. Let the player pack first.
+### 02C · Lost property · live garage still
 
-### 02C · Lost property · planned insert
+Mykola stands on the other side now. The yellow tip of a rotor sticks out above his cap. The blue tarp doesn’t quite reach. Keep the old crescent showing.
+
+**Alternative garage business, unproduced**
 
 Back at the garage, a helicopter rotor lies across two trestles. Mykola gives it a gentle turn. It knocks his cap off. He moves the trestles apart, puts the cap back on and chalks a circle on the floor.
 
@@ -393,9 +401,29 @@ At departure, match the rotor’s circle to the radio dial at the window.
 
 **ACT I · 02D–E · THE BUS AND THE RESIDENCE**
 
-### The next call · planned
+### 02D · Who answers · live on Olha’s radio after Kyiv victory
 
-### 02D · Who answers · planned
+**Nadia**  Poltava depot. Room for a few?
+
+Down wedges the loose cover with a nut. Wait or advance and Rys holds it with one finger. Olha presses the switch.
+
+**Olha**  Olha here. How many is a few?
+
+**Nadia**  Forty-three. Who’s driving?
+
+**Olha**  Petro. Twelve seats.
+
+**Nadia**  Did he count his own again?
+
+**Petro**  I was sitting down.
+
+**Nadia**  I’ll ring the other drivers.
+
+Skip or listen and the garage shows Poltava, 43 waiting, 12 seats and Nadia calling drivers. This is a replayable call, with no departure or persistent choice. On a future departure give the depot those numbers even if the player never opened the radio. Keep the number of buses out of shot until 03A.
+
+### Earlier departure alternative · unproduced
+
+This version assumes Petro’s old promise about the radio. Rework that premise before trying the exchange. Keep the anniversary available for the depot.
 
 The radio occupies an entire seat. Olha is standing. Rys offers the step. She sits beside him instead. A loose battery cover jumps in its slot every time the bus hits a rut. Let us see it even with the sound off.
 
@@ -461,9 +489,7 @@ Cut straight to the far end. The same hand offers a new print. No journey down t
 
 **Secretary**  I’ve started a second file.
 
-**General**  Is that the same bus?
-
-**Secretary**  Same plate.
+**Secretary**  Same bus. Same plate.
 
 **President**  I signed the report that said we destroyed it.
 

@@ -1,14 +1,13 @@
 # Owlboys: Night Shift · Project status
 
-Editorial review 1 January 2027 against `74f759a`. Last implementation reviewed at `73bae91`. The [campaign bible](story-bible.md) is the eight-chapter writing reference.
+Reviewed implementation `f927a10` against `20b3e79`. The [campaign bible](story-bible.md) covers eight chapters. Only Lviv and Kyiv are playable.
 
-## Narrative review · documents only
+## Two rescues and a reply
 
-The [review guide](narrative-review.md) and [local skill](../.agents/skills/owlboys-narrative/SKILL.md) cover editorial work. Lviv and Kyiv remain the only live stops. The yard, 02D departure, driver signals and later chapters are proposals. No game, asset, save, export or workflow changes. No new engine run or player observations.
-
-- **Checks.** `git diff --cached --check`, skill frontmatter validation and a local comparison with `74f759a` passed. Checked local links, eight unchanged chapter headings, 283 unchanged speaker lines, seven part setups and returns, twelve distinct bus entries and two live stops. Script sums put victory to garage at 118 s and 45.6 s before loading or pauses.
-- **Synthetic self-check.** Separate readings with and without the skill both caught the false Poltava unlock, the lost banter reply on Retry and the optional conversation gate on the tractor. Both left a shell typo outside narrative review and kept Nadia’s second offer of tea. The first guided answer drifted from the proposed boot puzzle to the spanner. After clarifying the instruction, a fresh pass proposed a matching tread visible after Skip. No blind human comparison or demonstrated quality gain.
-- **Open decisions.** Check that each driver referral and river connection really brings another vehicle in the planned staging. Compare dialogue variants before cutting. Eirik’s editorial decision, cultural review and player trials remain open. No documentation blocker.
+- Both wins leave Mykola’s growing load in the garage, including after Skip. After Kyiv victory, move left from Retry for Olha’s radio. Down during Nadia’s opening wedges the lid. Wait for Rys to use a finger. Olha answers both ways. Skip or finish to see Nadia’s decision and the counts. Retry, Menu and title Replay • Kyiv remain available. No save migration or third stop.
+- Godot 4.8 stable Linux passed `bash tools/check.sh --import --audit` with 751 checks from the title, including both routes, checkpoint retries, keyboard, simulated controller, pause, advance, Skip, replay and natural completion. Separate isolated profile loads returned −1 fresh, 0 with legacy Wide Wing and 1 with Kyiv cleared. Four route/light combinations were staged at pickup and checked in dialogue data. Native OpenGL captures used scripted positions and direct results. These are synthetic checks.
+- Next trial — After seeing the window, who asked for the next passengers? After the call, who is finding the drivers? Check whether readers notice the two hands without a prompt. Human pace, Ukrainian cultural review, physical controller and iPad remain open.
+- Future Poltava handoff — Keep the 43 waiting and Petro’s 12 seats legible at entry even after Skip. Reveal Nadia’s buses there. Do not repeat the garage briefing. No departure until that chapter is playable. See [scene cards](narrative-review.md#two-rescues-and-a-reply).
 
 ## Direction
 

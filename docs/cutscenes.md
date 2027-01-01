@@ -83,3 +83,13 @@ Run `bash tools/check.sh --import --audit` after sprite changes. Start fresh fro
 Read each line at normal speed while watching the actors. Inspect real screenshots at 3× for foot placement, hand contact and text clearance. Watch the photo from hand to hand. Check the far end after the camera settles, the walking silhouette, the minister’s interrupted gesture and the phone cradle. Try the scene muted. If a new line has to explain a gesture, try holding the pose first.
 
 For later chapters, the table can measure the growing distance between a report and reality. Bring it back when that distance changes. Keep the satire aimed at the officials and give civilians their own uninterrupted moments. The next planned visit introduces the trolley. The Minister still has no spoken name.
+
+## The garage after the rescue
+
+[Salvage.gd](../ui/Salvage.gd) draws original pixel rows and shapes over the existing doorway at 3×. The trailer is empty space before a clear. From Lviv on, Mykola faces his crescent plate. After Kyiv he changes sides to hold the tarp. Keep the rotor tip above his cap and the tires above the equipment cards. Read Gear.last_cleared on redraw. Completing a stop precedes both skips. Gear already recognises old Wide Wing profiles.
+
+At Kyiv the first question belongs to the route. Olha lifts the set at 10.8 s, opens the channel and asks who needs a lift at 12 s. The lit steps change the acknowledgement alone. Cut to the Secretary for 26.6 s. He now recognises the bus and plate in one breath.
+
+Only after a Kyiv win, move left from Retry to Olha’s radio. StoryCutscene.DISPATCH uses the same clock, captions, advance and skip as the table. StoryStage draws an original receiver and two hands over the garage, with callers.png and partners.png facing in. The red sleeve owns the switch. During Nadia’s first line press Down to wedge the cover. Otherwise the yellow glove holds it from Olha’s first word. Check both poses with sound off. Start pauses. Skip and the natural ending both file the count on the result card. Replay resets the hand. No trip, no new save data.
+
+When a third stop actually exists, replace the optional entry with its departure handoff. Retain the count at the depot on direct entry. Let Nadia’s parked buses answer the question of where the other seats are.
