@@ -1,5 +1,14 @@
 # Owlboys: Night Shift · Project status
 
+## Poltava depot · Local benchmark review
+
+Reviewed implementation `1950f99` against `afbfa55`. This pass covers the depot, inspection and boarding through Petro’s first offer. The [production gate](cutscenes.md#production-gate) remains open. No main push or deployment pending explicit integration release.
+
+- Linux Godot 4.8 stable. Baseline short check passed 171 checks. Final `bash tools/check.sh --import --audit` passed 781 with no engine errors. Synthetic keyboard and controller covered the wrong return, questions, thirteen, Skip, boarding, defeat Retry and victory replay.
+- Separate 1152 × 648 OpenGL captures started at the title with in-memory profiles. Compared Lviv’s rooftop scale and Kyiv’s playable roof with the depot at normal zoom. Checked planted knee, open hand, closed grip, returning tool, raised head, lift and landing. Fixed the exposed sky edge and tool overlay collision. The two lead coaches have different bodies and drivers. The other locals reuse tinted variants. The later claw and closing scenes remain outside this benchmark.
+- Fixed 30 fps recording used Continue, skipped the trip, held right and fire, let depot lines run, selected ten then thirteen and waited through repair to Petro. Separate run advanced the yard and skipped to the match and lift. Verified a non-silent game mix and a muted export. Sampled frames cannot establish listening quality, real-device performance or human timing. Early standalone reference harnesses reported resources at forced shutdown. The audit and final movie runs did not.
+- Next, observe a new player without prompts. Ask what happened to the first tool and what they expected to do next. Review the cut to the roof, the brightness difference on the returned ten and steel tap on speakers. Physical controller and tablet feedback remain open. Leave the passenger destination for separate review.
+
 ## Poltava · Room for One More
 
 Reviewed implementation `088210f` against `674d3a8`. Lviv, Kyiv and Poltava are playable. [How to play](../README.md#room-for-one-more--poltava) · [Live beats and earlier drafts](story-bible.md#3--poltava--room-for-one-more--playable) · [Staging](cutscenes.md#poltava--room-for-one-more).

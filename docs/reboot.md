@@ -116,6 +116,8 @@ Keep PC as the first playtest target. Before sharing a Web build, align the inte
 
 ### Asset workflow
 
+Use the [production gate](cutscenes.md#production-gate) for scene acceptance. Reject placeholders at the point of interaction. Check same-size live frames and normal-speed action against Lviv and Kyiv, with sound and muted. Track technical verification and uncoached player feedback separately.
+
 **Standing animation direction.** First check what reads at normal gameplay size. Preserve the original silhouettes, palette, weapon alignment and crisp edges. Use a pixel pose or two to reinforce a good effect where it helps. Leave a working action alone if extra poses reduce quality or delay input. A clear effect can carry a shot, a freeze or a group hit. Keep the player's response immediate and time accents to real impacts. Review both directions at normal speed with sound off. Watch for obscured hazards, color-only signals, rapid flashes and excessive camera motion.
 
 **Tag-team reference.** [TeamStrike.gd](../scripts/effects/TeamStrike.gd) uses the original [Sova](../art/night/sova.png) and [Rys](../art/night/rys.png) atlases via the player's SpriteFrames. Compare the spring, vault and landing to the regular movement at the same zoom. Use the reach of the actual follow-up to judge the frost and shot effects.

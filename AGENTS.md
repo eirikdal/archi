@@ -33,6 +33,8 @@ For narrative work only, read [the scene review guide](docs/narrative-review.md)
 
 ## Animate the action
 
+Before calling a scene production-ready, apply the [production gate](docs/cutscenes.md#production-gate). Require technical checks, finished scene-specific assets without central placeholders, same-resolution Godot comparisons with Lviv and Kyiv, normal-speed sound and muted review, and uncoached human field feedback. Report any open step.
+
 - For future cutscenes, read the [cast and staging guide](docs/cutscenes.md). Use Monkey Island 1 and 2 as references for the overall pixel art direction. Compose the whole frame with deliberate colour clusters, selective highlights, strong pools of light and shadow, and crisp edges in place of soft rendering. Keep richness in the scenery. Simplify character detail only slightly, preserving individual features, proportions, expressive poses and the original Owlboys designs. Keep Owl Radio lettering.
 
 - Start with the strongest existing artwork and the timing that feels best to play. Prefer character-specific pixel poses when they improve the action. A single planted stance or recoil can be enough. Leave details still when extra motion hurts quality, responsiveness or readability.
