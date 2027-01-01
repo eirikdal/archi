@@ -1,11 +1,12 @@
 # Owlboys: Night Shift · Project status
 
-Reviewed implementation `f927a10` against `20b3e79`. The [campaign bible](story-bible.md) covers eight chapters. Only Lviv and Kyiv are playable.
+Reviewed implementation `49aaa32` (story pass `f927a10`) against `20b3e79`. The [campaign bible](story-bible.md) covers eight chapters. Only Lviv and Kyiv are playable.
 
 ## Two rescues and a reply
 
 - Both wins leave Mykola’s growing load in the garage, including after Skip. After Kyiv victory, move left from Retry for Olha’s radio. Down during Nadia’s opening wedges the lid. Wait for Rys to use a finger. Olha answers both ways. Skip or finish to see Nadia’s decision and the counts. Retry, Menu and title Replay • Kyiv remain available. No save migration or third stop.
-- Godot 4.8 stable Linux passed `bash tools/check.sh --import --audit` with 751 checks from the title, including both routes, checkpoint retries, keyboard, simulated controller, pause, advance, Skip, replay and natural completion. Separate isolated profile loads returned −1 fresh, 0 with legacy Wide Wing and 1 with Kyiv cleared. Four route/light combinations were staged at pickup and checked in dialogue data. Native OpenGL captures used scripted positions and direct results. These are synthetic checks.
+- Godot 4.8 stable Linux passed `bash tools/check.sh --import --audit` with 752 checks from the title, including both routes, checkpoint retries, keyboard, simulated controller, pause, advance, Skip, replay and natural completion. Separate isolated profile loads returned −1 fresh, 0 with legacy Wide Wing and 1 with Kyiv cleared. Four route/light combinations were staged at pickup and checked in dialogue data. Native OpenGL captures used scripted positions and direct results. On defeat the three profiles rendered an empty doorway, the crescent and both loads respectively. Title actions were hidden, Continue • Kyiv and Replay • Kyiv. These are synthetic checks.
+- A separate victory retry trial found the freed pickup object could send Retry Mission to a checkpoint. The game now remembers the result explicitly. Rechecked pickup-only and residence-only skips with scripted keyboard input, then skipped the call and restarted at the beginning of Kyiv. Defeats retain checkpoint retries.
 - Next trial — After seeing the window, who asked for the next passengers? After the call, who is finding the drivers? Check whether readers notice the two hands without a prompt. Human pace, Ukrainian cultural review, physical controller and iPad remain open.
 - Future Poltava handoff — Keep the 43 waiting and Petro’s 12 seats legible at entry even after Skip. Reveal Nadia’s buses there. Do not repeat the garage briefing. No departure until that chapter is playable. See [scene cards](narrative-review.md#two-rescues-and-a-reply).
 
