@@ -3,7 +3,7 @@
 
 **Campaign bible · second edition, editorial revision.** This is the working story reference for the eight chapters. It supersedes development draft 01. [The cutscene guide](cutscenes.md) governs the shipped art and staging. [The field guide](characters.md) covers partner mechanics. Where a line differs in punctuation or casing, the [running script](../scenes/StoryCutscene.gd) wins.
 
-**In the build** — Lviv and Kyiv, the rooftop, both calls and pickups, the long table, the kitchen and the short Kyiv return to the residence. Mykola’s first two loads appear in the garage. Olha’s radio offers a short, optional call there after Kyiv. The longer window-seat exchange is an alternative draft. Chapters 3–8, their interactions, later partners and the finale are direction for production. The current garage ends after Kyiv. [Campaign.gd](../scripts/Campaign.gd) lists both stops. Cast sketches, proposed staging and play trials below describe intentions. See [status](status.md) for verification and [narrative review](narrative-review.md) for how to test a change.
+**In the build** — [Three stops](../scripts/Campaign.gd) through Poltava. Mykola keeps the plate, rotor and tow arm. Olha’s optional Kyiv radio and the direct departure share a garage. The longer window-seat exchange is an alternative draft. [PoltavaStory.gd](../scenes/PoltavaStory.gd) is the live third script. Chapters 4–8, playable Taras and the finale remain plans. See [status](status.md) for verification and [narrative review](narrative-review.md) for play trials.
 
 > “You call, we come.” The hard part is believing someone else will come too.
 
@@ -419,7 +419,7 @@ Down wedges the loose cover with a nut. Wait or advance and Rys holds it with on
 
 **Nadia**  I’ll ring the other drivers.
 
-Skip or listen and the garage shows Poltava, 43 waiting, 12 seats and Nadia calling drivers. This is a replayable call, with no departure or persistent choice. On a future departure give the depot those numbers even if the player never opened the radio. Keep the number of buses out of shot until 03A.
+Skip or listen and the garage shows Poltava, 43 waiting, 12 seats and Nadia calling drivers. This is a replayable call, with no departure or persistent choice. Next Call leaves separately. The depot repeats both numbers even on a direct trip. The first fleet reveal belongs to 03A.
 
 ### Earlier departure alternative · unproduced
 
@@ -505,7 +505,19 @@ The Secretary holds out another slip of paper.
 
 **ACT I · 03 · POLTAVA · LATE SUMMER**
 
-## 3 · Poltava · Room for One More · planned
+## 3 · Poltava · Room for One More · playable
+
+**03A · The other drivers.** Olha sends Petro to the side entrance. He knows where the stop is. At the depot Nadia says he's late. He blames the moved stop. “In 1998.” He offers four trips. Her single bus opens into three. The waiting count and Petro’s seats stay above the scene. A voice under the last bus asks for thirteen. Rys tries passengers.
+
+**03B · The inspection pit.** The stamped nut and spanners are on screen together. A ten comes back polished. Ask about the mechanic, tea and boots once each or pass thirteen directly. Taras introduces himself as Yizhak and goes back to the door. Nadia insists on seat belts, even on the roof. The lift and first board survive Skip. The orange Y is reserved for Kharkiv.
+
+**The Repo Man.** [Convoy.gd](../scenes/Convoy.gd) keeps the recovery vehicle offscreen. Its claw marks a strip of the current roof. Petro tips his board and draws level. On the next transfer Lida and Levko take turns. At the last gap a local offers a ride before Nadia arrives without waiting for an order. Duck, wait or catch another lift. Only her 04 RIDGE board leads to the release. Switching partners throws off the arm.
+
+**03C · Two columns.** Petro offers the ridge. Nadia has her own stop on that bend. Olha asks Ridge Four to call in. Lida is already listening. Twelve plus thirty-one, checked twice by Sova. The four coaches separate. Taras passes the spanner to Mykola beside the inverted arm. The garage saves the arm before either ending scene.
+
+**03D · Express service.** The President asks for hot tea. A kettle arrives by trolley. The Secretary places Left and Right on the first of four buses. The President asks who sent the other three. The General finds his answer on a catering bill. The Secretary corrects him as the trolley brings back a request to appear in person. The Ministry has no names or passenger list.
+
+**Earlier staging draft for comparison.** The following longer dialogue, questions, truck, handshake and billing business are alternatives. Use the live beats above for continuity.
 
 Petro has twelve seats. Nadia has forty-three people and a key ring.
 

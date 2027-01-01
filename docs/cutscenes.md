@@ -2,7 +2,7 @@
 
 The first mission makes a promise on a roof and keeps it on a bridge. The palace scene lets the player enjoy knowing something the people in charge have yet to discover. The bus made it.
 
-This guide covers the two Lviv scenes and the Kyiv callback in Godot. See the [campaign bible](story-bible.md) for the full arc. [The field guide](characters.md) covers the heroes. [StoryCutscene.gd](../scenes/StoryCutscene.gd) holds the current script and durations. [StoryStage.gd](../scenes/StoryStage.gd) holds the blocking, camera and sprite regions. Edit spoken lines in StoryCutscene.gd first and carry the changes into the bible.
+This guide covers the two Lviv scenes the Kyiv callback and Poltava in Godot. See the [campaign bible](story-bible.md) for the full arc. [The field guide](characters.md) covers the heroes. [StoryCutscene.gd](../scenes/StoryCutscene.gd) holds the current script and durations. [StoryStage.gd](../scenes/StoryStage.gd) holds the blocking, camera and sprite regions. Edit spoken lines in StoryCutscene.gd first and carry the changes into the bible.
 
 ## Direction for every scene
 
@@ -82,7 +82,7 @@ Run `bash tools/check.sh --import --audit` after sprite changes. Start fresh fro
 
 Read each line at normal speed while watching the actors. Inspect real screenshots at 3× for foot placement, hand contact and text clearance. Watch the photo from hand to hand. Check the far end after the camera settles, the walking silhouette, the minister’s interrupted gesture and the phone cradle. Try the scene muted. If a new line has to explain a gesture, try holding the pose first.
 
-For later chapters, the table can measure the growing distance between a report and reality. Bring it back when that distance changes. Keep the satire aimed at the officials and give civilians their own uninterrupted moments. The next planned visit introduces the trolley. The Minister still has no spoken name.
+For later chapters, the table can measure the growing distance between a report and reality. Bring it back when that distance changes. Keep the satire aimed at the officials and give civilians their own uninterrupted moments. Poltava introduces the trolley. The Minister still has no spoken name.
 
 ## The garage after the rescue
 
@@ -92,4 +92,13 @@ At Kyiv the first question belongs to the route. Olha lifts the set at 10.8 s, o
 
 Only after a Kyiv win, move left from Retry to Olha’s radio. StoryCutscene.DISPATCH uses the same clock, captions, advance and skip as the table. StoryStage draws an original receiver and two hands over the garage, with callers.png and partners.png facing in. The red sleeve owns the switch. During Nadia’s first line press Down to wedge the cover. Otherwise the yellow glove holds it from Olha’s first word. Check both poses with sound off. Start pauses. Skip and the natural ending both file the count on the result card. Replay resets the hand. No trip, no new save data.
 
-When a third stop actually exists, replace the optional entry with its departure handoff. Retain the count at the depot on direct entry. Let Nadia’s parked buses answer the question of where the other seats are.
+## Poltava · Room for One More
+
+The Kyiv garage opens with Next Call focused. Right selects the optional radio. Skip on either call returns to its own exit. Check both routes to the depot, including Continue from a Kyiv profile.
+
+[PoltavaStory.gd](../scenes/PoltavaStory.gd) supplies lines and blocking to StoryCutscene and StoryStage. ImageGen created [poltava.png](../art/night/poltava.png) for this chapter. The landscape occupies the first 516 rows. Use the two navy-backed portrait regions below row 522. Nadia faces right with silver hair and keys. Taras faces left under his lifted visor. Coach bodies come from Village. The pit, tools, trolley and claw are drawn in game. Mykola and the hook share the garage drawing code. Keep the names and numerals on the full-size text layer at the pit.
+
+- 03A. Start on one apparent coach. On “mine” let the other two pull out behind Nadia. Skip goes to the pit with both counts intact.
+- 03B. Let the player hold on the tool choice. Wrong tools and questions come back to the match. Leave room below the boots. Skip straight to the lift and watch the board tip. The first roof belongs to Nadia, the first offer to Petro.
+- 03C. Separate the four coaches under the columns. Show the inverted arm before the exchange. The next garage reads the saved result even if both scenes are skipped.
+- 03D. Cut from the waiter to the faster trolley. The photograph holds the same two helmet silhouettes on one roof. On the return trip keep the note clear of the Secretary. The silent minister still has no line.

@@ -1,8 +1,14 @@
 # Owlboys: Night Shift · Project status
 
-Reviewed implementation `49aaa32` (story pass `f927a10`) against `20b3e79`. The [campaign bible](story-bible.md) covers eight chapters. Only Lviv and Kyiv are playable.
+## Poltava · Room for One More
 
-## Two rescues and a reply
+Reviewed implementation `088210f` against `674d3a8`. Lviv, Kyiv and Poltava are playable. [How to play](../README.md#room-for-one-more--poltava) · [Live beats and earlier drafts](story-bible.md#3--poltava--room-for-one-more--playable) · [Staging](cutscenes.md#poltava--room-for-one-more).
+
+- Next Call is focused after Kyiv. Right opens Olha’s optional radio. Direct departure and Continue both reach the fields. Pass thirteen or skip the inspection. The bus rises either way. Read the boards, take Petro, choose a local driver, wait for Nadia and switch partners. Defeat on the roofs restarts the convoy. Victory saves the hook before both skippable scenes. Retry Mission starts on foot. Only Sova and Rys are playable. Kharkiv remains a draft.
+- Linux Godot 4.8 stable, `bash tools/check.sh --import --audit`, 778 passes, no failed checks or engine errors. Includes controller departure, Continue, optional questions, the wrong tool, lift, defeat retry, waiting, the other local, a detour, handoff, both ending skips and Replay. Four separate test profiles gave no Continue, Continue Kyiv (legacy Wide Wing), Continue Poltava (Kyiv clear) and Replay Poltava (Poltava clear).
+- A separate synthetic run linked the forest and bridge pilot to the Kyiv rooftop route, direct departure without the radio, thirteen without questions, Lida, a crouched wait for Nadia and the uninterrupted ending. It preceded the final handoff pose and HUD placement adjustments. Native 1152 × 648 OpenGL review staged positions and beat advances for both garages, the fields, portraits, tools, lift, board signals, leap, arm, print and trolley. No new music. Physical controller, iPad, human reading pace, live audio and cultural review remain open.
+
+## Earlier baseline · Two rescues and a reply
 
 - Both wins leave Mykola’s growing load in the garage, including after Skip. After Kyiv victory, move left from Retry for Olha’s radio. Down during Nadia’s opening wedges the lid. Wait for Rys to use a finger. Olha answers both ways. Skip or finish to see Nadia’s decision and the counts. Retry, Menu and title Replay • Kyiv remain available. No save migration or third stop.
 - Godot 4.8 stable Linux passed `bash tools/check.sh --import --audit` with 752 checks from the title, including both routes, checkpoint retries, keyboard, simulated controller, pause, advance, Skip, replay and natural completion. Separate isolated profile loads returned −1 fresh, 0 with legacy Wide Wing and 1 with Kyiv cleared. Four route/light combinations were staged at pickup and checked in dialogue data. Native OpenGL captures used scripted positions and direct results. On defeat the three profiles rendered an empty doorway, the crescent and both loads respectively. Title actions were hidden, Continue • Kyiv and Replay • Kyiv. These are synthetic checks.
@@ -10,7 +16,7 @@ Reviewed implementation `49aaa32` (story pass `f927a10`) against `20b3e79`. The 
 - Next trial — After seeing the window, who asked for the next passengers? After the call, who is finding the drivers? Check whether readers notice the two hands without a prompt. Human pace, Ukrainian cultural review, physical controller and iPad remain open.
 - Future Poltava handoff — Keep the 43 waiting and Petro’s 12 seats legible at entry even after Skip. Reveal Nadia’s buses there. Do not repeat the garage briefing. No departure until that chapter is playable. See [scene cards](narrative-review.md#two-rescues-and-a-reply).
 
-## Direction
+## Earlier direction
 
 A playable PC-first Godot 4.8 pixel-art action game about two partners helping people. The core design question is whether players choose partners deliberately, read threats and combine their abilities, rather than simply holding fire. Preserve playable missions and the existing tone while expanding variety.
 
@@ -255,4 +261,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-Run the [16-second Kyiv pickup trial](narrative-review.md#first-trial--kyiv-pickup-16-seconds) before adding dialogue. Do first-time players recognise Olha taking the next call with the shelter lights both off and on? Check Skip separately. The earlier moving-banter test remains open. No known progression blocker.
+Watch a newcomer play the last transfer without prompting. Whose bus did they wait for and what told them it would come back? Try the shortest route muted and verify the two stamped numbers and the rising coach. See the [scene cards](narrative-review.md#room-for-one-more--live-scene-cards). No known progression blocker.

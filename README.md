@@ -200,7 +200,14 @@ The rotorcraft blocks Olha’s bus stop. Its engine shutters pull apart around a
 
 The lane opens after the wreck slides to a stop. Walk up to Olha to board the bus. Once the rotorcraft arrives, **Retry Extraction** starts the fight from phase one with full health and your earned field weapon. Olha’s station defense stays cleared.
 
-The current campaign ends in the garage after the rescue. Choose **Retry Mission** to try the other route, **Replay • KYIV** on the title to hear the call again, or **Start** to replay the first mission.
+### Room for One More · Poltava
+
+After Kyiv, **Next Call • POLTAVA** goes straight to the next trip. Move right once for Olha’s optional radio. A save with Kyiv cleared offers **Continue • POLTAVA** at the title.
+
+- Follow the depot arrows. At the pit, match the numbers on the nut and tool. Move left or right, then Space or West to choose. The questions are optional. Enter or South skips the current scene.
+- Read the other driver's tilted board. When it says **NOW**, run toward the gap and hold jump near the edge. Petro comes first. Take Lida or wait for Levko. On the last leg look for **04 NADIA**. A different driver can bring you round again.
+- Duck under the claw or leave the striped patch. A missed jump costs health and puts you back on your roof. On Nadia’s roof, switch partners to release the bus.
+- Defeat on the roofs offers **Retry Convoy**. Victory adds Mykola’s hook. **Retry Mission** returns to the fields. The title offers **Replay • POLTAVA**. Kharkiv and playable Taras are still planned.
 
 ## Check a change
 
@@ -223,7 +230,7 @@ pwsh -File tools/check.ps1 -Audit
 pwsh -File tools/check-web-host.ps1
 ```
 
-The short check drives the menu, movement, combat, health display and return to menu. The audit plays the ground route through victory and retry. Separate trials start near each lookout and use movement, jump and fire inputs to reach both shields. The audit also checks both heroes' sprites, switching, jump recharge, firing rates, fusion, shield absorption, bridge rematches, repeated retries and interrupted slow motion. Both commands fail on Godot errors or incomplete runs. See `.godot/check-playtest.log`.
+The short check drives the menu, movement, combat, health display and return to menu. The audit plays the ground route through victory and retry. Separate trials start near each lookout and use movement, jump and fire inputs to reach both shields. The audit also checks both heroes' sprites, switching, jump recharge, firing rates, fusion, shield absorption, bridge rematches, repeated retries and interrupted slow motion. The campaign checks include both Kyiv routes, departure to Poltava, the inspection, returning drivers, the convoy checkpoint and the final handoff. Both commands fail on Godot errors or incomplete runs. See `.godot/check-playtest.log`.
 
 The script looks for `GODOT_BIN`, `godot` on PATH or the Godot 4.8 console executable on the Windows desktop. Pass `-Godot 'C:\path\to\Godot_v4.8-stable_win64_console.exe'` to override. Add `-Import` after changing imported assets. Use a windowed playtest for visuals, audio, keyboard focus and game feel.
 

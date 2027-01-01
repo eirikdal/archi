@@ -37,7 +37,7 @@ Stop for broken continuity, blocked play or compromised dignity. Reject making t
 
 1. Let newcomers play the approach. Compare lights off and on along the same route, once at normal size and speed. Cover both street and roof with each light state. Stop before the residence. Ask “What, if anything, changed because of something you did?”, “Who decides what happens next?” and “What told you that?”
 2. Distinguish getting aboard from inviting the next call. Look for Olha’s initiative in both groups and credit for the light only when lit. Ask separate viewers after the card. If the lit response masks her invitation, try a visible acknowledgement readable without colour. Retest with fresh eyes.
-3. **Separate Skip trial.** Skip only pickup, only residence, then both. Check Olha’s radio button, Retry Mission and title Replay • Kyiv. No third stop today. Check route and light after checkpoint retry and a fresh run. Never quiz someone on skipped dialogue.
+3. **Separate Skip trial.** Skip only pickup, only residence, then both. Check Olha’s radio button, Retry Mission and title Continue • Poltava. Check route and light after checkpoint retry and a fresh run. Never quiz someone on skipped dialogue.
 
 ## Sources and limits
 
@@ -53,3 +53,14 @@ Script comparison of `20b3e79` and `f927a10`. The readings below are hypotheses 
 | 02B · DawnEpilogue | Petro offered the next call and the card repeated it. Cutting the card alone would leave Petro in charge. | Keep his window seat. Olha answers “One way?” by asking “Who needs a lift?” Watch before the card. Do people think lighting the steps enabled her transmission? Compare street and roof with the light reversed. |
 | 01D / 02E · StoryCutscene | 118.0 / 45.6 seconds to control. Cutting the second pan would lose the Minister’s abandoned attempt. | Keep Lviv. “Same bus. Same plate.” saves one question and three seconds in Kyiv. Try restoring the question if readers miss why the signed report changes the Secretary’s mind. Skip pickup and residence separately to go straight to the same yard. |
 | 02D · StoryStage | No call. The longer departure draft presumes a moving bus and gives Olha knowledge of an optional boot joke. | A 23.9 s optional answer in the parked garage. Rys quiets the lid. Olha presses the switch. Nadia checks Petro’s arithmetic and calls the drivers. Could his joke cast doubt on the count? After Skip and after listening, ask how many places are free. Check whether the slip reads as a travel button. |
+
+
+## Room for One More · live scene cards
+
+Based on the move from `674d3a8` to [Poltava](../scenes/Convoy.gd). These are design readings and proposed human tests.
+
+| Beat | Shortest path and interruption | Longer reading and decision |
+| --- | --- | --- |
+| 03A–B | Skip the radio and greeting. Pit shows 43, 12 and both stamps. Skip again and the bus rises. | Try the ten and all three questions. The returned shine is the mechanic’s first answer with his hands. Can a silent player pick the thirteen before hearing his name? |
+| Roofs | Petro, first local, wait for 04, switch. A miss costs HP. Defeat restarts on the roof. | Let Lida pass. Catch Levko and take the next local before Nadia. Protect the driver's unprompted return. A player may read NOW as a compulsory order. Ask whom they waited for and why. |
+| 03C–D | Both skips leave four buses and a hook in the garage. Retry starts on foot. | Olha asks for a call and Lida answers before Petro can finish. The palace has only a print. Can viewers name who picked the ridge and what the General counted? |
