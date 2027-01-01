@@ -1,5 +1,6 @@
 extends Node2D
 ## Small side-on sets for the Lviv story. All coordinates are stage pixels.
+const Poltava := preload("res://scenes/PoltavaStory.gd")
 const Rooftop := preload("res://art/night/rooftop.png")
 const Props := preload("res://art/night/table.png")
 const Hall := preload("res://art/night/residence.png")
@@ -47,6 +48,8 @@ func _ready() -> void:
 
 func _draw() -> void:
 	match shot:
+		"yard", "pit", "routes", "print", "salvage":
+			Poltava.stage(self)
 		"dispatch":
 			_dispatch()
 		"roof", "signal":
@@ -59,6 +62,8 @@ func _draw() -> void:
 			pass
 		_:
 			_residence()
+			if action in ["tea","note"]:
+				Poltava.trolley(self)
 
 
 func _night_watch() -> void:

@@ -18,4 +18,14 @@ const STOPS := [
 			["PETRO", "OWLBOYS, GET IN. FROM NOW ON,\nWHEREVER THEY CALL, WE GO.", 5.3],
 		],
 	},
+	{
+		"city": "POLTAVA", "title": "ROOM FOR ONE MORE", "point": Vector2(34.55, 49.59),
+		"scene": "res://scenes/Poltava.tscn",
+		"arrival": "POLTAVA, LATE SUMMER",
+		"road": [Vector2(31.4, 50.35), Vector2(32.55, 50.2), Vector2(33.6, 49.96)],
+		"call": [
+			["OLHA", "POLTAVA DEPOT. NADIA SAYS\nTO USE THE SIDE ENTRANCE.", 5.0, 0.0],
+			["PETRO", "I KNOW WHERE THE STOP IS.", 3.5],
+		],
+	},
 ]

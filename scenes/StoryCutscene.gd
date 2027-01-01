@@ -78,6 +78,8 @@ const COLORS := {
 	"SOVA": Color("#80c6ff"), "RYS": Color("#ffdf62"), "BLINOV": Color("#ceb4ff"),
 	"GERASIMKIN": Color("#98e2c4"), "GRUBOV": Color("#ffa271"), "VELIKIN": Color("#ff9691"),
 }
+var _stick_held := false
+var pit := preload("res://scenes/PoltavaStory.gd").new()
 var beats: Array
 var index := -1
 var _hold := 0.0
@@ -172,13 +174,20 @@ func _physics_process(delta: float) -> void:
 	stage.time = minf(elapsed, beats[index][1])
 	stage.clock += delta
 	stage.queue_redraw()
-	if elapsed >= _hold:
+	if elapsed >= _hold and stage.action != "choose":
 		_advance()
 	queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
 	if _done or not InputControls.current.focused:
+		return
+	if stage.action == "choose" and event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
+		if absf(event.axis_value) < 0.24:
+			_stick_held = false
+		elif absf(event.axis_value) > 0.55 and not _stick_held:
+			_stick_held = true
+			pit.select_tool(self, signi(int(event.axis_value * 10)))
 		return
 	if event.is_action_pressed("ui_cancel") and _opening:
 		get_tree().reload_current_scene.call_deferred()
@@ -187,13 +196,17 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 	elif _paused:
 		pass
+	elif stage.action == "choose" and (event.is_action_pressed("move_left") or event.is_action_pressed("move_right")):
+		pit.select_tool(self, -1 if event.is_action_pressed("move_left") else 1)
 	elif stage.action == "loose" and event.is_action_pressed("ui_down"):
 		stage.wedged = true
 	elif event.is_action_pressed("skip_scene") and not _held:
 		_finish()
 	elif (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE
 			or event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X):
-		if elapsed > 0.18:
+		if stage.action == "choose":
+			pit.select_tool(self, 0)
+		elif elapsed > 0.18:
 			_advance()
 	else:
 		return
@@ -222,7 +235,10 @@ func _draw() -> void:
 		for text in words.split("\n"):
 			draw_string(Radio.LETTERS, Vector2(48, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("#fff1d6"))
 			y += 40
+	pit.overlay(self, stage.action)
 	if stage.action == "loose" and not stage.wedged:
 		draw_string(Radio.LETTERS, Vector2(0, 466), "RYS   /   DOWN   WEDGE LID WITH NUT", HORIZONTAL_ALIGNMENT_CENTER, 1152, 27, Radio.GOLD)
 	var hint := InputControls.current.prompt("SPACE  NEXT    ENTER  SKIP", "WEST  NEXT    SOUTH  SKIP")
+	if stage.action == "choose":
+		hint = InputControls.current.prompt("← →  CHOOSE    SPACE  USE    ENTER  SKIP", "← →  CHOOSE    WEST  USE    SOUTH  SKIP")
 	draw_string(Radio.LETTERS, Vector2(0, 542), "START  RESUME" if _paused else hint, HORIZONTAL_ALIGNMENT_RIGHT, 1104, 23, Color("#abc1d3"))

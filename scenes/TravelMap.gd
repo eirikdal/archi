@@ -108,6 +108,8 @@ func _draw_paper() -> void:
 	_paper.draw_polyline(river, Color("#698d90"), 4)
 	_paper.draw_polyline(river, Color("#aad0c2"), 1.5)
 	for place: String in CITIES:
+		if place == Campaign.STOPS[destination].city:
+			continue
 		var pos := Chart.project_point(CITIES[place])
 		_paper.draw_circle(pos, 3.5, INK)
 		var offset := Vector2(8, 6)

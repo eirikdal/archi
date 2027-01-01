@@ -44,6 +44,10 @@ var rescue: DawnRescue
 const RoofRide := preload("res://scenes/RoofRide.gd")
 var on_bus := false
 var ride: RoofRide
+const Convoy := preload("res://scenes/Convoy.gd")
+const Poltava := preload("res://scenes/PoltavaStory.gd")
+var convoy: Convoy
+static var _retry_convoy := false
 var duel_started := false
 static var _pending_rematch_power := ""
 static var _pending_rematch_hero := "Sova"
@@ -101,7 +105,18 @@ func _ready() -> void:
 	var camera := player.get_node("Camera2D") as Camera2D
 	camera.opponent = null
 	camera.global_position.x = player.global_position.x
-	if on_bus:
+	if mission_index == 2:
+		tank.hide()
+		$Panorama.hide()
+		$GroundStreamer.hide()
+		$GroundStreamer.set_process(false)
+		$StaticBody2D.collision_layer = 0
+		convoy = Convoy.new()
+		crossing = convoy
+		convoy.depot.connect(_inspection)
+		convoy.arrived.connect(_convoy_home)
+		camera.travel_lead = 50
+	elif on_bus:
 		ride = RoofRide.new()
 		crossing = ride
 		ride.arrived.connect(_leave_bus)
@@ -144,6 +159,24 @@ func _ready() -> void:
 	player.crossfire.connect(_crossfire)
 	player._weapon.power_changed.connect(_on_power_changed)
 	_on_power_changed(player._weapon.power)
+	if convoy:
+		_retrying = false
+		var shade := ColorRect.new()
+		shade.color = Color("#0b122ac9")
+		shade.position = Vector2(15, 66)
+		shade.size = Vector2(282, 153)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(shade)
+		hud.move_child(shade, 0)
+		player_health.died.connect(shade.hide)
+		convoy.arrived.connect(shade.hide)
+		music.play()
+		_mission_label.add_theme_constant_override("outline_size", 6)
+		_mission_label.add_theme_color_override("font_outline_color", Color("#10182c"))
+		if _retry_convoy:
+			convoy.launch()
+			_retry_convoy = false
+		return
 	if ride:
 		return
 	if OS.is_debug_build() and not OS.has_feature("web") and not _pending_rematch_power.is_empty():
@@ -171,6 +204,27 @@ func _ready() -> void:
 			_radio.finished.connect($PlayerHealthBar.show)
 			_radio.begin(player, camera)
 		_retrying = false
+
+
+func _inspection() -> void:
+	player.set_combat_enabled(false)
+	Story.play(self, false, Poltava.DEPOT).finished.connect(_inspect_tools)
+
+
+func _inspect_tools() -> void:
+	Story.play(self, false, [Poltava.PIT]).finished.connect(convoy.lift)
+
+
+func _convoy_home() -> void:
+	_round_state = RoundState.EPILOGUE
+	_stop_combat(true)
+	$PlayerHealthBar.hide()
+	Gear.complete_stop(mission_index)
+	Story.play(self, false, Poltava.ROUTES).finished.connect(_express)
+
+
+func _express() -> void:
+	Story.play(self, false, Poltava.EXPRESS).finished.connect(_show_result.bind(true))
 
 
 func _leave_bus() -> void:
@@ -503,10 +557,16 @@ func _show_result(won: bool) -> void:
 		detail.add_theme_font_override("font", ForestRadio.LETTERS)
 		detail.add_theme_font_size_override("font_size", 23)
 		detail.text = "PETRO  •  ALL ACROSS, ALL SAFE. DYAKUYU!\nTHE TANK NEEDS TWO TRAILERS."
+		if convoy:
+			detail.text = "43 ABOARD   /   FOUR BUSES   /   TWO ROUTES\nMYKOLA KEPT THE TOW ARM."
 		if rescue:
 			detail.text = "OLHA  •  ALL ABOARD. EVEN THE RADIO.\nIT'S GOT A BETTER VIEW THAN I HAVE."
 	else:
 		detail.text = "The bridge is still blocked." if duel_started else "Petro is still waiting."
+		if convoy:
+			detail.text = "The drivers will come round again."
+			if convoy.rolling:
+				_retry_label = "Retry Convoy"
 		if ride:
 			_retry_label = "Retry Rooftop"
 			detail.text = "Petro is circling back. Hold Down under the signs."
@@ -519,7 +579,7 @@ func _show_result(won: bool) -> void:
 
 	result.show()
 	var can_travel := won and not _is_rematch and mission_index + 1 < Campaign.STOPS.size()
-	garage.open(Campaign.STOPS[mission_index + 1].city if can_travel else "", won and rescue != null and not can_travel)
+	garage.open(Campaign.STOPS[mission_index + 1].city if can_travel else "", won and rescue != null)
 	if rescue and rescue.checkpoint_reached and not won:
 		_retry_label = "Retry Extraction" if is_instance_valid(rescue.helicopter) else "Retry at Signal"
 	_refresh_control_hints()
@@ -805,7 +865,7 @@ func _process(delta: float) -> void:
 			_result_time = 0.0
 		_update_team_cue(delta, charged, ice, ready, intercept)
 		var busy := duel_started or (_radio and _radio.active) or _team_cue.visible or player.tag_time > 0 or player._finishing
-		if not ride or (ride.departure > 0 and (ride.departure < 0.15 or _banter.visible)):
+		if not convoy and (not ride or (ride.departure > 0 and (ride.departure < 0.15 or _banter.visible))):
 			_banter.advance(delta, crossing, rescue != null, ride != null, busy)
 		var partner := "Rys" if ice else "Sova"
 		var assist_prompt := InputControls.current.prompt("L/E", "North") + "  •  "
@@ -828,7 +888,11 @@ func _process(delta: float) -> void:
 			var move_name := "CROSSFIRE"
 			_tag_hint.text = "%s   %s   %.1fs" % [move_name, action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
-	if _round_state == RoundState.ACTIVE and ride:
+	if _round_state == RoundState.ACTIVE and convoy:
+		_mission_label.text = convoy.objective()
+		_mission_progress.max_value = 4 if convoy.rolling else convoy.PIT_X
+		_mission_progress.value = convoy.leg if convoy.rolling else player.position.x
+	elif _round_state == RoundState.ACTIVE and ride:
 		_mission_progress.max_value = ride.SIGNS.size()
 		_mission_progress.value = ride.passed
 		_mission_label.text = ride.objective()
@@ -947,6 +1011,7 @@ func _retry() -> void:
 		BusTrip.start_ride(get_tree(), mission_index)
 		return
 	_retrying = true
+	_retry_convoy = convoy != null and convoy.rolling and not _mission_won
 	if rescue and rescue.checkpoint_reached and not _mission_won:
 		_rescue_retry = rescue.get_retry_state()
 	Engine.time_scale = 1.0

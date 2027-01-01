@@ -476,9 +476,15 @@ func _audit_campaign() -> void:
 		"Kyiv cuts straight to the Secretary after boarding")
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(5)
-	_check(current_scene.result.visible and not current_scene.next_button.visible,
-		"Skipping the last epilogue reaches the garage without a phantom mission")
+	_check(current_scene.result.visible and current_scene.next_button.has_focus() and current_scene.next_button.text.contains("POLTAVA"),
+		"Kyiv victory offers Poltava after both skips")
 	await _audit_dispatch()
+	for step in 3:
+		await _tap_pad(JOY_BUTTON_A)
+		await _frames(8)
+	_check(current_scene.mission_index == 2 and current_scene.convoy != null, "Kyiv garage departs to Poltava by controller")
+	# Replay the pre-Kyiv profile to retain coverage of its incoming trip.
+	Gear.last_cleared = 0
 	await _send_key(KEY_ESCAPE)
 	await _frames(6)
 	if not _at_menu():
@@ -501,7 +507,7 @@ func _audit_campaign() -> void:
 	await _frames(2900)
 	_check(current_scene.result.visible and current_scene.detail.text.contains("OLHA") and Gear.last_cleared == 1,
 		"Natural completion brings Olha home and records the rescue")
-	await _send_key(KEY_LEFT)
+	await _send_key(KEY_RIGHT)
 	await _send_key(KEY_ENTER)
 	await _frames(6)
 	await _tap_pad(JOY_BUTTON_A)
@@ -511,12 +517,19 @@ func _audit_campaign() -> void:
 	_check(current_scene.mission_index == 1 and not current_scene.rescue.checkpoint_reached
 		and current_scene.rescue.retry_state.is_empty() and Gear.last_cleared == 1,
 		"Retry Mission after radio Skip starts Kyiv fresh and retains both loads")
+	await _send_key(KEY_ESCAPE)
+	await _frames(8)
+	_check(current_scene.continue_button.text.contains("CONTINUE") and current_scene.continue_button.text.contains("POLTAVA"), "Kyiv profile continues to Poltava")
+	for step in 3:
+		await _send_key(KEY_ENTER)
+		await _frames(10)
+	await _audit_poltava()
 
 
 func _audit_dispatch() -> void:
 	var game := current_scene
-	await _tap_pad(JOY_BUTTON_DPAD_LEFT)
-	_check(game.garage.radio_button.has_focus(), "Radio is left of Retry after both skips")
+	await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	_check(game.garage.radio_button.has_focus(), "Radio sits between departure and Retry")
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(14)
 	var call := game.find_child("StoryCutscene", true, false)
@@ -534,9 +547,9 @@ func _audit_dispatch() -> void:
 	_check(call.stage.voice == "OLHA" and call.stage.wedged, "West advances to Olha with the nut in place")
 	await _send_key(KEY_ENTER)
 	await _frames(5)
-	_check(game.result.visible and game.retry_button.has_focus() and game.detail.text.contains("43")
-		and game.detail.text.contains("12") and not game.next_button.visible, "Skip files the call without travel")
-	await _send_key(KEY_LEFT)
+	_check(game.result.visible and game.next_button.has_focus() and game.detail.text.contains("43")
+		and game.detail.text.contains("12") and game.next_button.visible, "Skip files the call without travel")
+	await _send_key(KEY_RIGHT)
 	await _send_key(KEY_ENTER)
 	await _frames(290)
 	call = game.find_child("StoryCutscene", true, false)
@@ -544,7 +557,104 @@ func _audit_dispatch() -> void:
 		"Silence on replay steadies the lid and Olha answers")
 	await _frames(1360)
 	_check(game.result.visible and game.detail.text.contains("NADIA") and Gear.last_cleared == 1
-		and BusTrip.Campaign.STOPS.size() == 2, "Nadia calls drivers and returns control without a new stop")
+		and BusTrip.Campaign.STOPS.size() == 3, "Nadia calls drivers and leaves departure to the player")
+
+
+func _audit_poltava() -> void:
+	var game := current_scene
+	_check(game.mission_index == 2 and game.convoy != null and not game.on_bus, "Poltava begins on foot")
+	var route = game.convoy
+	_ride_input(KEY_X,true,false)
+	_ride_input(KEY_D,true,false)
+	for i in 540:
+		await physics_frame
+		if route.inspecting:
+			break
+	_ride_input(KEY_X,false,false)
+	_ride_input(KEY_D,false,false)
+	await _frames(10)
+	var story := game.find_child("StoryCutscene",true,false)
+	_check(story != null and route.inspecting, "Reach the depot from the fields with standard kits")
+	if not story:
+		return
+	await _send_key(KEY_ENTER)
+	await _frames(7)
+	story = game.find_child("StoryCutscene",true,false)
+	_check(story.stage.action == "choose", "Depot Skip keeps the tool match")
+	await _tap_pad(JOY_BUTTON_X)
+	_check(story.pit.polished, "Wrong spanner comes back polished")
+	await _frames(210)
+	for i in 3:
+		await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
+		await _tap_pad(JOY_BUTTON_X)
+		for beat in 4:
+			await _frames(17)
+			await _send_key(KEY_SPACE)
+		_check(story.pit.asked.size()==i+1 and story.stage.action=="choose" and story.pit.choice==1,
+			"Inspection question %d returns to 13" % (i+1))
+	await _send_key(KEY_SPACE)
+	await _frames(10)
+	_check(story.stage.voice=="TARAS", "13 introduces the mechanic")
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(40)
+	_check(route.rising > 0 and not route.rolling, "Skip keeps the lift")
+	await _frames(92)
+	_check(route.rolling and game.player.is_on_floor(), "First roof accepts the player")
+	game.player_health.apply_damage(999)
+	await _frames(45)
+	_check(game.retry_button.text.contains("Convoy") and Gear.last_cleared == 1, "Defeat saves no tow arm")
+	await _send_key(KEY_R)
+	await _frames(12)
+	game = current_scene
+	route = game.convoy
+	_check(route.rolling and route.leg == 0, "Convoy checkpoint bypasses pit")
+	await _frames(460)
+	_check(route.pass_number == 1 and route.leg == 0, "Staying aboard gives Petro another pass")
+	for i in 3:
+		if i == 1:
+			await _frames(460)
+		if i == 2:
+			await _transfer(false)
+			_check(route.leg == 2 and route.driver == 1 and route.offer() == 3, "Lida circles back for Nadia without advancing the last leg")
+		await _transfer(i%2==0)
+		_check(route.leg == i+1 and route.driver == [0,2,3][i], "Transfer %d lands on the signalling roof" % (i+1))
+		if route.leg != i+1:
+			return
+	await _tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await _frames(90)
+	_check(Gear.last_cleared == 2 and game.player.hero_id == "Rys", "Partner handoff banks the tow arm")
+	await _send_key(KEY_ENTER)
+	await _frames(10)
+	_check(game.find_child("StoryCutscene",true,false).beats == game.Poltava.EXPRESS, "Skip routes keeps express service")
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(10)
+	_check(game.result.visible and not game.next_button.visible and game.detail.text.contains("FOUR BUSES"), "No fourth stop after both skips")
+	await _send_key(KEY_R)
+	await _frames(10)
+	_check(not current_scene.convoy.rolling and current_scene.player.position.x < 10, "Victory Retry Mission starts in the fields")
+	await _send_key(KEY_ESCAPE)
+	await _frames(10)
+	_check(current_scene.continue_button.text.contains("REPLAY") and current_scene.continue_button.text.contains("POLTAVA"), "Title replays Poltava")
+
+
+func _transfer(pad: bool) -> void:
+	var route = current_scene.convoy
+	var p: PlayerBase = current_scene.player
+	for tick in 480:
+		if route.level():
+			break
+		await physics_frame
+	var key := KEY_D if route.side == -1 else KEY_A
+	_ride_input(key,true,pad)
+	for tick in 110:
+		if absf(p.position.x) <= 34:
+			break
+		await physics_frame
+	_ride_input(KEY_SPACE,true,pad)
+	await _frames(45)
+	_ride_input(KEY_SPACE,false,pad)
+	_ride_input(key,false,pad)
+	await _frames(10)
 
 
 func _drive_rescue(rooftop: bool) -> void:
@@ -1009,14 +1119,15 @@ func _audit_radio() -> void:
 		and Story.PROLOGUE[5][4] == "promise", "The promise uses the rooftop poses")
 	_check(Story.hold_seconds(Story.TABLE[4]) > 5.0 and Story.hold_seconds(Story.TABLE[3]) == 6.5
 		and Story.hold_seconds(Story.PROLOGUE[4]) >= 3.0, "Long lines breathe, short lines hold and the pan keeps its timing")
-	var cards := [BusTrip.Campaign.STOPS[1].arrival]
+	const Third := preload("res://scenes/PoltavaStory.gd")
+	var cards := [BusTrip.Campaign.STOPS[1].arrival, BusTrip.Campaign.STOPS[2].arrival, Third.EXPRESS[0][3]]
 	for beat in Story.TABLE:
 		if beat[0] == "later":
 			cards.append(beat[3])
 	for card in cards:
 		var bounds := ForestRadio.DISPLAY.get_multiline_string_size(card, HORIZONTAL_ALIGNMENT_CENTER, -1, 44)
 		_check(bounds.x <= 1056 and card.count("\n") <= 1, "Intertitle fits the stage at display size")
-	for line in Story.PROLOGUE + Story.TABLE + Story.BREAKFAST + Story.DISPATCH:
+	for line in Story.PROLOGUE + Story.TABLE + Story.BREAKFAST + Story.DISPATCH + Third.DEPOT + Third.REPAIR + Third.ROUTES + Third.EXPRESS + Third.QUESTIONS[0] + Third.QUESTIONS[1] + Third.QUESTIONS[2]:
 		var words: String = line[3]
 		var bounds := ForestRadio.LETTERS.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 36)
 		fits = fits and bounds.x <= 1056 and words.count("\n") <= 1

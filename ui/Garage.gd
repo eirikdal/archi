@@ -47,6 +47,11 @@ func open(destination: String = "", listen := false) -> void:
 	next_button.visible = not destination.is_empty()
 	if next_button.visible:
 		next_button.text = "Next Call   •   " + destination
+	if listen and next_button.visible:
+		next_button.focus_neighbor_right = next_button.get_path_to(radio_button)
+		radio_button.focus_neighbor_left = radio_button.get_path_to(next_button)
+		next_button.focus_neighbor_top = next_button.get_path_to(_buttons.Sova.tuned)
+		next_button.focus_neighbor_bottom = next_button.get_path_to(_buttons.Sova.standard)
 	var extra := radio_button if listen else next_button
 	if extra.visible:
 		extra.focus_neighbor_right = extra.get_path_to(retry_button)
