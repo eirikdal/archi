@@ -1136,6 +1136,15 @@ func _audit_radio() -> void:
 	_check(Story.hold_seconds(Story.TABLE[4]) > 5.0 and Story.hold_seconds(Story.TABLE[3]) == 6.5
 		and Story.hold_seconds(Story.PROLOGUE[4]) >= 3.0, "Long lines breathe, short lines hold and the pan keeps its timing")
 	const Third := preload("res://scenes/PoltavaStory.gd")
+	_check(Third.Depot.direction(false,true) == "LEFT" and Third.Depot.direction(true,true) == "RIGHT",
+		"Poltava web guidance spells out both directions without system arrows")
+	var web_fits := true
+	for cue in ["LEFT / RIGHT  CHOOSE    SPACE  USE    ENTER  SKIP", "LEFT / RIGHT  CHOOSE    WEST  USE    SOUTH  SKIP", "RIGHT   JUMP NOW   •   03 LEVKO"]:
+		var face := ForestRadio.LETTERS if cue.contains("CHOOSE") else ForestRadio.DISPLAY
+		for code in cue.to_utf32_buffer().to_int32_array():
+			web_fits = web_fits and face.has_char(code)
+		web_fits = web_fits and face.get_string_size(cue,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x <= (730 if cue.contains("CHOOSE") else 396)
+	_check(web_fits,"Web tool and jump prompts fit with bundled Owl Radio glyphs")
 	var cards := [BusTrip.Campaign.STOPS[1].arrival, BusTrip.Campaign.STOPS[2].arrival, Third.EXPRESS[0][3]]
 	for beat in Story.TABLE:
 		if beat[0] == "later":

@@ -125,11 +125,11 @@ func objective() -> String:
 	if leg == 4:
 		return "FOUR BUSES CLEAR"
 	if not rolling:
-		return "POLTAVA   •   DEPOT   →" if not inspecting else "TARAS   •   MECHANIC"
+		return "POLTAVA   •   DEPOT   " + Depot.direction(true) if not inspecting else "TARAS   •   MECHANIC"
 	if leg == 3:
 		var key := "M/2" if last_hero == "Sova" else "M/1"
 		return InputControls.current.prompt(key, "RB" if last_hero == "Sova" else "LB") + "   SWITCH • FREE THE BUS"
-	var arrow := "→" if side < 0 else "←"
+	var arrow := Depot.direction(side < 0)
 	var target := ["PETRO", "EITHER DRIVER", "NADIA"][leg] as String
 	if clock < SIGNAL:
 		return "WATCH FOR " + target

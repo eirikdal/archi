@@ -12,6 +12,12 @@ const OPEN := Rect2(110,90,65,56)
 const CLOSED := Rect2(180,90,56,56)
 const CONTACT := Vector2(147,114)
 
+# The web export has no system font to supply the two missing Owl Radio arrows.
+static func direction(right: bool, web := OS.has_feature("web")) -> String:
+	if web:
+		return "RIGHT" if right else "LEFT"
+	return "→" if right else "←"
+
 static func shadow(c: CanvasItem, at: Vector2, width: int, depth: int) -> void:
 	c.draw_set_transform(at,0,Vector2(width,depth))
 	c.draw_circle(Vector2.ZERO,1,Color("#090c20b0"))

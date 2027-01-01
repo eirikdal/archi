@@ -254,5 +254,6 @@ func _draw() -> void:
 		draw_string(Radio.LETTERS, Vector2(0, 466), "RYS   /   DOWN   WEDGE LID WITH NUT", HORIZONTAL_ALIGNMENT_CENTER, 1152, 27, Radio.GOLD)
 	var hint := InputControls.current.prompt("SPACE  NEXT    ENTER  SKIP", "WEST  NEXT    SOUTH  SKIP")
 	if stage.action == "choose":
-		hint = InputControls.current.prompt("← →  CHOOSE    SPACE  USE    ENTER  SKIP", "← →  CHOOSE    WEST  USE    SOUTH  SKIP")
+		var directions := "LEFT / RIGHT" if OS.has_feature("web") else "← →"
+		hint = directions + InputControls.current.prompt("  CHOOSE    SPACE  USE    ENTER  SKIP", "  CHOOSE    WEST  USE    SOUTH  SKIP")
 	draw_string(Radio.LETTERS, Vector2(0, 542), "START  RESUME" if _paused else hint, HORIZONTAL_ALIGNMENT_RIGHT, 1104, 23, Color("#abc1d3"))
