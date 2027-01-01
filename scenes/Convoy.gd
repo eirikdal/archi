@@ -3,6 +3,7 @@ extends "res://scenes/ForestCrossing.gd"
 signal depot
 signal arrived
 
+const Depot := preload("res://scenes/Depot.gd")
 const Art := preload("res://scenes/PoltavaStory.gd")
 const Radio := preload("res://scenes/ForestRadio.gd")
 const Coach := preload("res://scenes/BridgeEpilogue.gd")
@@ -69,6 +70,22 @@ func _platform(body: StaticBody2D, width: int, x: int) -> void:
 func lift() -> void:
 	rising = 0.01
 
+func _board_roof() -> void:
+	# The normal player physics are suspended from inspection until launch.
+	var jump := clampf((rising-1.04)/0.64,0,1)
+	if jump <= 0:
+		return
+	player.gfx.scale.x = 1
+	player.position = Vector2(920 + 115*jump,35 - 97*jump - 156*jump*(1-jump)).round()
+	if jump < 1:
+		player._play("jumping")
+		player.anim.frame = mini(7,int(jump*8))
+	else:
+		player._play("breathe_idle")
+	var camera := player.get_node("Camera2D") as Camera2D
+	camera.global_position = Vector2(992,-42).lerp(Vector2(1140,-106),smoothstep(0,1,jump)).round()
+	camera.force_update_scroll()
+
 func launch() -> void:
 	rolling = true
 	inspecting = false
@@ -130,6 +147,7 @@ func _physics_process(delta: float) -> void:
 		player.position.x = maxf(-60, player.position.x)
 		if rising > 0:
 			rising += delta
+			_board_roof()
 			if rising >= 1.8:
 				launch()
 		elif not inspecting and player.position.x >= PIT_X:
@@ -205,35 +223,30 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var center := (player.get_node("Camera2D") as Camera2D).global_position
 	var x := roundi(center.x)
-	var y := roundi(center.y)
-	var offset := roundi(60+54*sin(elapsed*0.16)) if rolling else clampi(roundi(x * 0.12), 0, 118)
-	draw_texture_rect_region(Art.SHEET, Rect2(x-256-offset,y-145,640,221), Rect2(0,0,1536,516))
+
+	var offset := roundi(720+100*sin(elapsed*0.16)) if rolling else clampi(roundi(x * 0.89),0,915)
 	var road := 105 if rolling else 35
-	draw_rect(Rect2(x-260,road,520,145), Color("#40445a"))
-	draw_rect(Rect2(x-260,road,520,5), Color("#292539"))
-	draw_rect(Rect2(x-260,road+5,520,2), Color("#d99f65"))
-	for i in 9:
-		var stripe := roundi(i*75 - fposmod(elapsed*245 if rolling else x,75) + x - 325)
-		draw_rect(Rect2(stripe,road+22,40,3), Color("#e0b679"))
-		draw_rect(Rect2(stripe+30,road+39,28,2), INK)
-		if rolling:
-			draw_rect(Rect2(stripe,83,5,22), INK)
-			draw_rect(Rect2(stripe,84,4,4), GOLD)
+	draw_texture_rect_region(Depot.FIELDS,Rect2(x-256,road-306,512,300),Rect2(offset,0,512,300))
+	# Move the foreground independently of the distant ridge.
+	var first := x - 256 - posmod(roundi(elapsed*245) if rolling else x,956)
+	for i in 2:
+		draw_texture_rect_region(Depot.FIELDS,Rect2(first+956*i,road-6,956,84),Rect2(16,300,956,84))
 	if not rolling:
+		if player.position.y >= 34:
+			Depot.shadow(self,Vector2(player.position.x,35),17,2)
 		for post in [135,420,720]:
-			draw_rect(Rect2(post,1,4,34), INK)
-			draw_rect(Rect2(post-14,-8,34,15), INK)
-			_text(post-14,4,34,"→",GOLD)
+			draw_texture_rect_region(Depot.ROAD,Rect2(post-18,-6,37,40),Rect2(0,90,37,40))
 		var lift_y := roundi(14 * smoothstep(0.25,1.1,rising))
-		_bus(1058, -30-lift_y, 3, rising > 1.05)
-		draw_rect(Rect2(958,35,209,18), INK)
+		Depot.shadow(self,Vector2(1058,42),116,6)
 		for foot in [1022,1086]:
-			draw_rect(Rect2(foot,29-lift_y,9,10+lift_y), INK)
-			draw_rect(Rect2(foot+2,30-lift_y,4,6+lift_y), GOLD)
-		if rising > 0:
+			draw_texture_rect_region(Depot.ROAD,Rect2(foot-26,12-lift_y,52,28+lift_y),
+				Rect2(40,98,52,42))
+		_bus(1058,-48-lift_y,3,rising > 1.05)
+		if rising > 0 and rising < 1.04:
 			draw_rect(Rect2(818,-42,118,28),INK)
 			_text(818,-24,118,"YIZHAK  /  13",GOLD)
-		_sign(1060,-92,"43 WAITING / PETRO 12")
+		if rising < 1.04:
+			_sign(1060,-92,"43 WAITING / PETRO 12")
 		return
 	_bus(side*132,35,driver,false)
 	if clock < 1.3 and outgoing >= 0:
@@ -247,17 +260,12 @@ func _draw() -> void:
 
 func _bus(cx: int, top: int, id: int, tipped: bool) -> void:
 	var accent: Color = Art.LIVERY[id]
-	draw_texture_rect_region(VillageScript.ART,Rect2(cx-115,top-2,230,88),VillageScript.BUS)
-	draw_rect(Rect2(cx-109,top,218,5), INK)
-	draw_rect(Rect2(cx-108,top,216,2),accent)
-	draw_rect(Rect2(cx-103,top+47,204,6),accent)
-	draw_rect(Rect2(cx+70,top+28,11,12),accent)
-	draw_rect(Rect2(cx+71,top+21,8,8),Color("#ffc28c"))
-	draw_rect(Rect2(cx+70,top+20,11,3),Color("#ddd6d2") if id==3 else INK)
-	draw_rect(Rect2(cx+75,top+24,5,2),INK)
-	draw_set_transform(Vector2(cx,top+29), -0.09 if tipped else 0)
-	draw_rect(Rect2(-67,-12,134,23),INK)
-	_text(-67,5,134,NAMES[id]+" / "+STOPS[id],accent)
+	if rolling:
+		Depot.shadow(self,Vector2(cx,top+86),115,5)
+	Depot.coach(self,Vector2(cx-115,top-2),id)
+	draw_set_transform(Vector2(cx,top+38), -0.09 if tipped else 0)
+	Depot.board(self)
+	_text(-48,5,96,NAMES[id]+" / "+STOPS[id],accent)
 	draw_set_transform(Vector2.ZERO)
 
 func _sign(cx: int, top: int, words: String) -> void:

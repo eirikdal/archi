@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Depot := preload("res://scenes/Depot.gd")
 const SHEET := preload("res://art/night/poltava.png")
 const LIVERY := [Color("#ffdb71"),Color("#67e3d1"),Color("#fea180"),Color("#e6b5ff")]
 const INK := Color("#10152e")
@@ -28,7 +29,7 @@ const QUESTIONS := [
 	["pit",3,"RYS","I FIXED THAT IN KYIV."],["pit",3,"VOICE","THEN IT'S THE OTHER ONE."]],
 ]
 const REPAIR := [
-	["pit",3,"TARAS","TARAS. THEY CALL ME YIZHAK.","meet"],
+	["pit",3,"TARAS","TARAS. THEY CALL ME YIZHAK.","accept"],
 	["pit",3,"RYS","BECAUSE OF THE SPIKES?","meet"],
 	["pit",3,"TARAS","THREE WINTERS UNDER A GARAGE.","meet"],
 	["pit",3,"TARAS","ONE MINUTE. THIS DOOR STILL CLOSES.","meet"],
@@ -74,7 +75,7 @@ func select_tool(scene: Control, direction: int) -> void:
 	var lines: Array
 	if choice == 0:
 		polished = true
-		lines = [["pit",3,"RYS","HE'S POLISHED IT.","shine"], PIT]
+		lines = [["pit",4.6,"RYS","HE'S POLISHED IT.","shine"], PIT]
 	elif choice == 1:
 		lines = REPAIR
 	else:
@@ -99,48 +100,26 @@ static func _portrait(c: CanvasItem, taras: bool, x: int, bottom: int) -> void:
 static func stage(c: Node2D) -> void:
 	var shot: String = c.shot
 	var action: String = c.action
-	c.draw_texture_rect_region(SHEET,Rect2(0,0,384,130),Rect2(0,0,1536,516))
-	c.draw_rect(Rect2(0,121,384,47),Color("#484559"))
-	c.draw_rect(Rect2(0,124,384,3),Color("#c79564"))
+	if shot == "pit":
+		Depot.pit(c)
+		if action in ["meet","peek"] or (action == "accept" and c.time >= 1.45):
+			_portrait(c,true,249,159)
+		return
 	if shot == "yard":
+		c.draw_texture_rect_region(Depot.FIELDS,Rect2(0,0,384,168),Rect2(0,400,384,168))
 		for i in 3:
 			var spread := 0.0 if action == "one" else 1.0
 			if action == "reveal":
 				spread = smoothstep(i*0.22,1.9+i*0.22,c.time)
-			_coach(c, 296-roundi((2-i)*78*spread), 88-i*3, 86,i+1)
+			var at := Vector2(282-roundi((2-i)*89*spread),101+i*4)
+			Depot.shadow(c,at+Vector2(48,36),47,3)
+			Depot.coach(c,at,i+1,96)
 		_portrait(c,false,8,165)
-	elif shot == "pit":
-		c.draw_rect(Rect2(0,0,384,168),Color("#343448"))
-		c.draw_rect(Rect2(27,116,330,36),INK)
-		_coach(c,8,-51,370,3)
-		for i in 15:
-			c.draw_line(Vector2(30+i*22,152),Vector2(40+i*22,143),LIVERY[0],5)
-		# Two boots, orange sleeve and a gloved palm.
-		for x in [127,152]:
-			var reach := 0 if action == "peek" else 10
-			c.draw_rect(Rect2(x,92,14,18+reach),Color("#bf512f"))
-			c.draw_rect(Rect2(x-4,100+reach,20,15),INK)
-			c.draw_rect(Rect2(x-3,103+reach,17,8),Color("#92604a"))
-			c.draw_rect(Rect2(x,104+reach,12,2),Color("#f9b277"))
-			c.draw_rect(Rect2(x-6,109+reach,20,5),Color("#643f36"))
-			c.draw_rect(Rect2(x-6,113+reach,22,3),Color("#17162a"))
-		var grip := roundi(4*sin(c.time*10)) if action == "meet" and c.time < 1 else 0
-		c.draw_rect(Rect2(186,91,12,27+grip),Color("#e86630"))
-		c.draw_rect(Rect2(183,114+grip,21,9),Color("#ffd78f"))
-		for finger in 4:
-			c.draw_rect(Rect2(193+finger*4,109+grip,3,11),Color("#ffd78f"))
-		c.draw_circle(Vector2(191,77),17,INK)
-		c.draw_circle(Vector2(191,77),14,Color("#b7c9cf"))
-		_label(c,175,83,"13",32,INK,17)
-		c.draw_rect(Rect2(93,105,11,10),Color("#ecaa78"))
-		c.draw_rect(Rect2(91,104,15,2),Color.WHITE)
-		if action in ["meet","peek"]:
-			_portrait(c,true,249,159)
-		if action == "meet":
-			c.draw_rect(Rect2(196,114+grip,55,11),Color("#3e495e"))
-			c.draw_rect(Rect2(195,114+grip,21,9),LIVERY[0])
-			c.draw_rect(Rect2(212,115+grip,4,9),INK)
-	elif shot == "salvage":
+		return
+	c.draw_texture_rect_region(SHEET,Rect2(0,0,384,130),Rect2(0,0,1536,516))
+	c.draw_rect(Rect2(0,121,384,47),Color("#484559"))
+	c.draw_rect(Rect2(0,124,384,3),Color("#c79564"))
+	if shot == "salvage":
 		c.draw_set_transform(Vector2(128,104),PI,Vector2(1.55,1.55))
 		Salvage.tow_arm(c,Vector2.ZERO)
 		c.draw_set_transform(Vector2.ZERO)
@@ -150,7 +129,7 @@ static func stage(c: Node2D) -> void:
 		if action == "pass":
 			var reach := roundi(72*smoothstep(0,1,c.time))
 			c.draw_rect(Rect2(226-reach,86,23+reach,11),Color("#d86a32"))
-			_spanner(c,roundi(207-reach),90,13,true)
+			Depot.wrench(c,Vector2(207-reach,90),13,true,true)
 			c.draw_rect(Rect2(221-reach,81,12,18),Color("#f6b472"))
 	else:
 		if shot == "print":
@@ -176,14 +155,6 @@ static func stage(c: Node2D) -> void:
 				c._print_pose(c._lynx,45)
 				c.draw_set_transform(Vector2.ZERO)
 
-static func _spanner(c: CanvasItem,x: int,y: int,n: int,bright: bool) -> void:
-	var steel := Color("#faffef") if bright else Color("#9eb1c6")
-	c.draw_rect(Rect2(x-31,y-7,62,14),steel)
-	for d in [-1,1]:
-		c.draw_circle(Vector2(x+d*30,y),11,steel)
-		c.draw_rect(Rect2(x+d*36-6,y-5,12,10),INK)
-	_label(c,x-18,y+5,str(n),36,INK,14)
-
 func overlay(c: Control, action: String) -> void:
 	if c.stage.shot in ["yard","pit"]:
 		c.draw_rect(Rect2(0,0,1152,53),INK)
@@ -192,19 +163,14 @@ func overlay(c: Control, action: String) -> void:
 		c.draw_rect(Rect2(70,340,493,95),Color("#ffebbf"))
 		_label(c,70,379,"PLEASE COME HERE",493,INK,30)
 		_label(c,70,414,"IN PERSON.",493,INK,30)
-	if action not in ["choose","shine"]:
-		return
-	c.draw_set_transform(Vector2(0,415),0,Vector2(3,3))
-	for i in 2:
-		var x := 61+i*236
-		c.draw_rect(Rect2(x-46,-15,92,33),LIVERY[0] if i==choice else INK)
-		c.draw_rect(Rect2(x-44,-13,88,29),INK)
-		_spanner(c,x,1,10 if i==0 else 13,polished and i==0)
-		if i == 0 and polished:
-			c.draw_line(Vector2(74,-11),Vector2(74,-3),Color.WHITE,2)
-			c.draw_line(Vector2(70,-7),Vector2(78,-7),Color.WHITE,2)
-	c.draw_set_transform(Vector2.ZERO)
 	if action == "choose":
+		c.draw_set_transform(Vector2(0,444),0,Vector2(3,3))
+		for i in 2:
+			var x := 53+i*278
+			c.draw_rect(Rect2(x-46,-15,92,31),LIVERY[0] if i==choice else INK)
+			c.draw_rect(Rect2(x-45,-14,90,29),INK)
+			Depot.wrench(c,Vector2(x,0),10 if i==0 else 13,polished and i==0,true)
+		c.draw_set_transform(Vector2.ZERO)
 		var names := ["PASS 10","PASS 13","MECHANIC?","LEAK?","BOOTS?"]
 		for i in names.size():
 			var tint := Color("#778294") if i-2 in asked else Color.WHITE

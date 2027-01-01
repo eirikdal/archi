@@ -583,7 +583,10 @@ func _audit_poltava() -> void:
 	_check(story.stage.action == "choose", "Depot Skip keeps the tool match")
 	await _tap_pad(JOY_BUTTON_X)
 	_check(story.pit.polished, "Wrong spanner comes back polished")
-	await _frames(210)
+	await _frames(110)
+	_check(story.stage.action == "shine" and story.stage.time > 1.6, "Polished ten returns before the next choice")
+	await _frames(180)
+	_check(story.stage.action == "choose" and story.pit.choice == 1, "Returned ten leaves thirteen selected")
 	for i in 3:
 		await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
 		await _tap_pad(JOY_BUTTON_X)
@@ -598,7 +601,10 @@ func _audit_poltava() -> void:
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(40)
 	_check(route.rising > 0 and not route.rolling, "Skip keeps the lift")
-	await _frames(92)
+	await _frames(42)
+	_check(game.player.anim.animation == "jumping" and game.player.position.y < 0 and not route.rolling,
+		"The selected hero boards the roof during the lift after Skip")
+	await _frames(50)
 	_check(route.rolling and game.player.is_on_floor(), "First roof accepts the player")
 	game.player_health.apply_damage(999)
 	await _frames(45)

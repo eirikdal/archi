@@ -85,6 +85,8 @@ var index := -1
 var _hold := 0.0
 var elapsed := 0.0
 var stage := Stage.new()
+const TOOL_CLICK := preload("res://art/effects/depot_steel.wav")
+const POLISH_REVEAL := 1.6
 var _sound := AudioStreamPlayer.new()
 var _opening := false
 var _held := true
@@ -142,6 +144,8 @@ func _advance() -> void:
 	stage.action = beat[4] if beat.size() > 4 else ""
 	stage.queue_redraw()
 	queue_redraw()
+	if stage.action in ["accept","shine"]:
+		return
 	if stage.shot in ["ring", "signal"]:
 		_sound.stream = Radio.RADIO
 		_sound.pitch_scale = 1.55 if stage.shot == "ring" else 1.0
@@ -170,6 +174,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if not Input.is_action_pressed("skip_scene"):
 		_held = false
+	if stage.action in ["accept","shine"]:
+		for cue: float in [0.62,1.98]:
+			if elapsed < cue and elapsed + delta >= cue and (cue < 1 or stage.action == "shine"):
+				_sound.stream = TOOL_CLICK
+				_sound.pitch_scale = 1.14 if stage.action == "shine" else 1.0
+				_sound.volume_db = -16
+				_sound.play()
 	elapsed += delta
 	stage.time = minf(elapsed, beats[index][1])
 	stage.clock += delta
@@ -220,6 +231,9 @@ func _draw() -> void:
 	var beat: Array = beats[index]
 	var speaker: String = beat[2]
 	var words: String = beat[3]
+	if stage.action == "shine" and elapsed < POLISH_REVEAL:
+		words = ""
+		speaker = ""
 	var color: Color = COLORS.get(speaker, Radio.GOLD)
 	if stage.shot == "later" or _paused:
 		var card := "PAUSED" if _paused else words
