@@ -389,6 +389,13 @@ func _ride_recovery() -> void:
 
 
 func _audit_campaign() -> void:
+	const Pickup := preload("res://scenes/DawnEpilogue.gd")
+	for roof in [false, true]:
+		for lit in [false, true]:
+			var lines := Pickup.pickup_lines(roof, lit)
+			_check(lines[0][1].contains("SHORTCUT") == roof and lines[4][1].contains("SHELTER") == lit
+				and lines[4][1].ends_with("WHO NEEDS A LIFT?") and lines[4][0] == "OLHA",
+				"Olha initiates the call on roof=%s lights=%s" % [roof, lit])
 	await _enter_duel_for_test()
 	var game := current_scene
 	game.tank.health.apply_damage(game.tank.health.current)
@@ -471,6 +478,7 @@ func _audit_campaign() -> void:
 	await _frames(5)
 	_check(current_scene.result.visible and not current_scene.next_button.visible,
 		"Skipping the last epilogue reaches the garage without a phantom mission")
+	await _audit_dispatch()
 	await _send_key(KEY_ESCAPE)
 	await _frames(6)
 	if not _at_menu():
@@ -493,6 +501,40 @@ func _audit_campaign() -> void:
 	await _frames(2900)
 	_check(current_scene.result.visible and current_scene.detail.text.contains("OLHA") and Gear.last_cleared == 1,
 		"Natural completion brings Olha home and records the rescue")
+
+
+func _audit_dispatch() -> void:
+	var game := current_scene
+	await _tap_pad(JOY_BUTTON_DPAD_LEFT)
+	_check(game.garage.radio_button.has_focus(), "Radio is left of Retry after both skips")
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(14)
+	var call := game.find_child("StoryCutscene", true, false)
+	if call == null:
+		_check(false, "South opens the optional call")
+		return
+	await _tap_pad(JOY_BUTTON_START)
+	var frozen: float = call.elapsed
+	await _frames(10)
+	_check(paused and frozen == call.elapsed, "Pause holds the loose cover")
+	await _tap_pad(JOY_BUTTON_START)
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	_check(call.stage.wedged and call.stage.action == "loose", "Down wedges the lid without answering")
+	await _tap_pad(JOY_BUTTON_X)
+	_check(call.stage.voice == "OLHA" and call.stage.wedged, "West advances to Olha with the nut in place")
+	await _send_key(KEY_ENTER)
+	await _frames(5)
+	_check(game.result.visible and game.retry_button.has_focus() and game.detail.text.contains("43")
+		and game.detail.text.contains("12") and not game.next_button.visible, "Skip files the call without travel")
+	await _send_key(KEY_LEFT)
+	await _send_key(KEY_ENTER)
+	await _frames(290)
+	call = game.find_child("StoryCutscene", true, false)
+	_check(call != null and not call.stage.wedged and call.stage.action == "answer",
+		"Silence on replay steadies the lid and Olha answers")
+	await _frames(1360)
+	_check(game.result.visible and game.detail.text.contains("NADIA") and Gear.last_cleared == 1
+		and BusTrip.Campaign.STOPS.size() == 2, "Nadia calls drivers and returns control without a new stop")
 
 
 func _drive_rescue(rooftop: bool) -> void:
@@ -964,7 +1006,7 @@ func _audit_radio() -> void:
 	for card in cards:
 		var bounds := ForestRadio.DISPLAY.get_multiline_string_size(card, HORIZONTAL_ALIGNMENT_CENTER, -1, 44)
 		_check(bounds.x <= 1056 and card.count("\n") <= 1, "Intertitle fits the stage at display size")
-	for line in Story.PROLOGUE + Story.TABLE + Story.BREAKFAST:
+	for line in Story.PROLOGUE + Story.TABLE + Story.BREAKFAST + Story.DISPATCH:
 		var words: String = line[3]
 		var bounds := ForestRadio.LETTERS.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 36)
 		fits = fits and bounds.x <= 1056 and words.count("\n") <= 1

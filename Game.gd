@@ -87,6 +87,7 @@ func _ready() -> void:
 	tank.defeated.connect(_on_tank_defeated)
 	retry_button.pressed.connect(_retry)
 	next_button.pressed.connect(_next_call)
+	garage.radio_button.pressed.connect(_listen)
 	menu_button.pressed.connect(_return_to_menu)
 	pause_menu.leave_requested.connect(_return_to_menu)
 	InputControls.current.prompts_changed.connect(_refresh_control_hints)
@@ -501,7 +502,7 @@ func _show_result(won: bool) -> void:
 		detail.add_theme_font_size_override("font_size", 23)
 		detail.text = "PETRO  •  ALL ACROSS, ALL SAFE. DYAKUYU!\nTHE TANK NEEDS TWO TRAILERS."
 		if rescue:
-			detail.text = "OLHA  •  ALL ABOARD. EVEN THE RADIO.\nI'LL TAKE THE NEXT CALL."
+			detail.text = "OLHA  •  ALL ABOARD. EVEN THE RADIO.\nIT'S GOT A BETTER VIEW THAN I HAVE."
 	else:
 		detail.text = "The bridge is still blocked." if duel_started else "Petro is still waiting."
 		if ride:
@@ -516,10 +517,11 @@ func _show_result(won: bool) -> void:
 
 	result.show()
 	var can_travel := won and not _is_rematch and mission_index + 1 < Campaign.STOPS.size()
-	garage.open(Campaign.STOPS[mission_index + 1].city if can_travel else "")
+	garage.open(Campaign.STOPS[mission_index + 1].city if can_travel else "", won and rescue != null and not can_travel)
 	if rescue and rescue.checkpoint_reached and not won:
 		_retry_label = "Retry Extraction" if is_instance_valid(rescue.helicopter) else "Retry at Signal"
 	_refresh_control_hints()
+	garage.radio_button.disabled = true
 	next_button.disabled = true
 	retry_button.disabled = true
 	menu_button.disabled = true
@@ -882,11 +884,30 @@ func _enable_result_input_if_released() -> void:
 	_result_input_ready = true
 	retry_button.disabled = false
 	menu_button.disabled = false
+	garage.radio_button.disabled = not garage.radio_button.visible
 	next_button.disabled = not next_button.visible
 	if next_button.visible:
 		next_button.grab_focus()
 	else:
 		retry_button.grab_focus()
+
+
+func _listen() -> void:
+	if _round_state != RoundState.RESULTS or not _result_input_ready or not garage.radio_button.visible:
+		return
+	_round_state = RoundState.EPILOGUE
+	_result_input_ready = false
+	result.hide()
+	Story.play(self, false, Story.DISPATCH).finished.connect(_file_call)
+
+
+func _file_call() -> void:
+	# The dispatch slip is also the exit for Skip. No stop or travel is queued.
+	detail.text = "POLTAVA  •  NADIA IS CALLING DRIVERS\n43 WAITING     /     12 SEATS ON PETRO'S BUS"
+	garage.radio_button.text = "Replay radio"
+	_round_state = RoundState.RESULTS
+	result.show()
+	_enable_result_input_if_released()
 
 
 func _next_call() -> void:

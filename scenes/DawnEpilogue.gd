@@ -20,12 +20,16 @@ func begin(player: PlayerBase, camera: Camera2D, stop_x: float, shortcut: bool) 
 	_rys.flip_h = true
 	duration = 16.0
 	captions_end = 14.8
-	dialogue = [
+	dialogue = pickup_lines(shortcut, lights)
+
+
+static func pickup_lines(shortcut: bool, lit: bool) -> Array:
+	return [
 		["PETRO", "THAT SHORTCUT STILL OPEN?" if shortcut else "YOU CLEAR THE STREET?", 0.60],
 		["RYS", "ROOF'S CLEAR. SKY TOO." if shortcut else "STREET'S CLEAR. SKY TOO.", 3.2],
 		["OLHA", "KEEP A SEAT FOR THE RADIO.", 5.8],
-		["PETRO", "WINDOW SEAT. IT CAN MAKE THE NEXT CALL.", 8.6],
-		["OLHA", "SHELTER LIT. NEXT STOP, CALL IN." if lights else "OLHA HERE. NEXT STOP, CALL IN.", 12.0],
+		["PETRO", "WINDOW SEAT. ONE WAY?", 8.6],
+		["OLHA", "SHELTER LIT. WHO NEEDS A LIFT?" if lit else "OLHA HERE. WHO NEEDS A LIFT?", 12.0],
 	]
 
 
@@ -67,6 +71,17 @@ func _draw_passengers() -> void:
 		draw_rect(Rect2(109, -49, 7, 3), Color("#563440"))
 		draw_rect(Rect2(109, -42, 8, 5), Color("#bd543b"))
 		draw_rect(Rect2(109, -42, 8, 1), RADIO.GOLD)
+	# She raises the set to the window before she opens the channel.
+	if elapsed >= 5.8:
+		var y := -42 - roundi(5 * smoothstep(10.8, 11.6, elapsed))
+		draw_rect(Rect2(97, y, 8, 6), RADIO.INK)
+		draw_rect(Rect2(98, y + 1, 6, 2), RADIO.GOLD)
+		draw_rect(Rect2(98, y - 8, 1, 8), Color("#c6e4ec"))
+		draw_rect(Rect2(104, y + 3, 6, 3), Color("#bd543b"))
+		draw_rect(Rect2(103, y + 2, 3, 3), Color("#f2ba80"))
+		if elapsed >= 11.8:
+			for bar in 3:
+				draw_rect(Rect2(90 + bar * 2, y - bar * 2, 1, 2 + bar * 2), RADIO.GOLD)
 	for i in 2:
 		if elapsed > 7.35 + 0.6 * i:
 			var x := 73 - i*15

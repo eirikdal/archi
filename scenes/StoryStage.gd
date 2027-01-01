@@ -27,6 +27,7 @@ const CLERK_POSES := [
 const CHEF_POSES := [
 	Rect2(30, 8, 583, 588), Rect2(614, 8, 600, 588), Rect2(4, 621, 676, 588), Rect2(691, 621, 555, 588),
 ]
+var wedged := false
 var action := ""
 var shot := ""
 var voice := ""
@@ -46,6 +47,8 @@ func _ready() -> void:
 
 func _draw() -> void:
 	match shot:
+		"dispatch":
+			_dispatch()
 		"roof", "signal":
 			_roof()
 		"photo", "bus":
@@ -248,6 +251,8 @@ func _walk(start: int, speed: int, waiter: bool) -> void:
 func _residence() -> void:
 	var offset := 0
 	match shot:
+		"dispatch":
+			_dispatch()
 		"across": offset = roundi(END * smoothstep(0, 6.5, time))
 		"staff": offset = END
 		"walk": offset = END - roundi(time * 75)
@@ -356,3 +361,77 @@ func _kitchen() -> void:
 		draw_texture_rect_region(Props, Rect2(302, 86, 36, 24), Rect2(1285, 508, 284, 189))
 	else:
 		draw_texture_rect_region(Props, Rect2(293, y, 48, 36), Rect2(1218, 404, 372, 294))
+
+
+func _dispatch() -> void:
+	const Garage := preload("res://art/night/garage.png")
+	const Callers := preload("res://art/night/callers.png")
+	const Partners := preload("res://art/night/partners.png")
+	const Ink := Color("#101524")
+	const Brass := Color("#f6bd69")
+	const Steel := Color("#70889e")
+	draw_texture_rect(Garage, Rect2(0, -23, 384, 216), false, Color("#827d96"))
+	# The two near ends of the bench, with Olha's set between them.
+	draw_rect(Rect2(0, 122, 384, 46), Color("#442b2a"))
+	for y in [122, 134, 150]:
+		draw_rect(Rect2(0, y, 384, 2), Ink)
+		draw_rect(Rect2(0, y + 2, 384, 1), Color("#96593c"))
+	for x in [32, 280]:
+		draw_rect(Rect2(x - 3, 40, 78, 78), Ink)
+		draw_rect(Rect2(x - 1, 42, 74, 74), Brass if x == 32 else Steel)
+	draw_texture_rect_region(Callers, Rect2(32, 43, 72, 72), Rect2(48 if action == "look" else 0, 48, 48, 48))
+	draw_set_transform(Vector2(352, 43), 0, Vector2(-1, 1))
+	draw_texture_rect_region(Partners, Rect2(0, 0, 72, 72), Rect2(48, 0, 48, 48))
+	draw_set_transform(Vector2.ZERO)
+	# Aerial, case, lit scale and speaker grille.
+	draw_rect(Rect2(146, 9, 3, 56), Ink)
+	draw_rect(Rect2(147, 9, 1, 56), Steel)
+	draw_rect(Rect2(144, 7, 6, 4), Ink)
+	draw_rect(Rect2(134, 55, 116, 77), Ink)
+	draw_rect(Rect2(137, 58, 110, 67), Color("#36475a"))
+	draw_rect(Rect2(137, 58, 110, 2), Steel)
+	for x in [139, 242]:
+		for y in [61, 119]:
+			draw_rect(Rect2(x, y, 3, 3), Ink)
+			draw_rect(Rect2(x, y, 2, 1), Steel)
+	draw_rect(Rect2(144, 65, 95, 17), Ink)
+	draw_rect(Rect2(146, 67, 91, 13), Brass)
+	for x in range(149, 236, 4):
+		draw_rect(Rect2(x, 67, 1, 4 if x % 12 != 5 else 8), Ink)
+	draw_rect(Rect2(163 if action == "loose" else 187, 66, 2, 15), Color("#ac3b26"))
+	for y in range(88, 120, 4):
+		draw_rect(Rect2(145, y, 43, 2), Ink)
+	for x in [206, 231]:
+		draw_circle(Vector2(x, 104), 11, Ink)
+		draw_circle(Vector2(x, 102), 8, Steel)
+		draw_rect(Rect2(x - 1, 95, 2, 6), Ink)
+	# Red sleeve stays on the transmit switch. Rys can only reach the lid.
+	draw_rect(Rect2(128, 82, 6, 23), Ink)
+	draw_rect(Rect2(129, 84, 5, 18), Color("#cf4b33"))
+	draw_rect(Rect2(91, 110, 34, 18), Ink)
+	draw_rect(Rect2(92, 112, 31, 14), Color("#a73530"))
+	draw_rect(Rect2(113, 104, 18, 20), Color("#bb684b"))
+	for y in [104, 110, 116]:
+		draw_rect(Rect2(115, y, 23, 5), Color("#f5b875"))
+	draw_rect(Rect2(120, 95, 9 if action == "loose" else 14, 10), Color("#ffd395"))
+	var loose := action == "loose" and not wedged
+	var lid := 49 - (4 if loose and fmod(time, 0.54) < 0.19 else 0)
+	draw_rect(Rect2(189, lid, 47, 6), Ink)
+	draw_rect(Rect2(191, lid, 43, 2), Steel)
+	if wedged:
+		draw_circle(Vector2(217, 44), 6, Brass)
+		draw_circle(Vector2(217, 44), 3, Ink)
+	if not wedged:
+		var lift := 13 if loose else 0
+		draw_rect(Rect2(260, 42 - lift, 36, 14 + lift), Ink)
+		draw_rect(Rect2(265, 43 - lift, 28, 10 + lift), Color("#a16528"))
+		draw_rect(Rect2(241, 38 - lift, 40, 15), Ink)
+		draw_rect(Rect2(243, 40 - lift, 36, 10), Brass)
+		draw_rect(Rect2(213, 41 - lift, 37, 8), Ink)
+		draw_rect(Rect2(215, 42 - lift, 30, 3), Steel)
+		draw_rect(Rect2(235, 38 - lift, 21, 11), Ink)
+		draw_rect(Rect2(238, 39 - lift, 14, 3), Steel)
+		for x in [228, 232, 255]:
+			draw_rect(Rect2(x, 42 - lift, 1, 4), Color("#354056"))
+	if loose:
+		draw_rect(Rect2(0, 143, 384, 25), Ink)

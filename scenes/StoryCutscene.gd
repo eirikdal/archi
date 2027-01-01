@@ -52,12 +52,21 @@ const BREAKFAST := [
 	["staff", 2.7, "BLINOV", "KYIV. LEFT AND RIGHT AGAIN.", "offer"],
 	["staff", 2.1, "GERASIMKIN", "LEFT IS ON THE RIGHT.", "inspect"],
 	["staff", 2.3, "BLINOV", "I'VE STARTED A SECOND FILE.", "clarify"],
-	["staff", 2.2, "GERASIMKIN", "IS THAT THE SAME BUS?", "doubt"],
-	["staff", 1.8, "BLINOV", "SAME PLATE.", "math"],
+	["staff", 2.8, "BLINOV", "SAME BUS. SAME PLATE.", "math"],
 	["desk", 3.0, "VELIKIN", "I SIGNED THE REPORT THAT SAID\nWE DESTROYED IT.", "back"],
 	["staff", 3.25, "BLINOV", "A VERY COMMON PLATE.", "clarify"],
 	["staff", 2.6, "BLINOV", "THE CHEF'S BILL FOR FINDING THEM.", "offer"],
 	["desk", 2.4, "VELIKIN", "PAY HIM WHEN HE STOPS THEM.", "page"],
+]
+# Optional at the parked bus. Only Olha speaks into the set.
+const DISPATCH := [
+	["dispatch", 4.5, "NADIA", "POLTAVA DEPOT. ROOM FOR A FEW?", "loose"],
+	["dispatch", 3.5, "OLHA", "OLHA HERE. HOW MANY IS A FEW?", "answer"],
+	["dispatch", 3.0, "NADIA", "FORTY-THREE. WHO'S DRIVING?", "count"],
+	["dispatch", 3.0, "OLHA", "PETRO. TWELVE SEATS.", "seats"],
+	["dispatch", 3.2, "NADIA", "DID HE COUNT HIS OWN AGAIN?", "look"],
+	["dispatch", 3.0, "PETRO", "I WAS SITTING DOWN.", "protest"],
+	["dispatch", 3.6, "NADIA", "I'LL RING THE OTHER DRIVERS.", "drivers"],
 ]
 # Keep actor IDs for staging, sound and color. Officials speak by office.
 const TITLES := {
@@ -65,6 +74,7 @@ const TITLES := {
 	"BLINOV": "SECRETARY", "FOREIGN MINISTER": "MINISTER", "GRUBOV": "CHEF",
 }
 const COLORS := {
+	"OLHA": Color("#ffa271"), "NADIA": Color("#ceb4ff"), "PETRO": Radio.GOLD,
 	"SOVA": Color("#80c6ff"), "RYS": Color("#ffdf62"), "BLINOV": Color("#ceb4ff"),
 	"GERASIMKIN": Color("#98e2c4"), "GRUBOV": Color("#ffa271"), "VELIKIN": Color("#ff9691"),
 }
@@ -177,6 +187,8 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 	elif _paused:
 		pass
+	elif stage.action == "loose" and event.is_action_pressed("ui_down"):
+		stage.wedged = true
 	elif event.is_action_pressed("skip_scene") and not _held:
 		_finish()
 	elif (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE
@@ -210,5 +222,7 @@ func _draw() -> void:
 		for text in words.split("\n"):
 			draw_string(Radio.LETTERS, Vector2(48, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("#fff1d6"))
 			y += 40
+	if stage.action == "loose" and not stage.wedged:
+		draw_string(Radio.LETTERS, Vector2(0, 466), "RYS   /   DOWN   WEDGE LID WITH NUT", HORIZONTAL_ALIGNMENT_CENTER, 1152, 27, Radio.GOLD)
 	var hint := InputControls.current.prompt("SPACE  NEXT    ENTER  SKIP", "WEST  NEXT    SOUTH  SKIP")
 	draw_string(Radio.LETTERS, Vector2(0, 542), "START  RESUME" if _paused else hint, HORIZONTAL_ALIGNMENT_RIGHT, 1104, 23, Color("#abc1d3"))

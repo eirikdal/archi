@@ -1,10 +1,12 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://ui/Garage.gd" id="1_garage"]
 [ext_resource type="Texture2D" path="res://art/night/garage.png" id="2_workshop"]
 
 [ext_resource type="FontVariation" path="res://art/fonts/OwlCaps.tres" id="5_caps"]
 [ext_resource type="FontFile" path="res://art/fonts/OwlRadioDisplay-Regular.ttf" id="4_title"]
+
+[ext_resource type="Script" path="res://ui/Salvage.gd" id="6_yard"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 content_margin_left = 13.0
@@ -83,6 +85,11 @@ mouse_filter = 2
 texture = ExtResource("2_workshop")
 expand_mode = 1
 stretch_mode = 6
+
+[node name="Salvage" type="Node2D" parent="."]
+position = Vector2(486, 216)
+scale = Vector2(3, 3)
+script = ExtResource("6_yard")
 
 [node name="Header" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -166,6 +173,14 @@ layout_mode = 2
 custom_minimum_size = Vector2(198, 34)
 theme_override_colors/font_color = Color(1, 0.82, 0.48, 1)
 text = "Next Call"
+
+[node name="RadioButton" type="Button" parent="Bench/Footer/FooterRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(198, 34)
+theme_override_colors/font_color = Color(1, 0.82, 0.48, 1)
+text = "Olha’s radio"
 
 [node name="RetryButton" type="Button" parent="Bench/Footer/FooterRow"]
 unique_name_in_owner = true
