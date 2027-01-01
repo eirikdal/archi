@@ -36,6 +36,7 @@ static var _bridge_phrase := 0
 
 var _round_state: RoundState = RoundState.ACTIVE
 var _result_input_ready: bool = false
+var _mission_won := false
 var _retry_label := "Retry Mission"
 var _fall_tween: Tween
 var crossing: ForestCrossing
@@ -493,6 +494,7 @@ func _award_gear(id: String) -> void:
 
 
 func _show_result(won: bool) -> void:
+	_mission_won = won
 	_round_state = RoundState.RESULTS
 	Engine.time_scale = 1.0
 	title.text = "Victory" if won else "Defeat"
@@ -945,7 +947,7 @@ func _retry() -> void:
 		BusTrip.start_ride(get_tree(), mission_index)
 		return
 	_retrying = true
-	if rescue and rescue.checkpoint_reached and not _epilogue:
+	if rescue and rescue.checkpoint_reached and not _mission_won:
 		_rescue_retry = rescue.get_retry_state()
 	Engine.time_scale = 1.0
 	get_tree().reload_current_scene.call_deferred()

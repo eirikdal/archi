@@ -501,6 +501,16 @@ func _audit_campaign() -> void:
 	await _frames(2900)
 	_check(current_scene.result.visible and current_scene.detail.text.contains("OLHA") and Gear.last_cleared == 1,
 		"Natural completion brings Olha home and records the rescue")
+	await _send_key(KEY_LEFT)
+	await _send_key(KEY_ENTER)
+	await _frames(6)
+	await _tap_pad(JOY_BUTTON_A)
+	await _frames(5)
+	await _send_key(KEY_R)
+	await _frames(10)
+	_check(current_scene.mission_index == 1 and not current_scene.rescue.checkpoint_reached
+		and current_scene.rescue.retry_state.is_empty() and Gear.last_cleared == 1,
+		"Retry Mission after radio Skip starts Kyiv fresh and retains both loads")
 
 
 func _audit_dispatch() -> void:
