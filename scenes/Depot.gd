@@ -82,8 +82,11 @@ static func pit(c: Node2D) -> void:
 	c.draw_texture_rect_region(CAST,Rect2(Vector2(45 if pose < 2 else 55,48),frame.size),frame)
 
 static func board(c: CanvasItem) -> void:
-	# Keep the iron hooks at their original scale and tile only the enamel.
-	for i in 3:
-		c.draw_texture_rect_region(ROAD,Rect2(-32+22*i,-24,22,35),Rect2(162,90,22,35))
-	for i in 2:
-		c.draw_texture_rect_region(ROAD,Rect2(-56+88*i,-24,24,35),Rect2(140+42*i,90,24,35))
+	# Mount the enamel strip below the windows. Keep the riveted ends.
+	for row in 2:
+		var y := -8 + row * 8
+		var source_y := 104 + row * 12
+		c.draw_texture_rect_region(ROAD,Rect2(-43,y,21,8),Rect2(140,source_y,21,8))
+		for column in 2:
+			c.draw_texture_rect_region(ROAD,Rect2(-22+22*column,y,22,8),Rect2(162,source_y,22,8))
+		c.draw_texture_rect_region(ROAD,Rect2(22,y,21,8),Rect2(185,source_y,21,8))

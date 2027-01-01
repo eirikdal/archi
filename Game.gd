@@ -889,6 +889,9 @@ func _process(delta: float) -> void:
 			_tag_hint.text = "%s   %s   %.1fs" % [move_name, action, player.tag_time]
 			_tag_hint.add_theme_color_override("font_color", Color("#72f7ff") if ice else Color("#ffce64"))
 	if _round_state == RoundState.ACTIVE and convoy:
+		# The distance bar ends at the pit. Leave the automatic jump unobstructed.
+		_mission_progress.visible = convoy.rising == 0
+		_mission_label.visible = convoy.rising < Convoy.TAKEOFF
 		_mission_label.text = convoy.objective()
 		_mission_progress.max_value = 4 if convoy.rolling else convoy.PIT_X
 		_mission_progress.value = convoy.leg if convoy.rolling else player.position.x

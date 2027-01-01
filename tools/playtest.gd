@@ -601,11 +601,16 @@ func _audit_poltava() -> void:
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(40)
 	_check(route.rising > 0 and not route.rolling, "Skip keeps the lift")
+	_check(not game._mission_progress.visible and game._mission_label.visible and game._mission_label.text.contains("TARAS"),
+		"The lift retains the mechanic credit without the completed distance bar")
 	await _frames(42)
+	_check(not game._mission_label.visible and not game._mission_progress.visible, "Boarding clears the depot HUD")
 	_check(game.player.anim.animation == "jumping" and game.player.position.y < 0 and not route.rolling,
 		"The selected hero boards the roof during the lift after Skip")
 	await _frames(50)
 	_check(route.rolling and game.player.is_on_floor(), "First roof accepts the player")
+	_check(game._mission_label.visible and game._mission_progress.visible and game._mission_progress.max_value == 4
+		and game._mission_label.text.contains("WATCH FOR PETRO"), "Landing restores convoy guidance and progress")
 	game.player_health.apply_damage(999)
 	await _frames(45)
 	_check(game.retry_button.text.contains("Convoy") and Gear.last_cleared == 1, "Defeat saves no tow arm")
@@ -614,7 +619,12 @@ func _audit_poltava() -> void:
 	game = current_scene
 	route = game.convoy
 	_check(route.rolling and route.leg == 0, "Convoy checkpoint bypasses pit")
-	await _frames(460)
+	await _frames(110)
+	_check(game._mission_label.text.contains("WAIT") and not route.level(), "Petro approaches before the jump cue")
+	await _frames(60)
+	_check(route.level() and game._mission_label.text == "→   JUMP NOW   •   01 PETRO",
+		"The first active offer gives direction, timing and coach identity after Retry")
+	await _frames(290)
 	_check(route.pass_number == 1 and route.leg == 0, "Staying aboard gives Petro another pass")
 	for i in 3:
 		if i == 1:

@@ -8,6 +8,7 @@ const Art := preload("res://scenes/PoltavaStory.gd")
 const Radio := preload("res://scenes/ForestRadio.gd")
 const Coach := preload("res://scenes/BridgeEpilogue.gd")
 const PIT_X := 920
+const TAKEOFF := 1.04
 const EDGE := 23
 const INK := Color("#10182c")
 const GOLD := Color("#ffda70")
@@ -72,7 +73,7 @@ func lift() -> void:
 
 func _board_roof() -> void:
 	# The normal player physics are suspended from inspection until launch.
-	var jump := clampf((rising-1.04)/0.64,0,1)
+	var jump := clampf((rising-TAKEOFF)/0.64,0,1)
 	if jump <= 0:
 		return
 	player.gfx.scale.x = 1
@@ -136,7 +137,7 @@ func objective() -> String:
 		return "DUCK   •   WAIT FOR 04 NADIA"
 	if not level():
 		return "WAIT   •   " + NAMES[offer()]
-	return arrow + "   JUMP TO " + NAMES[offer()]
+	return arrow + "   JUMP NOW   •   " + NAMES[offer()]
 
 func _physics_process(delta: float) -> void:
 	if not active:
@@ -242,10 +243,10 @@ func _draw() -> void:
 			draw_texture_rect_region(Depot.ROAD,Rect2(foot-26,12-lift_y,52,28+lift_y),
 				Rect2(40,98,52,42))
 		_bus(1058,-48-lift_y,3,rising > 1.05)
-		if rising > 0 and rising < 1.04:
+		if rising > 0 and rising < TAKEOFF:
 			draw_rect(Rect2(818,-42,118,28),INK)
 			_text(818,-24,118,"YIZHAK  /  13",GOLD)
-		if rising < 1.04:
+		if rising < TAKEOFF:
 			_sign(1060,-92,"43 WAITING / PETRO 12")
 		return
 	_bus(side*132,35,driver,false)
@@ -253,8 +254,7 @@ func _draw() -> void:
 		_bus(-side*(132+roundi(265*smoothstep(0,1.3,clock))),35,outgoing,false)
 	if leg < 3 and clock >= SIGNAL:
 		var distance := 132 + roundi(220*(1-smoothstep(SIGNAL,LEVEL,clock)+smoothstep(LEAVE,CYCLE,clock)))
-		_bus(-side*distance,35,offer(),true)
-		_sign(-side*141,-49,NAMES[offer()] + ("  •  NOW" if level() and (leg != 2 or offer() == 3) else "  •  " + STOPS[offer()]))
+		_bus(-side*distance,35,offer(),not level())
 	if leg >= 3 or clock >= 3.7:
 		_claw()
 
@@ -263,9 +263,9 @@ func _bus(cx: int, top: int, id: int, tipped: bool) -> void:
 	if rolling:
 		Depot.shadow(self,Vector2(cx,top+86),115,5)
 	Depot.coach(self,Vector2(cx-115,top-2),id)
-	draw_set_transform(Vector2(cx,top+38), -0.09 if tipped else 0)
+	draw_set_transform(Vector2(cx-16,top+47), -0.045 if tipped else 0)
 	Depot.board(self)
-	_text(-48,5,96,NAMES[id]+" / "+STOPS[id],accent)
+	draw_string(Radio.DISPLAY,Vector2(-40,4),NAMES[id]+" / "+STOPS[id],HORIZONTAL_ALIGNMENT_CENTER,80,11,accent)
 	draw_set_transform(Vector2.ZERO)
 
 func _sign(cx: int, top: int, words: String) -> void:
