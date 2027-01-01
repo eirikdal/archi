@@ -1,21 +1,23 @@
 # Owlboys · Night Shift
 ## The Ministry of Victory · campaign overview
 
-**Campaign bible · second edition.** This is the working story reference for the eight chapters. It supersedes development draft 01. [The cutscene guide](cutscenes.md) governs the shipped art and staging. [The field guide](characters.md) covers partner mechanics. Where a line differs in punctuation or casing, the [running script](../scenes/StoryCutscene.gd) wins.
+**Campaign bible · second edition, editorial revision.** This is the working story reference for the eight chapters. It supersedes development draft 01. [The cutscene guide](cutscenes.md) governs the shipped art and staging. [The field guide](characters.md) covers partner mechanics. Where a line differs in punctuation or casing, the [running script](../scenes/StoryCutscene.gd) wins.
 
-**In the build** — Lviv and Kyiv, the rooftop, both calls and pickups, the long table, the kitchen and the short Kyiv return to the residence. The salvage inserts and the extended window-seat exchange are marked planned. Chapters 3–8, their interactions, later partners and the finale are direction for production. The current garage ends after Kyiv.
+**In the build** — Lviv and Kyiv, the rooftop, both calls and pickups, the long table, the kitchen and the short Kyiv return to the residence. The salvage inserts and the extended window-seat exchange are marked planned. Chapters 3–8, their interactions, later partners and the finale are direction for production. The current garage ends after Kyiv. [Campaign.gd](../scripts/Campaign.gd) lists both stops. Cast sketches, proposed staging and play trials below describe intentions. See [status](status.md) for verification and [narrative review](narrative-review.md) for how to test a change.
 
 > “You call, we come.” The hard part is believing someone else will come too.
 
 Two figures in homemade animal gear stop a tank. The President wants them found. In the picture there’s a bus behind them. He barely looks at it.
 
-By spring he knows their names, their voices and the registration number by heart. He still can’t answer the one question that matters. Who will pick up the next call?
+By spring he knows their call signs and the registration number by heart. He still can’t answer the one question that matters. Who will pick up the next call?
+
+At first Rys volunteers them both and Sova stays to make sure the job is done. They assume every call needs the two of them. Let the player outgrow that assumption a little before they do. In summer you can move because another driver is coming alongside. By the ferry you can finish a job somebody else started. By spring both men can leave the radio alone. Someone answers.
 
 ### The road
 
 | Act | Stop | Player verb | What changes hands |
 | --- | --- | --- | --- |
-| I · A promise becomes a route | 1 · Lviv · The Last Bus | Clear the bridge | Petro’s promise passes to two friends. |
+| I · A promise becomes a route | 1 · Lviv · The Last Bus | Clear the bridge | The friends keep their promise. Petro goes back again. |
 | I | 2 · Kyiv · One More Stop | Turn back and hold the station | Olha directs her own pickup and takes the radio. |
 | I | 3 · Poltava · Room for One More | Keep a convoy together, then let it split | Nadia takes a route without asking Petro. |
 | II · Who gets to count | 4 · Kharkiv · Keep the Lights On | Keep one room warm until morning | The player takes the controls as Yizhak. Borys takes the night desk. |
@@ -26,16 +28,16 @@ By spring he knows their names, their voices and the registration number by hear
 
 ### What the Ministry knows
 
-- **Lviv.** The photograph contradicts the General. The dangerous discovery is that two strangers did this. “Left” and “Right” describe positions on a print. The Chef accepts a job finding them.
-- **Kyiv.** The pair turn up together again. Only now does the General notice the plate. A correction would put the President’s signature under a lie. The Secretary supplies an escape and the President shifts the terms of the Chef’s contract.
-- **Poltava.** Both suspects are accounted for on one roof while help arrives on three others. A job for two men has become a problem with a timetable.
-- **Winter.** The pair volunteer their call signs in Kharkiv. The Ministry can finally label the photograph. A hall stays open while both heroes sleep. The General tries to absorb the people he owes. By the thaw, a library can carry on even when a file disappears.
-- **Spring.** The Professor promises one measurable answer. The plate is the only thing in every report that nobody can dispute. A perfect picture of an empty bus gives the President what he asked for. His mobile studio makes one last attempt to turn a working depot into an empty backdrop.
+- **Lviv.** The photograph contradicts the General. The dangerous discovery is that two strangers did this. “Left” and “Right” describe positions on a print. The President calls the Chef. We hear him pick up. We learn what he was hired to do from the bill in Kyiv.
+- **Kyiv.** The pair turn up together again. The General recognises the bus. The Secretary confirms the plate. A correction would put the President’s signature under a lie. The Secretary supplies an escape and the President shifts the terms of the Chef’s contract.
+- **Poltava.** Both suspects are accounted for on one roof while help arrives on three others. The print proves there are four buses. The President has to ask who sent them. We know about the timetable. He doesn’t.
+- **Winter.** All three volunteers allow the hall to broadcast their call signs in Kharkiv. The Ministry can finally label the photograph. Borys keeps the hall open while all three sleep. The General tries to absorb the people he owes. By the thaw, a library can carry on even when a file disappears.
+- **Spring.** The Professor promises one measurable answer. He offers to match Petro’s plate. The picture can’t tell him who’s riding. A perfect picture of an empty bus gives the President what he asked for. His mobile studio makes one last attempt to turn a working depot into an empty backdrop.
 
 Compress the seasons openly. Lviv night runs into Kyiv dawn. A late-summer cut leads to dry sunflower heads, then the first snow, deep winter, thaw, willow buds and planting. This is fictional geography and dramatic time. Keep the war ongoing and let each person decide what home means.
 
 
-**CAST · THE THREE PLAYABLE PARTNERS**
+**CAST · TWO LIVE PARTNERS AND ONE PLANNED**
 
 ## The Owlboys
 
@@ -51,7 +53,7 @@ Mirror Wing makes patience playable. Catch, return, give Rys a clear landing. Sp
 
 **Sova**  Her kettle just clicked.
 
-He starts by checking Petro’s count. At the ferry he accepts Nadia’s word. In the last scene he hears a stranger answering the radio and leaves the headset where it is.
+Give him something particular to check. In Poltava he adds up both columns after Olha has finished. At the ferry he accepts Nadia’s word and puts the pencil back. In the last scene Iryna answers before Olha can. Sova has both hands free for the blanket.
 
 ### Rys · Lynx · Yellow lynx portrait
 
@@ -63,7 +65,7 @@ Double jump and Lynx Strike put him where he wants to be before he knows how to 
 
 **Rys**  Stairs. Skipped a few.
 
-Seven trips feel like a debt he can pay by taking every risk himself. At the ferry he lets another driver take people to safety. In spring he saves Petro a seat.
+Rys kept count of the trips back for families like his. He remembers six. Petro corrects him to seven. Rys would pay the debt by being first through every door. At the ferry somebody has beaten him to it. Taking the tea costs him a moment. In spring he saves Petro a seat.
 
 ### Taras “Yizhak” · Hedgehog · Orange Y
 
@@ -77,7 +79,7 @@ His proposed Quill Pack braces and releases a short arcade fan. A Ground Pound a
 
 ### Petro · The driver
 
-Cream shirt, enormous steering wheel, a thumb worn through one glove. A small problem can mean a tank on a bridge. He can tell who is aboard by the way the suspension settles. He loves being useful and quietly fears the spare seat. He spends eight chapters teaching everyone else to take a turn.
+Cream shirt, enormous steering wheel, a thumb worn through one glove. A small problem can mean a tank on a bridge. He can tell who is aboard by the way the suspension settles. He loves being useful and quietly fears the spare seat. He knows how to offer another trip. Give him a reason to hope somebody will ask him for one.
 
 The game adds a dark peaked cap and navy jacket over the shirt. His first favour was the trip back for Rys’s mother. His hardest favour is accepting a lift.
 
@@ -87,7 +89,7 @@ Red jacket, yellow scarf, braid and a portable radio with a stubborn battery cov
 
 ### Mykola · The farmer
 
-Faded cap, overalls, a moustache wider than Taras’s and an eye for useful curves in apparently ruined metal. He brings his own tractor to the first bridge. Taras fixes the thing in front of him. Mykola sees what it might become by April. He builds and drives the Harvester. He never calls it that.
+Faded cap, overalls, a moustache wider than Taras’s and an eye for useful curves in apparently ruined metal. He brings his own tractor to the first bridge. Taras fixes the thing in front of him. Mykola sees what it might become by April. He chooses what to keep, sketches the machine before Lesia sees it and decides when it’s ready. He builds and drives the Harvester. He never calls it that.
 
 ### Nadia · The relief driver
 
@@ -123,7 +125,7 @@ Heavy lids, grey hair and a square olive shirt. Save the medals for the pool. He
 
 ### Blinov · Secretary, Office of Corrections
 
-Swept fringe, neat moustache and a burgundy tie. A lavender folder waits for the second photograph. He knows exactly what happened. His job is to find a tense in which it didn’t. As the bus reports multiply, the folder becomes a trolley, a cabinet and eventually an entire floor. He remembers every digit of the registration number.
+Swept fringe, neat moustache and a burgundy tie. A lavender folder waits for the second photograph. He knows exactly what happened. His job is to find a tense in which it didn’t. As the bus reports multiply, the folder becomes a trolley, a cabinet and eventually an entire floor. Once he matches the plate in Kyiv, he remembers every digit.
 
 **The Minister** wears the thin glasses, navy suit and blue folder. At the flowers he prepares to contribute. When the moment passes he straightens his glasses instead. Keep him silent here. Use President, General, Secretary, Minister and Chef in player-facing captions.
 
@@ -153,9 +155,29 @@ The bus and the garage are the same conversation in two places. On the bus, peop
 
 Give the longest conversations to parked vehicles. Let a player ask a question once, inspect a ridiculous object or walk away. The obvious exit is always available. An optional answer can determine who gets the last word. Nobody’s safety depends on hearing a joke. Keep road checks brisk and reserve a long hold for the moment somebody changes their mind.
 
+Keep the long, skippable scenes. Who sets the pace depends on where we are.
+
+- **Director.** The first “General” costs a 6.5 s pan. Next time we get 1.6 s, a falling finger and the Minister straightening his glasses. Kyiv pays for the distance with a cut. Preserve the asymmetry. Try dropping a question the audience has answered before speeding up the text.
+- **Player.** Hand over the spanner now or spend nearly another minute talking. Let the last tractor gag wait for an input. Try immediate discovery, a day’s delay and no remembered setup.
+- **Game.** [Banter](../scenes/Banter.gd) has at most 1.35 s, a 0.20 s gap and a 1.55 s reply. Danger can swallow the answer and Retry can leave it gone. Pause freezes the exchange. Put the next objective in the world.
+
+**Timing check on the live scripts.** Without early advance, allow roughly 23 s to forest control, then 28.6 s for Petro if you stay. Lviv victory to garage takes about 118 s (12 + 106). Next Call to playable roof takes about 33 s including boarding and map. Kyiv victory to garage takes about 46 s (16 + 29.6). These are sums using [reading holds](../scenes/StoryCutscene.gd), [travel](../scenes/BusTrip.gd) and fixed pickup times, excluding loading and pauses. Check reading comfort with people. Advance staged beats with Space or West and skip scenes separately with Enter or South.
+
 ### The garage changes behind the player · planned
 
-Start with the open yard above. After Lviv add a trailer by the bus. In Kyiv a blue tarp covers the load. In Poltava a hook pokes out. By winter the door won’t close. In Dnipro the whole project moves outside. One corner starts stamping the ground in chapter six. At the ferry the tarp has wings.
+Give each guaranteed find a readable shape in the yard, even if its scene was skipped. Keep earlier edges visible as the pile grows. These are Mykola’s decisions, never a collection quest.
+
+| After | What shows through | What it buys in 08E |
+| --- | --- | --- |
+| 01C | Trailer, curved blue plate, yellow crescent | Sova’s return |
+| 02C | Rotor tips under the new blue tarp | Lift for the jump |
+| 03C | Hook sticking out | Rys’s pull |
+| 04C | Tram motor and radiator ribs blocking the door | Taras’s brace |
+| 05B | Two differently marked wheels outside | Pivot |
+| 06B | Stamp head bouncing under one corner | Ground Pound |
+| 07D | Two polished wings | A last correction on the way down |
+
+Lesia’s indicator tells the crew when the machine can move. It belongs to the design, outside the seven finds.
 
 ### Read the room
 
@@ -203,9 +225,11 @@ Sova is still listening when Rys lands. Petro makes the request as if he needed 
 
 The open spaces teach the partners to cover one another. Blue pines become warm squares of village light. Slow down at the shelter to return a teddy. At the bridge, the Steam Tank takes up the space the bus needs. Give the victory to the passengers by following them across.
 
-**Off the clock.** Rys claims a silent landing. Sova identifies the offending boot. Return the teddy for a wave at the window. On the second village roof, passing inspection still brings the cat aboard. Stop and bow with Down for a small gold crown and HIS MAJESTY. The bow earns no equipment and nobody has to wait.
+**Off the clock.** Rys claims a silent landing. Sova identifies the offending boot. Return the teddy for a wave at the window. On the second village roof, passing inspection still brings the cat aboard. Stop and bow with Down for a small gold crown and HIS MAJESTY. The bow earns no equipment and nobody has to wait. The same held Down that helps a child and lights the steps in Kyiv lets the player invent a ceremony for a cat. Keep the three gestures free of a shared checklist.
 
-**If the player leaves the radio** the first stretch still reads CLEAR BRIDGE FOR BUS. The first question at the crossing counts the six families again.
+**If the player leaves the radio** the first stretch still reads CLEAR BRIDGE FOR BUS. The first question at the crossing counts the six families again. The debt is a reason to care, never a memory test.
+
+**Read the handoff in play.** A normal assist leaves you in control. A full [Teamwork finish](../scenes/Player.gd) puts the other partner in your hands. Ask who the player meant to bring in and why. If all they remember is gold, try a situation that needs the incoming partner before adding another shout.
 
 ### 01B · The bridge · Existing ending
 
@@ -217,7 +241,7 @@ The open spaces teach the partners to cover one another. Blue pines become warm 
 
 **Petro**  Bus goes both ways, Rys.
 
-Keep the window payoff if the teddy was returned. Finish the crossing before the first new shot.
+Keep the window payoff if the teddy was returned. The [little tractor](../scenes/BridgeEpilogue.gd) already appears at 9 s. Finish the 12 s crossing before any new shot. Mykola has no live line here.
 
 ### 01C · One piece · planned insert
 
@@ -227,7 +251,7 @@ A farmer studies the remains. Rys holds up a nut. Mykola takes it seriously, tri
 
 Rys examines his left boot. A tiny squeak. Sova looks down. Rys very slowly transfers his weight to the other foot.
 
-Mykola loads a curved blue plate onto the trailer. A yellow crescent of old paint catches the moon. Match the glint to the white edge of a print. Keep the two figures absolutely still beside the bus.
+Mykola loads a curved blue plate onto the trailer. A yellow crescent of old paint catches the moon. Let him turn the plate to catch it again. Keep his idea to himself. Match the glint to the white edge of a print. Keep the two figures absolutely still beside the bus.
 
 **ACT I · 01D · RESIDENCE · FEATURE SCENE**
 
@@ -307,7 +331,7 @@ The red phone rings. He puts down the spoon. Perfect telephone manners.
 
 ## 2 · Kyiv · One More Stop · live
 
-Everyone heard Olha’s warning. Someone has to notice her chair is empty.
+Olha stayed to give the warning twice. Now she calls for her own ride.
 
 ### 02A · Last out · Existing call
 
@@ -355,7 +379,9 @@ If the steps stayed dark
 
 **Olha**  Olha here. Next stop, call in.
 
-Let the last step onto the bus land before the next cut. The live game goes directly to 02E. The result card leaves Olha with the next call. The two planned inserts below set up the road to Poltava.
+Let the last step onto the bus land before the next cut. The live game goes directly to 02E. The result card leaves Olha with the next call. Keep 02B → 02E → garage as the control. The [pickup](../scenes/DawnEpilogue.gd) gives the route the first exchange and the light just the first words of the last line. Olha asks for the next call either way. Test that distinction before the card supplies the answer.
+
+**Departure trial, planned.** Keep the scene IDs. Try 02C as a change in the garage after 02E. Use 02D as Next Call on departure for Poltava. On Continue, open on that same changed yard. No second briefing. The shared lines alone could take about 48 s under the staged reading rule, before the reply, choice or acting. Let the player pack first.
 
 ### 02C · Lost property · planned insert
 
@@ -363,15 +389,15 @@ Back at the garage, a helicopter rotor lies across two trestles. Mykola gives it
 
 Rys tests the boot he fixed on the way into Kyiv. Silence. A satisfied nod.
 
-Match the rotor’s circle to the radio dial at the window.
+At departure, match the rotor’s circle to the radio dial at the window.
 
 **ACT I · 02D–E · THE BUS AND THE RESIDENCE**
 
 ### The next call · planned
 
-### 02D · Who answers
+### 02D · Who answers · planned
 
-The radio occupies an entire seat. Olha is standing. Rys offers the step. She sits beside him instead. A loose battery cover rattles every time the bus hits a rut.
+The radio occupies an entire seat. Olha is standing. Rys offers the step. She sits beside him instead. A loose battery cover jumps in its slot every time the bus hits a rut. Let us see it even with the sound off.
 
 **Radio**  Poltava depot calling. Anyone travelling east?
 
@@ -385,7 +411,7 @@ Everyone looks at the radio. Petro keeps both hands on the wheel.
 
 **Petro**  First day.
 
-Choose a small gesture as Rys. All three leave the next decision to Olha.
+Choose a small gesture as Rys. In all three, keep the set in Olha’s hands when she answers. In the first, Rys braces it as the bus turns. In the second he wedges the lid shut. In the third he makes do with a finger.
 
 **Rys**  [Offer the window] It gets sick on corners.
 
@@ -394,6 +420,8 @@ Choose a small gesture as Rys. All three leave the next decision to Olha.
 **Rys**  [Offer the nut] Would this keep the cover on?
 
 **Olha**  I heard what happened to your boot.
+
+*Keep this reply as a comparison only.* Olha missed the bridge. Unless we establish how she heard about the boot, try Rys holding the nut against the jumping lid. He lifts one foot. Olha looks down. The nut is in his palm even on the shortest path.
 
 **Rys**  [Say nothing] …
 
@@ -420,6 +448,8 @@ Petro eases his foot off the pedal.
 **Petro**  Thirty-two years on Thursday.
 
 Olha writes 43 in the margin of a timetable. She draws a second column and hands Rys the pencil.
+
+**Compare on departure.** Try losing the four lines after “Better” against the original. The foot already tells us how well Nadia knows him. The exact anniversary tells us how much that matters to Petro. Keep the version that earns the pause.
 
 ### 02E · Breakfast service · live after boarding
 
@@ -487,7 +517,7 @@ The third bus settles gently onto its left side. A hand extends from underneath,
 
 ### The depot · Planned play
 
-Start on foot across the yellow fields. Use the depot inspection pit as a safe conversational stop. Meet Taras here. After his repair take the existing roof rhythm across a moving convoy. Let passing destination boards tell the player which bus will draw level next.
+Start on foot across the yellow fields. Use the depot inspection pit as a safe conversational stop. Meet Taras here. After his repair take the existing roof rhythm across a moving convoy. Let passing destination boards tell the player which bus will draw level next. Keep 43 waiting and 12 free on Petro’s bus visible at the pit if the call was skipped. Play 03B here before the roofs. Taras repairs the bus. Only Sova and Rys are selectable in this chapter.
 
 **Nadia**  Seat belts.
 
@@ -497,11 +527,13 @@ Start on foot across the yellow fields. Use the depot inspection pit as a safe c
 
 ### The Repo Man
 
-A Ministry recovery truck has orders to bring in the vehicle carrying Left and Right. Its giant claw picks the right roof once. The two heroes are on it. The other drivers simply continue. Let the player see a second bus pull alongside without a signal from Petro. Shadows and sagging roofs announce each new grab. Switch to free the last bus as it rolls into view. The photograph now contains four identical silhouettes.
+A Ministry recovery truck has orders to bring in the vehicle carrying Left and Right. Its giant claw picks the right roof once. The two heroes are on it. The other drivers simply continue. Let the player see a second bus pull alongside without a signal from Petro. Shadows and sagging roofs announce each new grab. Switch to free the last bus as it rolls into view. The photograph now contains four matching bus silhouettes, with Left and Right visible together on the first roof.
+
+**Try it without words.** Put four paper buses on the table. First let Petro tip his board a beat before his roof draws level. Next pass, Petro is occupied. Another driver tips hers unasked. Move a token now to ride across or stay put for the next opening. Honour the signal both times. Compare with unannounced arrivals. Ask “Why move then?” Waiting for a particular driver tells us more than landing on the nearest roof. Test the jump itself later in play.
 
 ### The choice that lasts
 
-Petro offers to take the difficult road. Nadia takes it because she knows it. Olha marks two routes in her timetable and gives Nadia a call sign. The player will hear it again long before seeing her.
+Petro offers to take the difficult road. Nadia takes it because she knows it. Olha marks two routes in her timetable and gives Nadia a call sign. Let the player hear it again long before seeing her. Rys passes Sova the timetable. Sova checks the two columns against 43 and goes back to the top. Let the player choose whose roof to trust and leave the route to Nadia.
 
 **First independent departure.** Olha asks Nadia to call when she arrives. Before Petro can ask where, a driver at the other end answers with the name of the stop. Rys has to turn his head to follow the conversation.
 
@@ -511,7 +543,7 @@ Petro offers to take the difficult road. Nadia takes it because she knows it. Ol
 
 ### 03B · Before the convoy moves
 
-Frame two boots and a hand. Each question can be asked once. Keep “Pass the spanner” available throughout. A wrong tool comes back polished.
+Frame two boots and a hand. Each question can be asked once. Keep “Pass the spanner” available throughout. A wrong tool comes back polished. Frame the stamped 13 on the spanner beside the open hand, with the same mark on the nut under the bus. The match must work without English wordplay, sound or the optional question below. After Skip show the bus rising and the first board tipping.
 
 **Rys**  [Ask for help] We’re looking for a mechanic.
 
@@ -540,6 +572,8 @@ The boots disappear. A welding visor shoots up on the opposite side.
 **Voice**  Then it’s the other one.
 
 **Sova**  Told you.
+
+*Try the same exchange with the other boot squeaking in place of “Told you.”* Sova identified the left boot in Lviv. His Kyiv answer is “I miss it.” Neither establishes a diagnosis of the right one. Give Taras the chance to hear it here.
 
 **Rys**  [Check] Are you alive under there?
 
@@ -630,6 +664,8 @@ Taras straightens his mask. Behind him the new door swings neatly shut.
 **Yizhak**  Finished.
 
 Orange Y appears. Hand control straight to the player. Give them a clear first brace, then bring the other two back into switching range. Finish with a shared hold at the hall while the last neighbours cross. No larger boss.
+
+**Try a release.** Sova holds the new door while Taras braces the shutter. Borys steps in and takes the weight of the shutter. Let the player fold the brace to move on as the last neighbour crosses. Show the shutter staying put under Borys’s hand. Give an early release another chance. Even after Skip the first playable orange Y belongs here in Kharkiv. The moving roofs have gone from ducking a sign to reading a driver to checking who’s indoors.
 
 ### A warmer end screen
 
@@ -767,9 +803,11 @@ After both columns pass, hold for half a beat in the empty yard.
 
 **Yizhak**  Saves us a trip.
 
+**Try three versions.** Keep the exchange for comparison. Play the yard silent, then let the player turn to follow Lesia’s first move in place of the two replies. “Apparently” may duplicate the picture. “Saves us a trip” risks declaring victory with the apprentices still inside. Does any line change how we read their predicament?
+
 ### Hostile Takeover
 
-Two outsized industrial machines compete to occupy the centre of the screen. Each interrupts the other’s grand entrance. Use familiar warning shapes, alternating sides and a shared opening when they collide. The win is Lesia driving clear with her apprentices. Let the machines keep arguing offscreen.
+Two outsized industrial machines compete to occupy the centre of the screen. Each interrupts the other’s grand entrance. Use familiar warning shapes, alternating sides and a shared opening when they collide. Let Lesia nose the workshop forward first. The player can recognise the gap and keep it open for her, or catch the next one. The win is Lesia driving clear with her apprentices. Let the machines keep arguing offscreen.
 
 **ACT II · 05B–D · WORKSHOP AND RESIDENCE**
 
@@ -802,6 +840,8 @@ He takes a folded drawing out of his cap. It unfolds past the bottom of the fram
 **Mykola**  I’ll know when it’s ready.
 
 **Lesia**  Will anybody else?
+
+She walks around behind the drawing. Mykola turns it for her. Leave room on the dash for the answer in 08D.
 
 ### 05C · A private matter
 
@@ -883,7 +923,7 @@ He looks at his fist. First safe chance to try the Ground Pound. On victory the 
 
 ### What goes aboard
 
-Leave the big archive behind. Take the eight passengers, Pravdin’s slim folder and the print head Mykola finds by the kerb. Iryna checks the back rows herself. She keeps her own list.
+Follow Iryna’s count through the moving shelves. Ring immediately, object or skip the clerk. All eight, including Iryna and Pravdin, walk out together. Iryna checks the back rows herself. She keeps her own list. Leave the big archive behind. Take Pravdin’s slim folder and the stamp head Mykola finds by the kerb. No bonus for the folder.
 
 **ACT II · 06B–D · THE COUNTER AND THE BUS**
 
@@ -943,7 +983,7 @@ He closes the folder. She tears a blank page from her list.
 
 **Iryna**  Start with the pool.
 
-They lay out the invoices. One carries Zorin’s signature and a delivery address at the Kremenchuk ferry. Lesia recognises the raven logo.
+The register stays out of print. Iryna keeps the names off the page. Neither a player choice nor a later headline can overrule her. They lay out the invoices. One carries Zorin’s signature and a delivery address at the Kremenchuk ferry. Lesia recognises the raven logo.
 
 ### 06D · Distance learning
 
@@ -953,7 +993,7 @@ Velikin raises opera glasses to read the report at the other end of the table.
 
 **Secretary**  A hedgehog.
 
-The Secretary looks for a department to address the appeal to. Cut to Iryna turning the library sign from CLOSED to LIFTS. She asks the next caller whether they have spare seats. This is the same question she asked from inside.
+The Secretary looks for a department to address the appeal to. Cut to Iryna at the library turning the sign from CLOSED to LIFTS. She asks the next caller whether they have spare seats. This is the same question she asked from inside.
 
 **ACT III · 07 · KREMENCHUK · EARLY SPRING**
 
@@ -997,6 +1037,8 @@ Pale silver river, orange buoys, thin green willow leaves. Lev calls from the op
 
 The old ground patrols are still there. Above them, little mechanical birds throw graphic shadows across the decks. Keep the readable ground rhythm and put the new spectacle in the sky. VORON-1 comes down in three exaggerated swoops, each announced by a huge square viewfinder.
 
+**Give the landing a job.** A driver on the near bank tips the familiar board. Keep the lane free until her bus clears the ramp with the people waiting on this side. Leave the tyre tracks wet. Cut across the river. A second board tips. A bus full of lamplight pulls away from the far queue before Lev casts off. Only the player sees that departure. Rys still expects those passengers on the ferry. Try it muted.
+
 ### Perfect identification
 
 End the encounter with the machine proudly displaying a photograph of Petro’s empty parked bus. A little printer spits out a certificate of accuracy. The general smiles for the first time. He pins a copy to his fridge. Back on the river, the ferry draws in with its passenger deck empty. Rys runs the entire length of it.
@@ -1032,6 +1074,8 @@ Give him time to hear it. Nadia holds the cup out again. This time he takes it.
 **Nadia**  Enormous.
 
 Sova starts to count the marks on Lev’s board. He puts the pencil back.
+
+Protect the second offer and the late question about size. Rys needs somewhere to put his embarrassment. Compare “They needed us last month” with Sova stopping at the first mark instead. If the empty deck reads as wasted effort, show the departing drivers earlier. The tea needs the silence.
 
 ### 07C · Open channel
 
@@ -1097,7 +1141,7 @@ He finds his name under RELIEF. He looks for a bus number. There isn’t one.
 
 The President brings his mobile headquarters to Poltava for a live demonstration. The announcer will declare the last route closed. The camera must show the empty depot behind him. The Secretary has already put the time in the caption.
 
-One bus. Then another. Count to twelve in the rhythm of a windscreen wiper. Different curtains, different drivers, the same municipal paint. The last bus carries a cello case.
+One bus. Then another. Count to twelve in the rhythm of a windscreen wiper. Different curtains, different drivers, the same municipal paint. The last bus carries a cello case. This wide shot is the first full count.
 
 **General**  Which one is it?
 
@@ -1149,7 +1193,7 @@ Play the first phase on foot. Sova makes room, Rys reaches the podium, Taras hol
 
 **Rys**  Oh, come on.
 
-Freeze the threat in a wide shot. The music stops. A tiny yellow headlight rounds the bend. Put. Put. Put. Hold long enough to wonder whether the game is waiting for input. The light comes to a stop at Rys’s knee.
+Freeze the threat in a wide shot. The music stops. A tiny yellow headlight rounds the bend. Put. Put. Put. Hold long enough to wonder whether the game is waiting for input. Keep the scroll arrow twitching. If players think the game has stalled, try a shorter hold before adding a prompt. The light comes to a stop at Rys’s knee.
 
 ### 08D · Preflight inspection
 
@@ -1161,7 +1205,7 @@ Freeze the threat in a wide shot. The music stops. A tiny yellow headlight round
 
 **Rys**  Almost?!
 
-A lever squeaks. Nothing. Taras reaches for his spanner. He looks at Mykola and, for once, waits. Mykola taps the dashboard. Lesia’s tiny green light comes on.
+A lever squeaks. Nothing. Taras reaches for his spanner. He looks at Mykola and, for once, waits. Mykola taps the dashboard. Lesia’s tiny green light comes on. The switch beside it pops upright. Taras lets his hand fall. Hold just long enough to see who made the decision.
 
 **Mykola**  Ready.
 
@@ -1175,9 +1219,9 @@ The camera pulls back in three hard steps. First the familiar tractor nose. Then
 
 ### Put the tractor in the player’s hands
 
-Mykola stays in the driver’s seat. The player steers, times the actions and lands the finish. Use the familiar movement and partner controls. Keep a strip of the red bonnet in view so the original tractor is always recognisable. Checkpoint here. A retry starts with the green light already on.
+Mykola stays in the driver’s seat. The player steers, times the actions and lands the finish. Use the familiar movement and partner controls. Keep a strip of the red bonnet in view so the original tractor is always recognisable. Checkpoint here. A retry starts with the green light already on. Skip the reveal and arrive at the same ready cab. Keep the bonnet, raised switch and crescent readable together. Let the other finds show themselves as the player uses them.
 
-### Seven things the player has seen before
+### Seven familiar parts
 
 **01 · Lviv**  The tank plate with the yellow crescent opens like a giant Mirror Wing. Sova sends the Ministry’s bouncing seals back across the road.
 
@@ -1201,7 +1245,7 @@ The Teamwork gauge keeps its position and fills on the same well-timed partner a
 
 **Mykola**  It’s a tractor.
 
-Wait for the player to commit. Rys hooks the podium, Sova banks the leap and Taras folds the whole silhouette into a ball. The tractor executes an immaculate wrestling suplex. THE COMBINE HARVESTER. A hubcap spins to a stop.
+Wait for the player to commit. Try a fifteen-second wait with the prompt still live and the tractor idling. No new button, automatic punchline or need to remember the spanner. Rys hooks the podium, Sova banks the leap and Taras folds the whole silhouette into a ball. The tractor executes an immaculate wrestling suplex. THE COMBINE HARVESTER. A hubcap spins to a stop.
 
 **Mykola**  It can do one.
 
@@ -1218,6 +1262,8 @@ The rolling office lies upside down. The news camera is still on. The little del
 Mykola looks at the wreckage. His eye settles on the tiny wheels under the drinks trolley.
 
 **Mykola**  One minute.
+
+Keep the glass perfectly level. Nobody comments on the delivery.
 
 Cut to black. Stay for one tick of the indicator. Cut back to the bus.
 
@@ -1277,13 +1323,36 @@ A familiar two-note horn outside. Blinov closes his eyes. Cut.
 
 **05–06**  The courier cannot choose a side. The folder fills a cabinet. The president needs opera glasses. Each improvement makes it harder to see what is in front of him.
 
-**07–08**  The robot turns into the mobile office. Two empty chairs replace the pan. The robot completes its trip after the battle. For the Secretary’s denial cut straight to the near chair.
+**07–08**  The robot turns down a service passage. Match the service door to the MOBILE OFFICE lift when it descends. Two empty chairs replace the pan. The robot completes its trip after the battle. For the Secretary’s denial cut straight to the near chair.
 
-### Keep two separate counts
+### Fleet, routes and claims
 
-In the garage, add a destination card for each new route. The fleet goes from one bus to four in Poltava. Borys refers two drivers, Lesia brings two back from repair and Lev connects four river routes. Show their cards in the margins of Olha’s timetable. Count twelve only at the final wide shot.
+**Working allocation for staging.** Track each vehicle once. This assumes each referral brings a distinct bus, both repairs return previously unseen vehicles and each river route brings a different coach. Confirm that assumption before drawing the final wide. The numbers below stay off screen.
+
+| Bus | First joins | Evidence to show |
+| --- | --- | --- |
+| 01 | Lviv | Petro’s plate, recognised in Kyiv |
+| 02 | Poltava | First of the three Nadia has lined up |
+| 03 | Poltava | Second in the parked line |
+| 04 | Poltava | Third, over Taras’s pit |
+| 05 | Kharkiv | First driver referred by Borys arrives with a bus |
+| 06 | Kharkiv | Second referral, another bus at the hall |
+| 07 | Dnipro | First coach out of Lesia’s shop |
+| 08 | Dnipro | Second coach returned to service |
+| 09 | Kremenchuk | First river coach, near ramp |
+| 10 | Kremenchuk | Second river coach, far queue |
+| 11 | Kremenchuk | Third river coach checks in with Lev |
+| 12 | Kremenchuk | Fourth river coach checks in separately |
+
+Keep destination cards in Olha’s timetable. A new route, a change of driver or another trip adds no vehicle by itself. Petro handing Nadia his keys leaves the fleet unchanged. Save the count of twelve for 08B.
 
 The General counts the same vehicles again whenever a route reopens. From Poltava onward let the total in the corner of his reports climb from one to seventeen claimed destructions. The audience sees twelve real buses. The Secretary’s whole department exists to reconcile the figures. At the end he reduces the number to zero.
+
+### Who has the evidence
+
+- **At the table.** Finding Left and Right earns a bill. Changing *find* to *stop* leaves the Chef unpaid. The extra journeys go on his carbon copy. The missing signature and threatened takeover put him on air. Let the empty chair leave his fate open.
+- **On the bus.** Lesia spots the duplicate wheel number. Olha tries the call sign on the invoice. Iryna answers. The invoices she agrees to examine lead to Zorin at the ferry. Road tax on a “shed” sends the crew back to Poltava. If a player skips the folder, put the destination on the next route card. The Ministry never gets Iryna’s list.
+- **On the radio.** Olha waits for Nadia’s count, gives her a call sign and asks her to check in. By the river, Lev is already doing one. Iryna offers the earlier hour. Let us see Olha erase her name twice before we see her withdraw her hand in 08G.
 
 ### What hands remember
 
@@ -1293,9 +1362,11 @@ A bus seat goes to a radio, a cello travels with its bow, and a tired driver fin
 
 ### Continuity on a short playthrough
 
-The teddy, shelter light and roof route change only their own responses. Optional questions can reveal character, never required clues. All seven salvage pieces arrive through the main route. After a skip show the changing tarp, the new route card and the next destination. Never require a scavenger hunt to earn the tractor.
+**Live.** [Game](../Game.gd) records completion before the pickup. [Gear](../scripts/Gear.gd) saves the highest cleared stop and equipment. [The menu](../ui/MainMenu.gd) offers Continue to Kyiv or Replay there after victory. A cleared stop proves nothing about what the player watched. The teddy, shelter light and roof route have local consequences. Kyiv checkpoint retries keep route and light. A fresh mission resets those choices.
 
-If the player skipped the boot exchange, the nut still belongs to Rys. If the player never bowed, the cat keeps its own counsel. The passenger count, eight seats in the border district, independent check-ins, seven guaranteed salvage beats and Petro’s relief never depend on an optional line.
+**Planned.** Derive the changing yard from completed stops up to this point in the journey. Check quitting just after victory, returning via Continue and replaying an earlier chapter on a late save. Show the current finds again at departure without revealing future ones. Optional questions can reveal character, never required clues. All seven salvage pieces arrive through the main route. After a skip show the changing tarp, the new route card and the next destination. Never require a scavenger hunt to earn the tractor.
+
+If the player missed the boot exchange, the nut still belongs to Rys. The dispatchers know their own rota even if the player skipped 07C. Let Iryna’s answer make sense on its own. If the player never bowed, the cat keeps its own counsel. The passenger count, eight seats in the border district, independent check-ins, seven guaranteed salvage beats and Petro’s relief never depend on an optional line.
 
 **WRITERS’ ROOM · REFERENCE AND TONE**
 
@@ -1321,7 +1392,7 @@ During play, use Owl Radio capitals and one speaker at a time. Use blue for the 
 
 Russia’s invasion of Ukraine is the setting. The route compresses seasons and invents encounters. The long table draws on Putin’s public staging. Gerasimkin and Grubov echo Gerasimov and Prigozhin. The June 2023 Wagner rebellion informs their feud. Its ultimate political aim is left open.
 
-Alexei Navalny died in Russian custody in February 2024. Pravdin’s survival is a deliberate fictional departure. Keep the laugh on the institution. Drone use grows alongside ground combat. Heating, displacement and the choice to return belong to the people affected. The road opens. The war continues.
+Alexei Navalny died in Russian custody in February 2024. Pravdin’s survival is a deliberate fictional departure. Keep the laugh on the order, the signature and the vanity of the people in power. Keep the action in the language of arcade play and leave real tactics out. Never stage a real victim’s final moments. Ask a Ukrainian cultural reader whether Pravdin crowds out Iryna or suggests a claim about history. If so, distance the fictional character further from his inspiration. Heating, displacement and the choice to return belong to the people affected. The road opens. The war continues.
 
 ### One final test
 

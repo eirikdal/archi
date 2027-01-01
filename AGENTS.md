@@ -29,6 +29,8 @@ The owner prefers economical AI-driven development. Spend the budget on implemen
 - Correct the status if tests are pending or fail. Do not treat simulator/automated checks as a real-device or human playtest, and distinguish proposed work from explicitly approved work.
 - Finish with a short summary, commit/reference, verification and next step. Keep unrelated ideas in the plan, not in the active task.
 
+For narrative work only, read [the scene review guide](docs/narrative-review.md) first and use the [Owlboys narrative skill](.agents/skills/owlboys-narrative/SKILL.md). Check the [campaign bible](docs/story-bible.md) against the live scripts before calling a planned beat playable.
+
 ## Animate the action
 
 - For future cutscenes, read the [cast and staging guide](docs/cutscenes.md). Use Monkey Island 1 and 2 as references for the overall pixel art direction. Compose the whole frame with deliberate colour clusters, selective highlights, strong pools of light and shadow, and crisp edges in place of soft rendering. Keep richness in the scenery. Simplify character detail only slightly, preserving individual features, proportions, expressive poses and the original Owlboys designs. Keep Owl Radio lettering.

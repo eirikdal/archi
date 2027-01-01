@@ -1,6 +1,14 @@
 # Owlboys: Night Shift · Project status
 
-Last reviewed 31 December 2026 against `73bae91`. [Campaign story bible](story-bible.md) is the eight-chapter writing reference.
+Editorial review 1 January 2027 against `74f759a`. Last implementation reviewed at `73bae91`. The [campaign bible](story-bible.md) is the eight-chapter writing reference.
+
+## Narrative review · documents only
+
+The [review guide](narrative-review.md) and [local skill](../.agents/skills/owlboys-narrative/SKILL.md) cover editorial work. Lviv and Kyiv remain the only live stops. The yard, 02D departure, driver signals and later chapters are proposals. No game, asset, save, export or workflow changes. No new engine run or player observations.
+
+- **Checks.** `git diff --cached --check`, skill frontmatter validation and a local comparison with `74f759a` passed. Checked local links, eight unchanged chapter headings, 283 unchanged speaker lines, seven part setups and returns, twelve distinct bus entries and two live stops. Script sums put victory to garage at 118 s and 45.6 s before loading or pauses.
+- **Synthetic self-check.** Separate readings with and without the skill both caught the false Poltava unlock, the lost banter reply on Retry and the optional conversation gate on the tractor. Both left a shell typo outside narrative review and kept Nadia’s second offer of tea. The first guided answer drifted from the proposed boot puzzle to the spanner. After clarifying the instruction, a fresh pass proposed a matching tread visible after Skip. No blind human comparison or demonstrated quality gain.
+- **Open decisions.** Check that each driver referral and river connection really brings another vehicle in the planned staging. Compare dialogue variants before cutting. Eirik’s editorial decision, cultural review and player trials remain open. No documentation blocker.
 
 ## Direction
 
@@ -247,4 +255,4 @@ Played the [owner’s Pages build](https://eirikdal.github.io/archi/) with Playw
 
 ## One recommended next step
 
-From Start, clear the first lookout and run toward the first-aid kit. Try M while Rys speaks. Can you tell who is talking and catch the reply without missing the next jump? No known progression blocker.
+Run the [16-second Kyiv pickup trial](narrative-review.md#first-trial--kyiv-pickup-16-seconds) before adding dialogue. Do first-time players recognise Olha taking the next call with the shelter lights both off and on? Check Skip separately. The earlier moving-banter test remains open. No known progression blocker.
